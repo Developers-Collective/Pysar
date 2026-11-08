@@ -1,0 +1,111 @@
+.panel { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) 28px; height: 100%; min-height: 0; min-width: 0; container-type: inline-size; }
+.heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 18px 20px 14px; }
+.headingActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; margin-left: auto; max-width: 100%; }
+.heading > div { min-width: 0; }
+/* The archive name truncates before the filters wrap below it */
+.heading h1 { display: flex; flex: 1 1 220px; align-items: center; gap: 8px; min-width: 0; margin: 0; font-size: 15px; font-weight: 600; }
+/* The title, and the segments of the archives sharing the tab under it */
+.titleBlock { display: flex; flex: 1 1 220px; flex-direction: column; align-items: flex-start; gap: 10px; }
+.titleBlock h1 { flex: none; max-width: 100%; }
+.archiveName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The archive's path inside its ROM or container */
+.inner { color: var(--shell-search-muted); font-weight: 500; }
+.heading p { margin: 4px 0 0; color: var(--shell-search-muted); font-size: 12px; }
+.count { flex: none; font-size: 12px; color: var(--shell-search-muted); font-variant-numeric: tabular-nums; }
+.grid { position: relative; min-height: 0; min-width: 0; margin: 0 12px; border: 1px solid var(--shell-divider); border-radius: 10px; overflow: hidden; outline: none; }
+.grid:focus-visible:not(:has(.sound[aria-selected="true"])) { outline: 1px solid var(--shell-search-focus); outline-offset: -1px; }
+.viewport { height: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; overflow-anchor: none; scrollbar-width: thin; padding-bottom: 10px; scroll-padding-block: 30px 10px; }
+.row { display: grid; grid-template-columns: var(--sound-columns); align-items: center; width: var(--sound-table-width); min-width: 100%; height: var(--sound-row-height); font-size: 12px; }
+.row > div { min-width: 0; height: 100%; display: flex; align-items: center; padding: 0 12px; overflow: hidden; white-space: nowrap; border-right: 1px solid rgb(189 181 205 / 10%); }
+.row > div:last-child { border-right-color: transparent; }
+.row > .name { gap: 8px; container-type: inline-size; }
+/* The name shrinks before the state icons. Details stays at the cell's end. */
+.nameText { display: flex; align-items: baseline; gap: 5px; flex: 0 1 auto; min-width: 0; }
+.soundName { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* The name the game's events use for the sound */
+.gameName { flex: none; color: var(--shell-search-muted); font-size: 11px; white-space: nowrap; }
+.details { display: inline-flex; align-items: center; gap: 2px; flex: none; margin-left: auto; padding: 2px 4px; border: 1px solid rgb(var(--kind-strm-rgb) / 20%); border-radius: 4px; background: rgb(var(--kind-strm-rgb) / 5%); color: rgb(var(--kind-strm-rgb)); font: inherit; font-size: 10px; line-height: 16px; cursor: pointer; }
+.details svg { width: 10px; height: 10px; }
+.details:hover { background: rgb(var(--kind-strm-rgb) / 14%); border-color: rgb(var(--kind-strm-rgb) / 50%); }
+.details:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: 1px; }
+@container (max-width: 90px) { .details > span { display: none; } }
+@container (max-width: 50px) { .nameText:has(+ .details) { display: none; } }
+.columns { position: sticky; top: 0; z-index: 2; color: var(--shell-search-muted); background: var(--content-header); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--shell-divider); font-size: 11px; }
+.columns > div { position: relative; overflow: visible; border-right-color: var(--shell-divider); }
+/* Digits as wide as the largest ID, in the ID cells' font, for the column's width */
+.idMeasure { position: absolute; visibility: hidden; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+.canvas { position: relative; width: var(--sound-table-width); min-width: 100%; contain: layout style; }
+.sound { position: absolute; border-bottom: 1px solid rgb(255 255 255 / 3%); }
+.sound:hover { background: rgb(255 255 255 / 3%); }
+.sound[aria-selected="true"] { border-color: transparent; background: rgb(var(--accent-rgb) / 4%); }
+.sound[aria-selected="true"][data-cursor]::after { content: ""; position: absolute; inset: 0; padding: 1.5px; background: var(--shell-selection-outline); mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude; pointer-events: none; }
+.grid:focus-visible .sound[aria-selected="true"][data-cursor]::after { padding: 2px; }
+/* Multi-selection (selectionModel.ts) is a little brighter than a single selection. The focused
+   row is outlined, dashed when it's been deselected. */
+.canvas[data-several] .sound[aria-selected="true"] { background: rgb(var(--accent-rgb) / 13%); }
+.canvas[data-several] .sound[aria-selected="true"]:hover { background: rgb(var(--accent-rgb) / 17%); }
+.grid:focus .canvas[data-several] .sound[data-cursor]:not([aria-selected="true"])::after { content: ""; position: absolute; inset: 1px; border: 1px dashed rgb(var(--accent-rgb) / 45%); pointer-events: none; }
+/* Rows fade while dragged elsewhere (pasting/useSoundDrag.ts) */
+.sound { transition: opacity 140ms ease; }
+.canvas[data-carried] .sound[aria-selected="true"] { opacity: .5; }
+.number { color: var(--shell-search-muted); font-variant-numeric: tabular-nums; }
+/* Rows are drag sources, so names aren't selectable text. Edit > Copy copies the selected sounds. */
+.kind { display: inline-flex; align-items: center; justify-content: center; min-width: 39px; height: 18px; padding: 0 6px; border: 1px solid currentColor; border-radius: 5px; font-size: 9px; font-weight: 650; letter-spacing: .055em; line-height: 1; }
+.kind:empty { display: none; }
+.kind[data-type="SEQ"] { color: rgb(var(--kind-seq-rgb)); border-color: rgb(var(--kind-seq-rgb) / 25%); background: rgb(var(--kind-seq-rgb) / 9%); }
+.kind[data-type="WAVE"] { color: rgb(var(--kind-wave-rgb)); border-color: rgb(var(--kind-wave-rgb) / 25%); background: rgb(var(--kind-wave-rgb) / 9%); }
+.kind[data-type="STRM"] { color: rgb(var(--kind-strm-rgb)); border-color: rgb(var(--kind-strm-rgb) / 25%); background: rgb(var(--kind-strm-rgb) / 9%); }
+/* One width for every count in the column, up to "16 tracks" */
+.row .tracks { width: 62px; justify-content: center; }
+.row > .playCell { justify-content: center; padding: 0; }
+.play { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; color: var(--shell-search-muted); background: transparent; cursor: pointer; opacity: .55; }
+.play[data-playing="true"], .sound:hover .play, .sound[aria-selected="true"] .play { color: var(--accent-text); opacity: 1; }
+.play:hover { background: rgb(var(--accent-rgb) / 14%); }
+.play:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: -1px; opacity: 1; }
+.sound[data-empty] .soundName { color: var(--shell-search-muted); }
+.play:disabled, .sound:hover .play:disabled, .sound[aria-selected="true"] .play:disabled { color: var(--shell-search-muted); background: transparent; opacity: .22; cursor: default; }
+/* State icons are centered regardless of the name's baseline. Narrower rows keep only the top
+   icon and a count. Below 170px they'd leave the name a letter or two, so they hide. The muted
+   name and the play button's tooltip still mark an empty sound. */
+.states { align-self: center; margin-block: -2px; }
+@container (max-width: 260px) {
+  .nameText .states [data-rank]:not([data-rank="0"]), .nameText .states [data-more] { display: none; }
+  .nameText .states [data-rest] { display: inline; }
+}
+@container (max-width: 170px) { .states { display: none; } }
+.placeholder { display: inline-block; width: 45%; height: 7px; border-radius: 4px; background: rgb(255 255 255 / 6%); }
+.message { position: absolute; top: 64px; left: 20px; right: 20px; margin: 0; color: var(--shell-search-muted); font-size: 12px; }
+.message > button { padding: 5px 12px; border: 1px solid var(--shell-divider); border-radius: 6px; color: var(--shell-foreground); background: var(--shell-search-hover); }
+.message > button:focus-visible { outline: 2px solid var(--shell-search-focus); }
+.messageText { margin: 0; }
+.footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 20px; color: var(--shell-search-muted); font-size: 11px; overflow: hidden; white-space: nowrap; }
+.footer > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.footer > .shortcuts { flex: none; font-size: 10px; opacity: .75; }
+@container (max-width: 480px) { .shortcuts { display: none; } }
+/* Highlight for a revealed row: two gentle pulses, or a single fade with reduced motion */
+.pulse { position: absolute; inset: 0; background: rgb(var(--accent-rgb) / 30%); box-shadow: 0 0 14px rgb(var(--accent-rgb) / 35%); pointer-events: none; animation: rowPulse 1.3s ease-out .12s both; }
+@keyframes rowPulse { 0% { opacity: 0; } 14% { opacity: 1; } 38% { opacity: .35; } 56% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pulse { animation: rowFade 1.3s ease-out both; } }
+@keyframes rowFade { 0%, 30% { opacity: 1; } 100% { opacity: 0; } }
+/* Pill at the edge the selected sound is scrolled past. The same pill says when the search or
+   a filter hides it. */
+.away { position: absolute; z-index: 3; left: 0; right: 0; display: flex; align-items: center; gap: 6px; width: fit-content; max-width: calc(100% - 24px); height: 26px; margin: 0 auto; padding: 0 11px 0 9px;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 16%); border-radius: 999px; color: var(--shell-foreground); background: var(--shell-popup);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 38%); font: inherit; font-size: 11px; line-height: 1; white-space: nowrap; animation: awayIn .18s ease-out; }
+.away[data-edge="top"] { top: calc(var(--sound-row-height) + 8px); --away-from: -6px; }
+.away[data-edge="bottom"] { bottom: 12px; --away-from: 6px; }
+@keyframes awayIn { from { opacity: 0; transform: translateY(var(--away-from)); } }
+button.away { cursor: pointer; }
+button.away:hover { border-color: rgb(var(--accent-rgb) / 45%); background: color-mix(in srgb, var(--shell-popup) 80%, rgb(var(--accent-rgb))); }
+.away:focus-visible, .awayShow:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: 1px; }
+.away svg { flex: none; width: 12px; height: 12px; color: var(--accent-text); }
+.awayName { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; line-height: 16px; }
+.awayReason { flex: none; color: var(--shell-search-muted); }
+.away[data-hidden="true"] { padding-right: 4px; }
+.away[data-hidden="true"] svg { color: var(--shell-search-muted); }
+.awayShow { flex: none; height: 20px; margin-left: 2px; padding: 0 9px; border: 0; border-radius: 999px; color: var(--accent-text); background: rgb(var(--accent-rgb) / 16%); font: inherit; font-weight: 600; cursor: pointer; }
+.awayShow:hover { background: rgb(var(--accent-rgb) / 28%); }
+@media (prefers-reduced-motion: reduce) { .away { animation-name: awayFade; } }
+@keyframes awayFade { from { opacity: 0; } }
+.awayReason > span + span { display: none; }
+@container (max-width: 560px) { .awayReason > span:first-child { display: none; } .awayReason > span + span { display: inline; } }

@@ -1,0 +1,236 @@
+/* The safe mode switch, a pill as tall as the search field. Below 132px (TitleBar.module.css'
+   --side-full) it collapses to the shield and the state moves to the tooltip.
+
+   On: the slash retracts, the check draws in and the shield fills green. Off: the check
+   retracts, the slash strikes through and the shield empties to red. The word rolls between
+   "on" and "off". Animations run only on change (data-motion). On and off use differently
+   named keyframes so each change restarts them. */
+
+.room {
+  container: safe-mode / inline-size;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+}
+
+.switch {
+  --icon: var(--shell-safe-mode-on);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  max-width: 100%;
+  height: 28px;
+  margin: 0;
+  padding: 0 11px 0 7px;
+  border: 1px solid var(--shell-search-border);
+  border-radius: 999px;
+  background: var(--shell-search);
+  color: var(--shell-foreground);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  -webkit-app-region: no-drag;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.switch[data-state="off"] {
+  --icon: var(--shell-safe-mode-off);
+  color: var(--shell-search-muted);
+}
+
+.switch:enabled:hover {
+  background: var(--shell-search-hover);
+}
+
+.switch:enabled:active {
+  background: rgb(255 255 255 / 12%);
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 1px;
+}
+
+.switch:disabled {
+  opacity: .55;
+}
+
+.switch[data-motion] {
+  transition: background-color 140ms ease, border-color 140ms ease, color 320ms ease;
+}
+
+/* The shield */
+
+.icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--icon);
+}
+
+.switch[data-motion] .icon {
+  transition: color 320ms ease;
+}
+
+.glyph {
+  display: block;
+  overflow: visible;
+  transform-origin: 50% 60%;
+}
+
+.fill {
+  opacity: .2;
+}
+
+/* Each stroke is one dash over pathLength 1. Hidden means offset slightly past 1, because
+   at exactly 1 the round cap still shows as a dot. */
+.check,
+.slash {
+  stroke-dasharray: 1 1.5;
+}
+
+.switch[data-state="on"] .check,
+.switch[data-state="off"] .slash {
+  stroke-dashoffset: 0;
+}
+
+.switch[data-state="on"] .slash,
+.switch[data-state="off"] .check {
+  stroke-dashoffset: 1.05;
+}
+
+.switch[data-state="off"] .fill {
+  opacity: 0;
+}
+
+/* A ring that expands from the shield when turned on */
+.ripple {
+  position: absolute;
+  inset: -3px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.switch[data-motion="on"] .glyph { animation: pop 460ms cubic-bezier(.3, .7, .4, 1) both; }
+.switch[data-motion="on"] .check { animation: draw-in 280ms 150ms cubic-bezier(.4, 0, .2, 1) both; }
+.switch[data-motion="on"] .slash { animation: draw-out 170ms cubic-bezier(.4, 0, 1, 1) both; }
+.switch[data-motion="on"] .fill { animation: fill-in 300ms 80ms ease-out both; }
+.switch[data-motion="on"] .ripple { animation: ripple 480ms 120ms cubic-bezier(.2, .6, .3, 1) both; }
+
+.switch[data-motion="off"] .glyph { animation: knock 480ms cubic-bezier(.3, .7, .4, 1) both; }
+.switch[data-motion="off"] .check { animation: draw-out-check 150ms cubic-bezier(.4, 0, 1, 1) both; }
+.switch[data-motion="off"] .slash { animation: draw-in-slash 260ms 110ms cubic-bezier(.4, 0, .2, 1) both; }
+.switch[data-motion="off"] .fill { animation: fill-out 220ms ease-in both; }
+
+@keyframes pop {
+  0% { transform: scale(.84); }
+  45% { transform: scale(1.14); }
+  75% { transform: scale(.97); }
+  100% { transform: scale(1); }
+}
+
+@keyframes knock {
+  0% { transform: rotate(0) scale(1); }
+  28% { transform: rotate(-13deg) scale(.92); }
+  55% { transform: rotate(8deg) scale(.98); }
+  78% { transform: rotate(-3deg) scale(1); }
+  100% { transform: rotate(0) scale(1); }
+}
+
+/* Duplicate keyframes per state so every change restarts the animation */
+@keyframes draw-in { from { stroke-dashoffset: 1.05; } to { stroke-dashoffset: 0; } }
+@keyframes draw-in-slash { from { stroke-dashoffset: 1.05; } to { stroke-dashoffset: 0; } }
+@keyframes draw-out { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 1.05; } }
+@keyframes draw-out-check { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 1.05; } }
+@keyframes fill-in { from { opacity: 0; } to { opacity: .2; } }
+@keyframes fill-out { from { opacity: .2; } to { opacity: 0; } }
+
+@keyframes ripple {
+  0% { opacity: .5; transform: scale(.55); }
+  45% { opacity: .2; }
+  100% { opacity: 0; transform: scale(1.35); }
+}
+
+/* "Safe Mode" plus "on" and "off" stacked in the same spot */
+
+.label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .3em;
+  min-width: 0;
+}
+
+.words {
+  display: inline-grid;
+  overflow: hidden;
+}
+
+.on,
+.off {
+  grid-area: 1 / 1;
+}
+
+.switch[data-state="on"] .off,
+.switch[data-state="off"] .on {
+  opacity: 0;
+  transform: translateY(-70%);
+}
+
+.switch[data-motion="on"] .on,
+.switch[data-motion="off"] .off {
+  animation: roll-in 340ms 90ms cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.switch[data-motion="on"] .off,
+.switch[data-motion="off"] .on {
+  animation: roll-out 200ms cubic-bezier(.4, 0, 1, 1) both;
+}
+
+@keyframes roll-in {
+  from { opacity: 0; transform: translateY(70%); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes roll-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-70%); }
+}
+
+/* Too narrow for the words: just the shield, in a circle */
+@container safe-mode (width < 132px) {
+  .switch {
+    justify-content: center;
+    width: 28px;
+    padding: 0;
+  }
+
+  .label {
+    display: none;
+  }
+}
+
+/* Reduced motion: only a quick color change */
+@media (prefers-reduced-motion: reduce) {
+  .switch[data-motion] .glyph,
+  .switch[data-motion] .check,
+  .switch[data-motion] .slash,
+  .switch[data-motion] .fill,
+  .switch[data-motion] .ripple,
+  .switch[data-motion] .on,
+  .switch[data-motion] .off {
+    animation: none;
+  }
+
+  .switch[data-motion],
+  .switch[data-motion] .icon {
+    transition-duration: 120ms;
+  }
+}

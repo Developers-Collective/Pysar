@@ -1,0 +1,112 @@
+/* The version graph (VersionGraph.tsx). Each lane is a branch with its own color, from the theme's colors or mixed
+   toward its accent. Rows are ROW high. Lines and nodes take their lane's color as currentColor. */
+
+.versions { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.lane0 { color: rgb(var(--accent-rgb)); }
+.lane1 { color: rgb(var(--kind-wave-rgb)); }
+.lane2 { color: rgb(var(--kind-strm-rgb)); }
+.lane3 { color: color-mix(in oklab, rgb(255 146 186) 78%, rgb(var(--accent-rgb))); }
+.lane4 { color: color-mix(in oklab, rgb(130 192 255) 78%, rgb(var(--accent-rgb))); }
+.lane5 { color: color-mix(in oklab, rgb(150 214 140) 78%, rgb(var(--accent-rgb))); }
+
+/* The current branch and its menu */
+.branchBar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.branchMenuAnchor { position: relative; min-width: 0; }
+.branchButton { display: flex; align-items: center; gap: 7px; max-width: 320px; height: 30px; padding: 0 10px 0 9px;
+  border: 1px solid var(--shell-divider); border-radius: 8px; background: rgb(var(--shell-tint-rgb) / 5%); color: var(--shell-foreground);
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.branchButton:hover { background: var(--shell-search-hover); }
+.branchButton:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: 1px; }
+.branchIcon { flex: none; width: 15px; height: 15px; }
+.branchName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.branchChevron { flex: none; width: 11px; height: 11px; color: var(--shell-search-muted); }
+.branchMenu { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; display: flex; flex-direction: column; gap: 1px;
+  min-width: 240px; max-width: 360px; max-height: 320px; padding: 5px; overflow-y: auto; border: 1px solid rgb(var(--shell-tint-rgb) / 13%);
+  border-radius: 10px; background: var(--shell-popup); box-shadow: 0 12px 32px rgb(0 0 0 / 45%); animation: appear 120ms ease-out; }
+.branchItem { display: flex; align-items: center; gap: 2px; min-width: 0; border-radius: 6px; }
+.branchItem:hover { background: var(--shell-search-hover); }
+.branchItem .iconAction { opacity: 0; }
+.branchItem:hover .iconAction, .branchItem:focus-within .iconAction { opacity: 1; }
+.branchChoice { display: flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; height: 28px; padding: 0 8px; border: 0;
+  background: transparent; color: var(--shell-foreground); font: inherit; font-size: 12.5px; text-align: start; cursor: pointer; }
+.branchItem[data-current] .branchChoice { font-weight: 600; cursor: default; }
+.branchChoice:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: -2px; border-radius: 6px; }
+.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.check { flex: none; width: 12px; height: 12px; margin-left: auto; color: rgb(var(--accent-rgb)); }
+@keyframes appear { from { opacity: 0; transform: translateY(-3px); } }
+
+.newBranch { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.newBranchIcon { flex: none; width: 14px; height: 14px; color: var(--shell-search-muted); }
+.error { min-width: 0; color: rgb(var(--warning-rgb)); font-size: 11.5px; }
+
+/* The graph. The lines column is as wide as the lanes (--lanes-width). */
+.graph { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.row { position: relative; display: flex; align-items: center; min-width: 0; height: 36px; border-radius: 7px; }
+.row:hover { background: rgb(255 255 255 / 3%); }
+.row[data-shown] { background: rgb(var(--accent-rgb) / 7%); }
+.lines { flex: none; overflow: visible; fill: none; stroke-width: 1.6; stroke-linecap: round; }
+.lines path { stroke: currentColor; opacity: .75; }
+.lines path[data-dashed] { stroke-dasharray: 2.5 3; opacity: .6; }
+.node { fill: currentColor; stroke: var(--shell-background); stroke-width: 2; }
+.node[data-hollow] { fill: var(--shell-background); stroke: currentColor; stroke-width: 1.6; }
+.node[data-dashed] { stroke-dasharray: 2 2; }
+.node[data-current] { stroke: currentColor; stroke-width: 2; fill: var(--shell-background); filter: drop-shadow(0 0 4px currentColor); }
+
+.content { display: flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; height: 100%; padding: 0 8px 0 6px; font-size: 12.5px; }
+.label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row[data-original] .label { color: var(--shell-search-muted); }
+.row[data-shown] .label { font-weight: 600; }
+.unsavedLabel { color: var(--shell-search-muted); font-style: italic; }
+.meta { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--shell-search-muted); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+.toggle { display: flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; height: 24px; margin-left: -6px; padding: 0 6px;
+  border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.toggle:hover { background: rgb(var(--shell-tint-rgb) / 7%); }
+.toggle:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: -1px; }
+.chevron { flex: none; width: 10px; height: 10px; color: var(--shell-search-muted); transition: transform 140ms ease; }
+.toggle[aria-expanded="true"] .chevron { transform: rotate(90deg); }
+
+/* Branch heads, in their lane's color */
+.pill { display: inline-flex; flex: 0 1 auto; align-items: center; gap: 4px; min-width: 0; max-width: 160px; height: 19px; padding: 0 7px;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 999px;
+  background: color-mix(in srgb, currentColor 12%, transparent); font-size: 11px; font-weight: 550; }
+.pill[data-current] { background: color-mix(in srgb, currentColor 22%, transparent); border-color: currentColor; }
+.pillIcon { flex: none; width: 10px; height: 10px; }
+.pillName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.end { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
+.time { color: var(--shell-search-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.actions { display: flex; align-items: center; gap: 4px; opacity: 0; transition: opacity 120ms ease; }
+.row:hover .actions, .row:focus-within .actions { opacity: 1; }
+.textAction { height: 22px; padding: 0 9px; border: 1px solid var(--shell-divider); border-radius: 6px; background: transparent;
+  color: var(--shell-foreground); font: inherit; font-size: 11.5px; cursor: pointer; }
+.textAction:hover { border-color: rgb(var(--accent-rgb) / 55%); background: rgb(var(--accent-rgb) / 12%); }
+.iconAction { display: grid; flex: none; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px;
+  background: transparent; color: var(--shell-search-muted); cursor: pointer; }
+.iconAction:hover { background: rgb(var(--shell-tint-rgb) / 10%); color: var(--shell-foreground); }
+.iconAction svg { width: 12px; height: 12px; }
+.textAction:focus-visible, .iconAction:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: 1px; }
+.nameField { flex: 0 1 240px; min-width: 0; height: 24px; padding: 0 8px; border: 1px solid var(--shell-search-focus); border-radius: 6px;
+  background: rgb(var(--shell-tint-rgb) / 6%); color: var(--shell-foreground); font: inherit; font-size: 12.5px; outline: none; }
+
+/* What a version changed, between its row and the next, with the lines passing by */
+.between { position: relative; display: flex; min-width: 0; }
+.passing { position: relative; flex: none; align-self: stretch; }
+.passingLine { position: absolute; top: 0; bottom: 0; width: 1.6px; margin-left: -.8px; background: currentColor; opacity: .75; }
+.passingLine[data-dashed] { background: repeating-linear-gradient(to bottom, currentColor 0 2.5px, transparent 2.5px 5.5px); opacity: .6; }
+.betweenContent { flex: 1 1 auto; min-width: 0; padding: 2px 8px 10px 6px; }
+
+/* Compare: two versions picked above the graph, their changes below */
+.compare { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid rgb(var(--accent-rgb) / 22%); border-radius: 10px;
+  background: rgb(var(--accent-rgb) / 5%); }
+.compareBar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.compareSelect { flex: 1 1 0; min-width: 0; height: 26px; padding: 0 8px; border: 1px solid var(--shell-divider); border-radius: 6px;
+  background: rgb(var(--shell-tint-rgb) / 6%); color: var(--shell-foreground); font: inherit; font-size: 12px; }
+.compareSelect:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: 1px; }
+.compareArrow { flex: none; width: 13px; height: 13px; color: var(--shell-search-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .actions, .chevron, .branchItem .iconAction { transition: none; }
+  .branchMenu { animation: none; }
+}

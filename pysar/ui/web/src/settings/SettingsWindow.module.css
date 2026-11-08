@@ -1,0 +1,22 @@
+/* The panel reaches the window's top edge. Sections start below the window controls,
+   and the section title lines up with them. */
+.window {
+  --panel-top: calc(var(--titlebar-h, 38px) - 8px);
+  --panel-header-top: 10px;
+  position: relative;
+  height: 100vh;
+  color: var(--shell-foreground);
+  background: var(--shell-background);
+}
+
+.titlebar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: var(--titlebar-h, 38px);
+  -webkit-app-region: drag;
+}
+
+.panel {
+  height: 100%;
+}

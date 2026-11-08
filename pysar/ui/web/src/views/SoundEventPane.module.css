@@ -1,0 +1,12 @@
+/* The sound event pane (SoundEventPane.tsx): transport, container tree and recordings */
+.transport { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+
+.tree, .tree ul { margin: 0; padding: 0; list-style: none; }
+.tree ul { margin-left: 14px; padding-left: 10px; border-left: 1px solid var(--shell-divider); }
+.step { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 26px; padding: 2px 6px; border-radius: 5px; font-size: 12px; }
+.step > span { min-width: 0; overflow-wrap: anywhere; }
+.step[data-picked] { background: rgb(var(--accent-rgb) / 10%); }
+.kind { flex: none; min-width: 68px; color: var(--shell-search-muted); }
+.setting { color: var(--shell-search-muted); font-variant-numeric: tabular-nums; }
+
+.recordings { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 4px 6px; padding: 0; list-style: none; font-size: 12px; }

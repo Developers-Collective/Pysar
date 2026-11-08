@@ -1,0 +1,92 @@
+/* Shared styles for the main-area views (PanelParts.tsx). Layout, rows and pills match the sound
+   list (sounds/SoundList.module.css). */
+
+.view { display: flex; flex-direction: column; height: 100%; min-height: 0; min-width: 0; font-size: 12px; container-type: inline-size; }
+
+.header { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 28px; padding: 18px 20px 14px; }
+.title { display: flex; flex: none; align-items: baseline; gap: 6px; min-width: 0; margin: 0; font-size: 15px; font-weight: 600; }
+.titleCount { color: var(--shell-search-muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.archive { display: inline-flex; flex: 0 1 auto; align-items: center; gap: 6px; min-width: 0; color: var(--shell-search-muted); font-size: 12px; }
+.archiveName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.headerActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
+
+/* The padding matches the sound list's card */
+.body { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 0 12px 20px; }
+
+.card { min-width: 0; margin: 0; padding: 0; border: 1px solid var(--shell-divider); border-radius: 10px; overflow: hidden; list-style: none; }
+.cardRow { position: relative; min-height: 30px; border-bottom: 1px solid rgb(255 255 255 / 3%); }
+.cardRow:last-child { border-bottom-color: transparent; }
+.cardRow:hover { background: rgb(255 255 255 / 3%); }
+/* Keyboard focus gets the sound list's selection outline */
+.cardRow:has(:focus-visible) { background: rgb(var(--accent-rgb) / 6%); }
+.cardRow:has([data-row]:focus-visible)::after { content: ""; position: absolute; inset: 0; border: 1.5px solid var(--shell-selection-outline); pointer-events: none; }
+.rowButton { display: flex; align-items: center; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.rowButton:focus-visible { outline: none; }
+.rowButton:disabled { cursor: default; }
+.id { color: var(--shell-search-muted); font-variant-numeric: tabular-nums; }
+.name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.type { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 39px; height: 18px; padding: 0 6px; box-sizing: border-box;
+  border: 1px solid currentColor; border-radius: 5px; font-size: 9px; font-weight: 650; letter-spacing: .055em; line-height: 1; }
+.type[data-type="SEQ"] { color: rgb(var(--kind-seq-rgb)); border-color: rgb(var(--kind-seq-rgb) / 25%); background: rgb(var(--kind-seq-rgb) / 9%); }
+.type[data-type="WAVE"] { color: rgb(var(--kind-wave-rgb)); border-color: rgb(var(--kind-wave-rgb) / 25%); background: rgb(var(--kind-wave-rgb) / 9%); }
+.type[data-type="STRM"] { color: rgb(var(--kind-strm-rgb)); border-color: rgb(var(--kind-strm-rgb) / 25%); background: rgb(var(--kind-strm-rgb) / 9%); }
+
+.sectionHeading { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 28px; margin: 0 0 6px; padding: 0 4px; }
+.sectionIcon { display: grid; place-items: center; flex: none; width: 16px; height: 16px; color: var(--shell-search-muted); }
+.sectionIcon svg { width: 15px; height: 15px; }
+.sectionTitle { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 600; }
+.count { flex: none; min-width: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: rgb(var(--shell-tint-rgb) / 9%); color: var(--shell-search-muted);
+  font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 18px; text-align: center; }
+.sectionActions { display: flex; align-items: center; gap: 6px; flex: none; margin-left: auto; }
+
+.iconButton { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent;
+  color: var(--shell-search-muted); cursor: pointer; }
+.iconButton svg { width: 14px; height: 14px; }
+.iconButton:hover { background: var(--shell-search-hover); color: var(--shell-foreground); }
+.iconButton:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: -1px; }
+.iconButton:disabled { opacity: .35; cursor: default; background: transparent; }
+.button { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 26px; padding: 0 11px; box-sizing: border-box; border: 1px solid var(--shell-divider);
+  border-radius: 6px; background: rgb(255 255 255 / 5%); color: var(--shell-foreground); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
+.button svg { width: 13px; height: 13px; color: var(--shell-search-muted); }
+.button:hover:not(:disabled) { background: var(--shell-search-hover); }
+.button:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: 1px; }
+.button:disabled { opacity: .5; cursor: default; }
+.button[data-primary] { border-color: rgb(var(--accent-rgb) / 35%); background: rgb(var(--accent-rgb) / 14%); color: var(--accent-text); font-weight: 600; }
+.button[data-primary]:hover:not(:disabled) { background: rgb(var(--accent-rgb) / 24%); }
+.button[data-primary] svg { color: currentColor; }
+.button[data-small] { height: 22px; padding: 0 9px; font-size: 11.5px; }
+
+/* Tag after a name, like Saved or New */
+.pill { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 18px; padding: 0 7px; box-sizing: border-box; border: 1px solid rgb(var(--shell-tint-rgb) / 18%);
+  border-radius: 999px; color: var(--shell-search-muted); font-size: 10px; font-weight: 650; letter-spacing: .04em; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.pill svg { width: 11px; height: 11px; }
+
+.empty { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 12vh auto 24px; max-width: 420px; padding: 0 16px; text-align: center;
+  color: var(--shell-search-muted); }
+.empty[data-compact] { margin: 16px auto 28px; }
+.emptyIcon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 6px; border-radius: 50%; background: rgb(var(--shell-tint-rgb) / 7%); }
+.emptyIcon svg { width: 22px; height: 22px; }
+.empty[data-tone="good"] .emptyIcon { color: var(--shell-safe-mode-on); background: color-mix(in srgb, var(--shell-safe-mode-on) 12%, transparent); }
+.emptyTitle { margin: 0; color: var(--shell-foreground); font-size: 14px; font-weight: 600; }
+.emptyText { margin: 0; font-size: 12px; line-height: 1.55; }
+.emptyText p { margin: 0; }
+/* What was checked, listed in an empty state */
+.checks { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; text-align: left; }
+.checks li { display: flex; align-items: flex-start; gap: 8px; }
+.checks svg { flex: none; width: 14px; height: 14px; margin-top: 2px; color: var(--shell-safe-mode-on); }
+.emptyText kbd { padding: 0 4px; border: 1px solid rgb(var(--shell-tint-rgb) / 22%); border-radius: 4px; font: inherit; font-size: 11px; }
+
+.status { margin: 10px 4px 0; color: var(--shell-search-muted); font-size: 12px; line-height: 1.5; }
+.status[data-error] { color: rgb(var(--warning-rgb)); }
+.more { display: block; margin: 6px auto 0; padding: 4px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--accent-text);
+  font: inherit; font-size: 12px; cursor: pointer; }
+.more:hover { background: rgb(var(--accent-rgb) / 12%); }
+.more:focus-visible { outline: 2px solid var(--shell-search-focus); }
+
+/* Footer like the sound list's: a summary and the shortcuts */
+.footer { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 16px; height: 28px; padding: 0 20px; box-sizing: border-box;
+  color: var(--shell-search-muted); font-size: 11px; overflow: hidden; white-space: nowrap; }
+.footer > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.footer > .shortcuts { flex: none; font-size: 10px; opacity: .75; }
+@container (max-width: 520px) { .shortcuts { display: none; } }

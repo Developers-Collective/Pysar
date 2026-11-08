@@ -1,0 +1,11 @@
+/* Each view's color as --view, for elements with the view in data-view: the nav's icons
+   (SidebarNav.tsx) and the Archive Info view's tiles. From the theme's colors or mixed toward its
+   accent so every theme keeps them in its palette. */
+.colored { --view: rgb(var(--accent-rgb)); }
+.colored[data-view="banks"] { --view: rgb(var(--kind-strm-rgb)); }
+.colored[data-view="waves"], .colored[data-view="events"] { --view: rgb(var(--kind-wave-rgb)); }
+.colored[data-view="groups"] { --view: color-mix(in oklab, rgb(150 214 140) 78%, rgb(var(--accent-rgb))); }
+.colored[data-view="players"] { --view: color-mix(in oklab, rgb(255 146 186) 78%, rgb(var(--accent-rgb))); }
+.colored[data-view="history"] { --view: color-mix(in oklab, rgb(130 192 255) 78%, rgb(var(--accent-rgb))); }
+.colored[data-view="problems"] { --view: rgb(var(--warning-rgb)); }
+.colored[data-view="info"] { --view: rgb(var(--kind-seq-rgb)); }

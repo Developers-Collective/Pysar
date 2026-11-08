@@ -58,7 +58,7 @@ def main() -> int:
                 "Version=1.0",
                 "Type=Application",
                 "Name=Pysar",
-                "Comment=Nintendo Wii BRSAR editor",
+                "Comment=Editor for Nintendo sound archives",
                 "Exec=./Pysar",
                 "Icon=./resources/logo/pysar.png",
                 "Terminal=false",

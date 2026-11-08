@@ -1,0 +1,4 @@
+.icon { display: block; flex: none; width: auto; height: 18px; max-width: 42px; object-fit: contain; border-radius: 3px;
+  user-select: none; -webkit-user-select: none; pointer-events: none; }
+.icon[data-size="heading"] { height: 24px; max-width: 64px; border-radius: 4px; }
+.icon[data-size="large"] { height: 40px; max-width: 120px; border-radius: 5px; }

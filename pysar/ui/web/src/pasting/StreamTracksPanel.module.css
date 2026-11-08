@@ -1,0 +1,363 @@
+/* Sequence-to-stream track layout (StreamTracksPanel.tsx). Every column but the name has a
+   fixed width so the rows line up with the header. */
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+  min-width: 0;
+  margin: 5px 0 1px;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  height: 22px;
+  padding: 0 6px 0 6px;
+  border: 1px solid rgb(var(--kind-strm-rgb) / 26%);
+  border-radius: 6px;
+  background: rgb(var(--kind-strm-rgb) / 7%);
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+
+.toggle:hover { border-color: rgb(var(--kind-strm-rgb) / 45%); background: rgb(var(--kind-strm-rgb) / 13%); }
+.toggle:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: 1px; }
+.toggle[aria-expanded="true"] { border-color: rgb(var(--kind-strm-rgb) / 50%); background: rgb(var(--kind-strm-rgb) / 15%); }
+.toggle[data-problem] { border-color: rgb(var(--warning-rgb) / 60%); }
+.toggle svg { flex: none; width: 12px; height: 12px; }
+.mixer { color: rgb(var(--kind-strm-rgb)); }
+.toggleLabel { flex: none; font-weight: 600; }
+.toggleSummary { min-width: 0; overflow: hidden; color: var(--shell-search-muted); text-overflow: ellipsis; white-space: nowrap; }
+.toggle[data-changed] .toggleSummary { color: rgb(var(--kind-strm-rgb)); }
+.toggleWarning { color: rgb(var(--warning-rgb)); }
+.toggle .chevron { width: 10px; height: 10px; color: var(--shell-search-muted); transition: rotate .18s ease; }
+.toggle[aria-expanded="true"] .chevron { rotate: 90deg; }
+
+.rowLoop,
+.panelLoop {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--shell-search-muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 14px;
+  animation: fade .25s ease-out;
+}
+
+.panelLoop { color: var(--shell-foreground); font-size: 11.5px; }
+.loopIcon { flex: none; width: 12px; height: 12px; color: var(--shell-search-muted); }
+:is(.rowLoop, .panelLoop)[data-loops] .loopIcon { color: rgb(var(--kind-strm-rgb)); }
+.rowLoop[data-error] { color: rgb(var(--warning-rgb) / 85%); }
+.rowLoop[data-error] .loopIcon { color: currentColor; }
+
+.loopPending,
+.shimmer {
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgb(255 255 255 / 5%), rgb(255 255 255 / 12%), rgb(255 255 255 / 5%)) 0 0 / 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+.loopPending { width: 150px; max-width: 40%; height: 6px; }
+
+@keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes fade { from { opacity: 0; } }
+
+.panel {
+  --cell: 22px;
+  --notes: 46px;
+  --out: 54px;
+  /* Dark shade of the stream color because the theme's type colors are light. The oklch
+     override below flips it on dark colors where supported. */
+  --on-stream: color-mix(in srgb, rgb(var(--kind-strm-rgb)) 22%, black);
+  margin: 0 0 6px;
+  padding: 10px 10px 9px 12px;
+  border: 1px solid rgb(var(--kind-strm-rgb) / 18%);
+  border-radius: 9px;
+  background: linear-gradient(180deg, rgb(var(--kind-strm-rgb) / 6%), rgb(0 0 0 / 10%) 70px);
+  font-size: 11.5px;
+  animation: panelIn .2s ease-out;
+}
+
+@supports (color: oklch(from red l c h)) {
+  .panel { --on-stream: oklch(from rgb(var(--kind-strm-rgb)) clamp(.24, (.62 - l) * 1000, .97) min(c, .04) h); }
+}
+
+@keyframes panelIn { from { opacity: 0; translate: 0 -3px; } }
+
+.panel[data-loading] { display: grid; gap: 9px; padding-block: 14px; }
+.shimmer { display: block; width: calc(var(--width) * 100%); height: 8px; animation-delay: calc(var(--order) * 120ms); }
+
+.panelError { display: flex; gap: 6px; margin: 0 0 8px; color: rgb(var(--warning-rgb)); font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+.noteIcon { flex: none; width: 12px; height: 12px; margin-top: 1.5px; }
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 8px;
+}
+
+.presets { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+
+.preset,
+.again {
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 14%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 3%);
+  color: var(--shell-search-muted);
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.preset:hover:not(:disabled):not([aria-disabled="true"]),
+.again:hover { background: var(--shell-search-hover); color: var(--shell-foreground); }
+.preset[aria-pressed="true"] { border-color: rgb(var(--kind-strm-rgb) / 55%); background: rgb(var(--kind-strm-rgb) / 16%); color: var(--shell-foreground); }
+/* aria-disabled instead of disabled so the tooltip explaining why still shows on hover. */
+.preset[aria-disabled="true"] { opacity: .4; cursor: default; }
+.preset:disabled { opacity: .5; cursor: default; }
+.preset:focus-visible,
+.again:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: 1px; }
+
+.gridHead,
+.track {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) var(--notes) auto;
+  align-items: center;
+  column-gap: 8px;
+}
+
+.panel[data-single] :is(.gridHead, .track) { grid-template-columns: 20px minmax(0, 1fr) var(--notes) 84px; }
+
+.cells {
+  display: grid;
+  grid-template-columns: repeat(var(--streams), var(--cell)) calc(var(--adds) * var(--cell)) var(--out);
+  column-gap: 2px;
+  align-items: center;
+  justify-items: center;
+}
+
+.gridHead {
+  min-height: 24px;
+  margin-bottom: 2px;
+  padding: 0 2px 3px;
+  border-bottom: 1px solid rgb(var(--shell-tint-rgb) / 9%);
+  color: var(--shell-search-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+
+.headName { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.headNotes { text-align: right; }
+.headInclude { text-align: center; }
+.outHead { font-size: 10px; }
+
+/* Stream track header. Shows × on hover to remove the track. */
+.column {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--cell);
+  height: 20px;
+  border-radius: 5px;
+  color: rgb(var(--kind-strm-rgb));
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.remove {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 22%);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--shell-popup) 92%, white);
+  color: var(--shell-foreground);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity .12s ease;
+}
+
+.remove svg { width: 8px; height: 8px; }
+.column:hover .remove,
+.remove:focus-visible { opacity: 1; }
+.remove:hover { background: rgb(var(--warning-rgb)); color: rgb(30 20 16); }
+.remove:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: 0; }
+.remove:disabled { display: none; }
+
+/* Header for the next stream track, shown while there's room for one. Picking it adds the track. */
+.nextColumn {
+  display: grid;
+  place-items: center;
+  width: var(--cell);
+  height: 20px;
+  border: 1px dashed rgb(var(--kind-strm-rgb) / 35%);
+  border-radius: 5px;
+  color: rgb(var(--kind-strm-rgb) / 60%);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  min-height: 26px;
+  padding: 0 2px;
+  border-radius: 6px;
+  transition: background .15s ease;
+}
+
+.track:hover { background: rgb(255 255 255 / 3.5%); }
+.track[data-heard] { background: rgb(var(--kind-strm-rgb) / 11%); }
+
+.hear {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 7%);
+  color: var(--shell-foreground);
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+
+.hear svg { width: 10px; height: 10px; }
+.hear:hover:not(:disabled) { background: rgb(var(--kind-strm-rgb) / 26%); }
+.hear[aria-pressed="true"] { background: rgb(var(--kind-strm-rgb)); color: var(--on-stream); }
+.hear[data-loading] { animation: pulse 1s ease-in-out infinite; }
+.hear:disabled { opacity: .3; cursor: default; }
+.hear:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: 1px; }
+
+@keyframes pulse { 50% { opacity: .55; } }
+
+.name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.number { flex: none; color: var(--shell-search-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.plays { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+.drums {
+  flex: none;
+  align-self: center;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgb(var(--kind-strm-rgb) / 16%);
+  color: rgb(var(--kind-strm-rgb));
+  font-size: 9.5px;
+  font-weight: 650;
+  line-height: 14px;
+  letter-spacing: .02em;
+}
+
+.notes { color: var(--shell-search-muted); font-size: 11px; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* Silent tracks are dimmed and left-out ones struck through. */
+.track[data-silent] :is(.name, .notes) { opacity: .5; }
+.track[data-out] .plays,
+.track[data-out] .number { text-decoration: line-through; text-decoration-color: rgb(var(--shell-tint-rgb) / 45%); }
+.track[data-out] .plays { color: var(--shell-search-muted); }
+
+.cell {
+  display: grid;
+  place-items: center;
+  width: var(--cell);
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  cursor: pointer;
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid rgb(var(--shell-tint-rgb) / 28%);
+  border-radius: 50%;
+  transition: border-color .15s ease, background .15s ease, scale .15s ease;
+}
+
+.cell:hover:not(:disabled) .dot { border-color: rgb(var(--kind-strm-rgb) / 70%); }
+.cell[aria-checked="true"] .dot {
+  border-color: rgb(var(--kind-strm-rgb));
+  background: radial-gradient(circle, rgb(var(--kind-strm-rgb)) 0 2.6px, transparent 3.2px), rgb(var(--kind-strm-rgb) / 20%);
+}
+
+.cell[data-place="out"][aria-checked="true"] .dot {
+  border-color: rgb(var(--shell-tint-rgb) / 55%);
+  background: linear-gradient(rgb(var(--shell-tint-rgb) / 80%), rgb(var(--shell-tint-rgb) / 80%)) center / 6px 1.5px no-repeat;
+}
+
+.cell[data-next] .dot { border-style: dashed; border-color: rgb(var(--kind-strm-rgb) / 30%); }
+.cell:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: -1px; }
+.cell:disabled { cursor: default; }
+.cell:disabled .dot { opacity: .6; }
+
+.include { display: grid; place-items: center; }
+
+.box {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: rgb(var(--kind-strm-rgb));
+}
+
+.problem {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 0;
+  color: rgb(var(--warning-rgb));
+  font-size: 11px;
+  line-height: 1.45;
+  animation: fade .18s ease-out;
+}
+
+/* A stream track with only silent tracks. Just a note, it doesn't block the paste. */
+.silence {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 0;
+  color: rgb(var(--warning-rgb) / 72%);
+  font-size: 11px;
+  line-height: 1.45;
+  animation: fade .18s ease-out;
+}
+
+.hint { margin: 6px 0 0; color: var(--shell-search-muted); font-size: 10.5px; line-height: 1.45; }
+
+@media (prefers-reduced-motion: reduce) {
+  .panel, .rowLoop, .panelLoop, .problem, .silence { animation: none; }
+  .loopPending, .shimmer, .hear[data-loading] { animation: none; }
+  .toggle .chevron, .dot, .remove { transition: none; }
+}

@@ -1,0 +1,37 @@
+/* The JAudio parts of the Banks view's inspector (JAudioInstrument.tsx) */
+
+.muted { color: var(--muted); font-weight: 400; }
+.card { display: grid; gap: 4px; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--card-border); border-radius: 8px; }
+.card:first-of-type { margin-top: 0; }
+.cardHead { display: flex; align-items: baseline; gap: 8px; min-height: 22px; }
+.cardHead strong { font-size: 12px; font-weight: 600; }
+.cardHead .remove { margin-left: auto; }
+
+.field { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; }
+.field > span:first-child { color: var(--muted); white-space: nowrap; }
+.field select { min-width: 0; }
+.input { display: flex; align-items: center; gap: 4px; }
+.input input { width: 72px; text-align: right; }
+.input input[aria-invalid] { border-color: rgb(var(--warning-rgb) / 70%); }
+.unit { color: var(--muted); font-size: 11px; }
+.readout { margin: 0 0 2px; color: var(--muted); font-size: 10.5px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* A table's points: curve, time and level */
+.table { display: grid; gap: 2px; margin-top: 4px; }
+.tableHead, .point { display: grid; grid-template-columns: minmax(0, 1fr) 68px 82px 20px; align-items: center; gap: 6px; }
+.tableHead { color: var(--muted); font-size: 10.5px; }
+.tableHead span:not(:first-child) { text-align: right; }
+.point .field { min-height: 26px; }
+.point .field > span:first-child { display: none; }
+.point .input input { width: 100%; }
+.point .input { width: 100%; }
+.tableEnd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.tableEnd .field { flex: 1 1 auto; }
+
+.split { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; min-height: 30px; margin-top: 6px; }
+.add, .remove { height: 22px; padding: 0 8px; border: 1px solid rgb(var(--shell-tint-rgb) / 14%); border-radius: 6px;
+  background: rgb(var(--shell-tint-rgb) / 5%); color: var(--shell-foreground); font: inherit; font-size: 11px; cursor: pointer; }
+.add { margin-top: 6px; }
+.remove { width: 20px; padding: 0; color: var(--muted); }
+.add:hover:not(:disabled), .remove:hover:not(:disabled) { background: var(--shell-search-hover); }
+.add:disabled, .remove:disabled { opacity: .5; cursor: default; }

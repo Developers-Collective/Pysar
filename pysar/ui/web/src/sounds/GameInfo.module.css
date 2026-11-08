@@ -1,0 +1,7 @@
+.facts { display: grid; grid-template-columns: minmax(84px, auto) minmax(0, 1fr); gap: 4px 10px; margin: 0; font-size: 11.5px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.lines { margin: 8px 0 0; padding: 0; list-style: none; font-size: 11.5px; line-height: 1.55; }
+.facts + .lines { padding-top: 8px; border-top: 1px solid var(--hairline); }
+.lines li { overflow-wrap: anywhere; }
+.alias { margin: 6px 0 0; color: var(--muted); font-size: 11.5px; }

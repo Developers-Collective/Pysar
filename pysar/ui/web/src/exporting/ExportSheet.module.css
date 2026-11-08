@@ -1,0 +1,204 @@
+/* The export sheet (ExportSheet.tsx). It builds on the paste sheet's stylesheet.
+   Options sit in groups of rows on raised cards, labels on the left and equally wide controls on the right. */
+
+/* The paste sheet's body, with more room between groups */
+.body { gap: 14px; padding-bottom: 14px; }
+
+.group { display: flex; flex: none; flex-direction: column; gap: 6px; }
+
+.heading {
+  margin: 0 0 0 2px;
+  color: var(--shell-search-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+
+.card {
+  flex: none;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 9%);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 4.5%), rgb(255 255 255 / 2.5%));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 18%), inset 0 1px 0 rgb(255 255 255 / 4%);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 6px 7px 6px 12px;
+}
+
+.row + .row { border-top: 1px solid rgb(var(--shell-tint-rgb) / 7%); }
+
+.label {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  font-size: 12.5px;
+}
+
+.hint { color: var(--shell-search-muted); font-size: 11px; }
+
+.kindLabel { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.kindLabel svg { flex: none; width: 14px; height: 14px; color: rgb(var(--kind)); }
+.kindLabel[data-kind="SEQ"] { --kind: var(--kind-seq-rgb); }
+.kindLabel[data-kind="WAVE"] { --kind: var(--kind-wave-rgb); }
+.kindLabel[data-kind="STRM"] { --kind: var(--kind-strm-rgb); }
+
+.count {
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgb(var(--shell-tint-rgb) / 9%);
+  color: var(--shell-search-muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 17px;
+  text-align: center;
+}
+
+/* Every control of a row is this wide */
+.control { flex: none; width: 148px; }
+
+select.control { height: 28px; }
+
+.choice { display: grid; padding: 2px; }
+.choice > button { height: 22px; padding: 0 8px; }
+
+.field {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: 148px;
+  height: 28px;
+  padding: 0 10px 0 0;
+  border: 1px solid var(--shell-search-border);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 5%);
+}
+
+.field:focus-within { outline: 2px solid var(--shell-search-focus); outline-offset: 1px; }
+
+.field input {
+  flex: 1 1 auto;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0 0 9px;
+  border: 0;
+  background: none;
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.unit { flex: none; color: var(--shell-search-muted); font-size: 11.5px; }
+
+/* A checkbox drawn as a switch, like the settings window's */
+.switch {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 18px;
+  margin: 0;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 14%);
+  cursor: pointer;
+  appearance: none;
+  transition: background .12s ease;
+}
+
+.switch::before {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--shell-foreground);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 40%);
+  content: "";
+  transition: transform .12s ease;
+}
+
+.switch:checked { background: rgb(var(--paste-accent)); }
+.switch:checked::before { transform: translateX(12px); }
+.switch:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: 2px; }
+
+.place {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 10px 10px 10px 11px;
+}
+
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgb(var(--paste-accent) / 22%);
+  border-radius: 9px;
+  background: linear-gradient(180deg, rgb(var(--paste-accent) / 20%), rgb(var(--paste-accent) / 10%));
+  color: rgb(var(--paste-accent));
+}
+
+.tile svg { width: 18px; height: 18px; }
+
+.where { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; }
+
+.folderName { min-width: 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.none { color: var(--shell-search-muted); font-size: 12.5px; }
+
+.parent {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--shell-search-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.small { flex: none; height: 28px; padding: 0 12px; font-size: 12px; }
+
+.progress { display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 15px; }
+.progressLine { display: flex; justify-content: space-between; gap: 12px; min-width: 0; font-size: 12px; }
+.current { min-width: 0; overflow: hidden; color: var(--shell-search-muted); text-overflow: ellipsis; white-space: nowrap; }
+
+.bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgb(var(--shell-tint-rgb) / 10%);
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: rgb(var(--paste-accent));
+  transition: width .2s ease;
+}
+
+.error { color: var(--shell-search-muted); font-size: 11px; }
+
+.conflicts { margin: 6px 0 0; padding-left: 18px; color: var(--shell-search-muted); font-size: 11.5px; }
+.conflicts li { overflow-wrap: anywhere; }
+
+@container (width < 470px) {
+  .control,
+  .field { width: 124px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switch::before { transition: none; }
+}

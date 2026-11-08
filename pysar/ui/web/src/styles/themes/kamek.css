@@ -1,0 +1,52 @@
+/* Kamek Blue, the default color theme.
+ *
+ * A theme is one block of these properties, picked by data-color-theme on <html>. Any element
+ * can carry the attribute. The settings use that to preview every theme at once. Without
+ * one, :root gets this theme.
+ *
+ * Colors that need transparency are RGB triplets (--…-rgb), used as
+ * rgb(var(--accent-rgb) / 12%). Keep --shell-background in sync with COLOR_THEMES in
+ * pysar/ui/app/settings.py. That color paints the native window behind the page. */
+:root,
+[data-color-theme="kamek"] {
+  /* The title bar has its own gradient. Tabs and toolbar share --shell-toolbar. */
+  --shell-titlebar: linear-gradient(110deg, #3b2c6e 0%, #2e3170 48%, #18505e 100%);
+  --shell-toolbar: linear-gradient(90deg, #2b2354 0%, #232857 48%, #153f4b 100%);
+  --shell-selection-outline: linear-gradient(100deg, #a68cff 0%, #8ea3ff 45%, #5fd6d1 100%);
+
+  /* Surfaces */
+  --shell-background: #16151d;
+  --shell-foreground: #ebe9f6;
+  --shell-divider: #34324a;
+  --shell-header: #1c1b26;
+  --shell-popup: #232236;
+  --shell-panel: linear-gradient(110deg, #222136, #1b1a26);
+  /* Card and field borders */
+  --shell-tint-rgb: 206 208 240;
+
+  --shell-search: rgb(12 12 28 / 40%);
+  --shell-search-hover: rgb(255 255 255 / 8%);
+  --shell-search-active: #22213a;
+  --shell-search-border: rgb(220 222 255 / 11%);
+  --shell-search-muted: #b4b2cf;
+  --shell-search-focus: #a68cff;
+  /* The safe mode shield, on and off */
+  --shell-safe-mode-on: #6fdc9c;
+  --shell-safe-mode-off: #ff7b86;
+  /* An archive with unsaved changes */
+  --shell-dirty: #8fe3dc;
+
+  /* The accent and the color it fades into (player rail, highlighted buttons) */
+  --accent-rgb: 166 140 255;
+  --accent-2-rgb: 95 214 209;
+  /* The midpoint of the two, and text on them */
+  --accent-mid: #8ea3ff;
+  --accent-text: #d8cdff;
+  --on-accent: #1d1838;
+
+  /* Sound types and related UI, like stream details and missing files */
+  --kind-seq-rgb: 192 176 255;
+  --kind-wave-rgb: 126 221 204;
+  --kind-strm-rgb: 236 186 140;
+  --warning-rgb: 240 182 150;
+}

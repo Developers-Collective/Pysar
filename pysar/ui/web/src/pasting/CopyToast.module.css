@@ -1,0 +1,58 @@
+/* Positioned like .away in SoundList.module.css. The single animation must last SHOWN_MS
+   from CopyToast.tsx. */
+
+.region {
+  position: absolute;
+  right: 0;
+  bottom: 42px;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 13px 0 10px;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 16%);
+  border-radius: 999px;
+  background: var(--shell-popup);
+  color: var(--shell-foreground);
+  box-shadow: 0 8px 22px rgb(0 0 0 / 40%);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  animation: toast 1.6s cubic-bezier(.2, .9, .3, 1) both;
+}
+
+.toast { --toast-accent: var(--accent-rgb); }
+.toast[data-accent="SEQ"] { --toast-accent: var(--kind-seq-rgb); }
+.toast[data-accent="WAVE"] { --toast-accent: var(--kind-wave-rgb); }
+.toast[data-accent="STRM"] { --toast-accent: var(--kind-strm-rgb); }
+.toast svg { flex: none; width: 14px; height: 14px; color: rgb(var(--toast-accent)); }
+.toast[data-kind="empty"] svg { color: var(--shell-search-muted); }
+.toast > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+@keyframes toast {
+  0% { opacity: 0; transform: translateY(12px) scale(.96); }
+  14% { opacity: 1; transform: none; }
+  84% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation-name: toastFade; }
+}
+
+@keyframes toastFade {
+  0% { opacity: 0; }
+  10%, 86% { opacity: 1; }
+  100% { opacity: 0; }
+}

@@ -1,0 +1,70 @@
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 420px;
+  padding: 10px 12px;
+  border: 1px solid var(--shell-divider);
+  border-radius: 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  background: rgb(255 255 255 / 3%);
+}
+
+/* A checkbox drawn as a switch. It stays a real checkbox for keyboards and screen readers. */
+.toggle input {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 18px;
+  margin: 0;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 14%);
+  cursor: pointer;
+  appearance: none;
+  transition: background 120ms ease;
+}
+
+.toggle input::before {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--shell-foreground);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 40%);
+  content: "";
+  transition: transform 120ms ease;
+}
+
+.toggle input:checked {
+  background: rgb(var(--accent-rgb));
+}
+
+.toggle input:checked::before {
+  transform: translateX(12px);
+}
+
+.toggle input:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 2px;
+}
+
+.note {
+  display: block;
+  margin-top: 8px;
+  color: var(--shell-search-muted);
+  font-size: 11px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle input,
+  .toggle input::before {
+    transition: none;
+  }
+}

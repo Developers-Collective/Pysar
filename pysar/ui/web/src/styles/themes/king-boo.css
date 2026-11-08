@@ -1,0 +1,35 @@
+/* King Boo Purple. The properties are explained in kamek.css. */
+[data-color-theme="king-boo"] {
+  --shell-titlebar: linear-gradient(110deg, #833777 0%, #843a8e 45%, #653192 75%, #361f89 100%);
+  --shell-toolbar: linear-gradient(90deg, #652d64 0%, #673273 30%, #682d7e 55%, #4a2679 80%, #2d1d72 100%);
+  --shell-selection-outline: linear-gradient(100deg, #f07ad8 0%, #b98aff 50%, #7f86ff 100%);
+
+  --shell-background: #1a1e35;
+  --shell-foreground: #ece9f8;
+  --shell-divider: #3b3560;
+  --shell-header: #1f2340;
+  --shell-popup: #25284a;
+  --shell-panel: linear-gradient(110deg, #252849, #1d2139);
+  --shell-tint-rgb: 214 206 245;
+
+  --shell-search: rgb(18 8 32 / 20%);
+  --shell-search-hover: rgb(255 255 255 / 8%);
+  --shell-search-active: #2a2450;
+  --shell-search-border: rgb(236 220 255 / 12%);
+  --shell-search-muted: #c0b4d8;
+  --shell-search-focus: #c480ff;
+  --shell-safe-mode-on: #72e0a6;
+  --shell-safe-mode-off: #ff7a8c;
+  --shell-dirty: #f07ad8;
+
+  --accent-rgb: 196 128 255;
+  --accent-2-rgb: 122 132 255;
+  --accent-mid: #9f82ff;
+  --accent-text: #e6d4ff;
+  --on-accent: #1e1240;
+
+  --kind-seq-rgb: 205 160 255;
+  --kind-wave-rgb: 126 221 204;
+  --kind-strm-rgb: 240 190 130;
+  --warning-rgb: 255 170 150;
+}

@@ -58,6 +58,11 @@ There is no packaged macOS build at the moment. Pysar can still be run from sour
 
 ## Running from source
 
+The new Electron shell is developed separately in [frontend/](frontend/README.md).
+It currently opens a blank window with an integrated title bar. Use its Node.js
+setup instructions to work on the new UI; the instructions below launch the
+existing Python application.
+
 You will need Git and Python 3.11, 3.12, or 3.13. Python 3.12 is what the release builds use.
 
 On Linux, install the GTK/WebKit runtime and the headers needed to install PyGObject:

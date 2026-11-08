@@ -1,0 +1,35 @@
+/* Sunset Wilds. The properties are explained in kamek.css. */
+[data-color-theme="sunset"] {
+  --shell-titlebar: linear-gradient(110deg, #322c43 0%, #312b40 40%, #472423 100%);
+  --shell-toolbar: linear-gradient(90deg, #292435 0%, #292333 40%, #381d1c 100%);
+  --shell-selection-outline: linear-gradient(100deg, #b5a0ec 0%, #c3a2d7 40%, #ed9968 100%);
+
+  --shell-background: #121214;
+  --shell-foreground: #e9e7f1;
+  --shell-divider: #39333e;
+  --shell-header: #1a181e;
+  --shell-popup: #24202c;
+  --shell-panel: linear-gradient(110deg, #24202b, #1d1921);
+  --shell-tint-rgb: 220 198 213;
+
+  --shell-search: rgb(17 14 24 / 42%);
+  --shell-search-hover: rgb(255 255 255 / 8%);
+  --shell-search-active: #262131;
+  --shell-search-border: rgb(232 222 255 / 10%);
+  --shell-search-muted: #bdb5cd;
+  --shell-search-focus: #b5a0ec;
+  --shell-safe-mode-on: #8fd6a8;
+  --shell-safe-mode-off: #f2867c;
+  --shell-dirty: #dfbdd2;
+
+  --accent-rgb: 181 160 236;
+  --accent-2-rgb: 239 153 107;
+  --accent-mid: #d7abc1;
+  --accent-text: #ddc8f4;
+  --on-accent: #241c2f;
+
+  --kind-seq-rgb: 198 181 239;
+  --kind-wave-rgb: 159 202 189;
+  --kind-strm-rgb: 225 181 143;
+  --warning-rgb: 239 182 151;
+}

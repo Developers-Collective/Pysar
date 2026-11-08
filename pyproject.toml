@@ -34,12 +34,9 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
-    "chardet>=5,<6",
-    "music21>=10.3,<11",
-    "numba>=0.62,<0.63; sys_platform == 'darwin' and platform_machine == 'x86_64'",
-    "numba>=0.59; sys_platform != 'darwin' or platform_machine != 'x86_64'",
     "numpy>=1.26",
     "pypresence>=4.6,<5",
+    "pysar-core>=0.1.0a1",
     "pywebview>=5.0; sys_platform != 'linux'",
     "pywebview[gtk]>=5.0; sys_platform == 'linux'",
     "sounddevice>=0.4",
@@ -51,7 +48,7 @@ build = [
 ]
 
 [project.scripts]
-pysar = "pysar.app:main"
+pysar = "pysar.ui.__main__:main"
 
 [tool.setuptools.dynamic]
 version = {attr = "pysar._version.__version__"}
@@ -61,7 +58,5 @@ include = ["pysar*", "gui_lib*"]
 exclude = ["__old*"]
 
 [tool.setuptools.package-data]
-"pysar.gui" = ["*.html", "*.css", "*.jsx", "icons/*.png", "icons/*.svg", "icons/*.gif", "icons/*.webp", "vendor/*.js"]
-"pysar.gui.logo" = ["*.png", "*.ico"]
-"pysar.ui" = ["dist/*.html", "dist/assets/*"]
+"pysar.ui" = ["web/dist/*.html", "web/dist/assets/*"]
 "gui_lib" = ["web/*.js"]

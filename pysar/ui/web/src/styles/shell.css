@@ -1,0 +1,45 @@
+@import "tokens.css";
+@import "chrome.css";
+/* The default theme first. Later themes win where selectors tie. */
+@import "themes/kamek.css";
+@import "themes/king-boo.css";
+@import "themes/shroob.css";
+@import "themes/sunset.css";
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--shell-foreground);
+  background: var(--shell-background);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+/* Content opacity below 100 lets the desktop show through. The body paints nothing. */
+:root[data-see-through] body {
+  background: transparent;
+}
+
+button {
+  font: inherit;
+}
+
+/* Keep UI glyphs as vectors at their declared size, also on Retina displays */
+button > svg {
+  display: block;
+  flex-shrink: 0;
+  shape-rendering: geometricPrecision;
+}

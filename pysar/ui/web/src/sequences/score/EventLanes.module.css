@@ -1,0 +1,64 @@
+/* Event lanes (EventLanes.tsx). Track controls sit under each open lane in the track's color
+   (--track). Player controls sit under the ruler and stay put while the lanes scroll. */
+
+.stack, .global {
+  position: absolute; left: 0; right: 0; box-sizing: border-box;
+  outline: none;
+}
+/* Stacked above the lanes body. That body spans every lane */
+.stack { z-index: 1; border-bottom: 1px solid rgb(var(--shell-tint-rgb) / 6%); background: rgb(var(--track) / 2.5%); }
+.global {
+  position: sticky; top: 0; z-index: 2; width: 100%;
+  border-bottom: 1px solid var(--hairline);
+  background: linear-gradient(rgb(var(--kind) / 2%), rgb(var(--kind) / 2%)), var(--content-background, var(--shell-background));
+}
+.stack:focus-visible, .global:focus-visible { box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 45%); }
+.stack[data-stale] .chips, .global[data-stale] .chips { opacity: .5; }
+
+.labels {
+  position: absolute; top: 0; bottom: 0; left: 0; width: var(--header); box-sizing: border-box;
+  display: flex; flex-direction: column; padding-right: 8px;
+  border-right: 1px solid var(--hairline); background: var(--lane-header);
+}
+.label {
+  display: flex; align-items: center; justify-content: flex-end; flex: none; min-width: 0; box-sizing: border-box;
+  color: var(--muted); font-size: 10px; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.label:first-child { box-shadow: none; }
+.label + .label { border-top: 1px solid rgb(var(--shell-tint-rgb) / 4%); }
+
+.timeline { position: absolute; top: 0; bottom: 0; left: var(--header); right: 0; overflow: hidden; touch-action: none; }
+.canvas { position: absolute; left: 0; display: block; cursor: default; }
+
+/* A closed lane's change ticks along its bottom. They ignore the pointer */
+.marks { position: absolute; left: var(--header); z-index: 1; height: 3px; display: block; pointer-events: none; }
+
+.chips { position: relative; overflow: hidden; }
+.chip {
+  position: absolute; top: 3px; left: 0; display: inline-flex; align-items: center; gap: 4px; height: 14px; padding: 0 6px 0 5px;
+  border: 0; border-radius: 4px; background: rgb(var(--track) / 9%); color: rgb(var(--shell-tint-rgb) / 82%);
+  font-size: 9.5px; line-height: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default;
+}
+.chip:hover { background: rgb(var(--track) / 17%); color: var(--shell-foreground); }
+.chip[data-selected] { background: rgb(var(--track) / 30%); color: var(--shell-foreground); box-shadow: inset 0 0 0 1px rgb(var(--track) / 80%); }
+.chip[data-locked] { background: transparent; box-shadow: inset 0 0 0 1px rgb(var(--track) / 30%); }
+.chip[hidden] { display: none; }
+.chipName { color: rgb(var(--track) / 95%); font-weight: 600; }
+
+.input {
+  position: absolute; z-index: 3; width: 58px; height: 20px; box-sizing: border-box; padding: 0 6px;
+  border: 1px solid rgb(var(--accent-rgb) / 70%); border-radius: 5px; outline: none;
+  background: var(--shell-popup); color: var(--shell-foreground); box-shadow: 0 4px 14px rgb(0 0 0 / 35%);
+  font: inherit; font-size: 11px; font-variant-numeric: tabular-nums;
+}
+
+.tooltip, .notice {
+  position: fixed; z-index: 20; top: 0; left: 0; padding: 3px 8px; border: 1px solid var(--shell-divider); border-radius: 6px;
+  background: var(--shell-popup); box-shadow: 0 6px 18px rgb(0 0 0 / 35%); color: var(--shell-foreground);
+  font-size: 10.5px; line-height: 1.45; pointer-events: none;
+}
+.tooltip { font-variant-numeric: tabular-nums; white-space: pre; }
+.tooltip[hidden] { display: none; }
+.notice { max-width: 320px; border-color: rgb(var(--warning-rgb) / 45%); color: rgb(var(--warning-rgb)); animation: rise 140ms ease-out; }
+@keyframes rise { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .notice { animation: none; } }

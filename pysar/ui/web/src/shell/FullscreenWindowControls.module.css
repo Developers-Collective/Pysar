@@ -1,0 +1,50 @@
+.controls {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  -webkit-app-region: no-drag;
+}
+
+.button {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 1px solid rgb(0 0 0 / 14%);
+  border-radius: 50%;
+  background: #6c6d73;
+  color: rgb(0 0 0 / 65%);
+}
+
+.close {
+  background: #ff5f57;
+}
+
+.fullscreen {
+  background: #28c840;
+}
+
+.controls[data-focused="false"] .button {
+  background: #6c6d73;
+}
+
+.button svg {
+  width: 12px;
+  height: 12px;
+  opacity: 0;
+}
+
+.controls:hover .button svg,
+.button:focus-visible svg {
+  opacity: 1;
+}
+
+.button:enabled:active {
+  filter: brightness(0.8);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 2px;
+}

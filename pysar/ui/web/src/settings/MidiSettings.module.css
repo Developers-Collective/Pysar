@@ -1,0 +1,43 @@
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 420px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--shell-divider);
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.row select {
+  min-width: 0;
+  max-width: 220px;
+  height: 27px;
+  padding: 3px 6px;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 18%);
+  border-radius: 5px;
+  background: rgb(8 7 13 / 24%);
+  color: var(--shell-foreground);
+  font: inherit;
+}
+
+.row select:hover:not(:disabled) {
+  border-color: rgb(var(--shell-tint-rgb) / 24%);
+}
+
+.row select:focus-visible {
+  outline: 1px solid var(--shell-search-focus);
+  border-color: var(--shell-search-focus);
+}
+
+.row option {
+  background: var(--shell-popup);
+}
+
+.note {
+  display: block;
+  margin-top: 8px;
+  color: var(--shell-search-muted);
+  font-size: 11px;
+}

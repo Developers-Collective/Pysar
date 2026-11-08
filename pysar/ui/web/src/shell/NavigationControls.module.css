@@ -1,0 +1,44 @@
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--shell-foreground);
+  -webkit-app-region: no-drag;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.button:enabled:hover {
+  background: var(--shell-search-hover);
+}
+
+.button:enabled:active {
+  background: rgb(255 255 255 / 13%);
+}
+
+.button:disabled {
+  color: var(--shell-search-muted);
+  opacity: .4;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}

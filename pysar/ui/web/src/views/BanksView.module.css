@@ -1,0 +1,225 @@
+/* Banks view (BanksView.tsx): the banks in a column, then the picked bank's programs and the
+   picked program's regions over the keys. Header and footer come from the shared view styles
+   (sidebar/panel.module.css). The inspector (BankInspector.tsx) has its own styles. */
+
+.layout { display: grid; flex: 1 1 auto; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
+  gap: 12px; min-height: 0; padding: 0 12px; }
+
+/* Small header filter, styled like the search field */
+.filter { display: flex; align-items: center; gap: 6px; width: 200px; max-width: 100%; height: 26px; padding: 0 8px 0 9px; box-sizing: border-box;
+  border: 1px solid var(--shell-search-border); border-radius: 999px; background: var(--shell-search); color: var(--shell-search-muted); }
+.filter:hover { background: var(--shell-search-hover); }
+.filter:focus-within { border-color: var(--shell-search-focus); outline: 1px solid var(--shell-search-focus); background: var(--shell-search-active); }
+.filter svg { flex: none; width: 13px; height: 13px; }
+.filter input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: transparent; color: var(--shell-foreground);
+  font: inherit; font-size: 12px; appearance: none; user-select: text; }
+.filter input::placeholder { color: var(--shell-search-muted); opacity: 1; }
+.filter input::-webkit-search-cancel-button, .filter input::-webkit-search-decoration { -webkit-appearance: none; }
+
+/* The banks */
+.column { min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 4px;
+  border: 1px solid var(--shell-divider); border-radius: 10px; }
+.bank { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 8px; border-radius: 6px; font-size: 12px; outline: none; cursor: default;
+  content-visibility: auto; contain-intrinsic-size: auto 28px; }
+.bank:hover { background: rgb(255 255 255 / 4%); }
+.bank[aria-selected="true"] { background: rgb(var(--accent-rgb) / 16%); color: var(--accent-text); }
+.bank:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: -2px; }
+.bankId { flex: none; min-width: 20px; color: var(--shell-search-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.bankName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bankName[data-unnamed] { color: var(--shell-search-muted); font-style: italic; }
+.bankCount { flex: none; color: var(--shell-search-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.warning { display: grid; flex: none; place-items: center; width: 14px; height: 14px; color: rgb(var(--warning-rgb)); }
+.warning svg { width: 13px; height: 13px; }
+.message { margin: 12px; color: var(--shell-search-muted); font-size: 12px; }
+
+/* The picked bank */
+.workspace { display: flex; flex-direction: column; min-height: 0; min-width: 0; border: 1px solid var(--shell-divider); border-radius: 10px; overflow: hidden; }
+.head { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border-bottom: 1px solid var(--shell-divider); }
+.title { display: flex; flex: 1 1 260px; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+.title h2 { min-width: 0; margin: 0; overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; user-select: text; }
+.titleId { flex: none; color: var(--shell-search-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.summary { min-width: 0; color: var(--shell-search-muted); font-size: 11.5px; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.note { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; padding: 8px 14px; border-bottom: 1px solid var(--shell-divider); }
+.noteText { flex: 1 1 200px; margin: 0; overflow-wrap: anywhere; user-select: text; }
+.warnings { flex: 1 1 100%; margin: 0; padding-left: 16px; font-size: 11.5px; }
+.status { margin: 0; padding: 14px; }
+/* The previous bank's while the picked one loads. The dimming waits 150ms to skip quick answers. */
+.programs[data-stale], .editor[data-stale] { opacity: .5; pointer-events: none; transition: opacity 120ms ease 150ms; }
+
+/* The programs, like SoundMaker's instrument list */
+.programsBar { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px 0;
+  color: var(--shell-search-muted); font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.barButton { height: 22px; padding: 0 9px; border: 1px solid var(--shell-divider); border-radius: 6px; background: rgb(var(--shell-tint-rgb) / 5%);
+  color: var(--shell-foreground); font: inherit; font-size: 11.5px; font-weight: 500; letter-spacing: 0; text-transform: none; cursor: pointer; }
+.barButton:hover { background: var(--shell-search-hover); }
+.barButton:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: 1px; }
+.programs { flex: 1 1 auto; min-height: 84px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 4px; }
+.program { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 8px; border-radius: 6px; font-size: 12px; outline: none; cursor: default;
+  content-visibility: auto; contain-intrinsic-size: auto 28px; }
+.program:hover { background: rgb(255 255 255 / 4%); }
+.program[aria-selected="true"] { background: rgb(var(--accent-rgb) / 14%); }
+.program:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: -2px; }
+/* Dropped WAVs go after this row */
+.program[data-drop-after] { box-shadow: inset 0 -2px 0 rgb(var(--accent-rgb)); }
+.programNumber { flex: none; min-width: 26px; color: var(--shell-search-muted); font-variant-numeric: tabular-nums; }
+.program[aria-selected="true"] .programNumber { color: var(--accent-text); font-weight: 600; }
+.kind { display: inline-flex; flex: none; align-items: center; height: 18px; padding: 0 7px; box-sizing: border-box; border: 1px solid rgb(var(--kind-seq-rgb) / 25%);
+  border-radius: 5px; background: rgb(var(--kind-seq-rgb) / 9%); color: rgb(var(--kind-seq-rgb)); font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+.kind[data-quiet] { border-color: rgb(var(--shell-tint-rgb) / 16%); background: transparent; color: var(--shell-search-muted); font-weight: 500; }
+.programKeys { flex: none; min-width: 72px; font-variant-numeric: tabular-nums; }
+.programWave { flex: 1; min-width: 0; overflow: hidden; color: rgb(var(--kind-wave-rgb)); text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The picked program: its regions over the keys */
+.editor { display: flex; flex: none; flex-direction: column; max-height: 62%; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; border-top: 1px solid var(--shell-divider); background: rgb(var(--shell-tint-rgb) / 2%); }
+.editorTitle { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; color: var(--shell-search-muted); }
+.editorTitle strong { color: var(--shell-foreground); font-size: 12px; font-weight: 600; }
+.shapes { display: inline-flex; padding: 2px; border-radius: 6px; background: rgb(var(--shell-tint-rgb) / 7%); }
+.shapes button { height: 20px; padding: 0 9px; border: 0; border-radius: 4px; background: transparent; color: var(--shell-search-muted); font: inherit;
+  font-size: 11px; cursor: pointer; }
+.shapes button[aria-pressed="true"] { background: rgb(var(--shell-tint-rgb) / 14%); color: var(--shell-foreground); }
+.shapes button:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: -1px; }
+
+/* The map: blocks over the keys they play, louder velocities higher */
+.above { position: relative; margin-bottom: 4px; }
+.map { position: relative; border-radius: 4px; background: repeating-linear-gradient(90deg, rgb(var(--shell-tint-rgb) / 3%) 0 1px, transparent 1px 91px); }
+.zone { position: absolute; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; min-width: 3px;
+  padding: 0 0 3px 4px; box-sizing: border-box; overflow: clip;
+  border: 1px solid rgb(var(--kind-strm-rgb) / 45%); border-radius: 4px; background: rgb(var(--kind-strm-rgb) / 16%); color: var(--shell-foreground);
+  font: inherit; font-size: 10px; text-align: left; white-space: nowrap; cursor: pointer; }
+.zone[data-shade="1"] { border-color: rgb(var(--kind-wave-rgb) / 45%); background: rgb(var(--kind-wave-rgb) / 14%); }
+.zone:hover { filter: brightness(1.3); }
+.zone[aria-selected="true"] { z-index: 1; border: 2px solid rgb(var(--kind-strm-rgb)); background: rgb(var(--kind-strm-rgb) / 34%); }
+.zone:focus-visible { z-index: 2; outline: 2px solid var(--shell-search-focus); outline-offset: 0; }
+.zone[data-narrow]:not([data-dragging]) span { display: none; }
+.zone[data-dragging] { z-index: 3; overflow: visible; }
+.zone .zoneKeys { color: var(--shell-search-muted); font-size: 9.5px; }
+/* Nothing the bank's sequences play */
+.zone[data-unused] { border-style: dashed; opacity: .65; }
+.zone[data-unused][aria-selected="true"] { opacity: 1; }
+/* Where dragged WAV files would go */
+.zone[data-drop] { z-index: 2; border: 2px solid rgb(var(--accent-rgb)); background: rgb(var(--accent-rgb) / 32%); opacity: 1; }
+/* A picked block's sides and, split by velocity, its top and bottom drag its ranges */
+.edge { position: absolute; z-index: 2; border-radius: 2px; }
+.edge[data-edge="left"], .edge[data-edge="right"] { top: 0; bottom: 0; width: 6px; cursor: ew-resize; }
+.edge[data-edge="left"] { left: 0; }
+.edge[data-edge="right"] { right: 0; }
+.edge[data-edge="top"], .edge[data-edge="bottom"] { left: 6px; right: 6px; height: 6px; cursor: ns-resize; }
+.edge[data-edge="top"] { top: 0; }
+.edge[data-edge="bottom"] { bottom: 0; }
+.edge:hover { background: rgb(var(--kind-strm-rgb) / 70%); }
+.map[data-editable] { cursor: copy; }
+.map[data-editable] .zone { cursor: pointer; }
+/* The label stays in sight while its region is, also when the keys are scrolled */
+.zone span { position: sticky; left: 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* Keys and velocities the bank's sequences play, behind the blocks */
+.used { position: absolute; border-radius: 1px; background: rgb(var(--kind-seq-rgb) / 60%); pointer-events: none; }
+/* The key under the pointer, and where dropped WAVs would start new keys */
+.hoverColumn { position: absolute; top: 0; bottom: 0; z-index: 4; background: rgb(var(--shell-tint-rgb) / 8%); pointer-events: none; }
+.kitColumn { position: absolute; top: 0; bottom: 0; z-index: 4; border-left: 2px solid rgb(var(--accent-rgb));
+  background: linear-gradient(90deg, rgb(var(--accent-rgb) / 20%), transparent 160px); pointer-events: none; }
+
+/* The list: a row per region, like SoundMaker's percussion list */
+.regionList { flex: 1 1 auto; min-height: 60px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 4px; }
+.regionRow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; width: 100%; min-height: 26px; padding: 3px 8px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--shell-foreground); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.regionRow:hover { background: rgb(255 255 255 / 4%); }
+.regionRow[aria-selected="true"] { background: rgb(var(--kind-strm-rgb) / 18%); }
+.regionRow:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: -2px; }
+.regionRow[data-unused] { color: var(--shell-search-muted); }
+.regionRow[data-drop] { background: rgb(var(--accent-rgb) / 24%); }
+/* Dropped WAVs would add keys after the last row */
+.regionList[data-drop-end]::after { content: ""; display: block; height: 2px; margin: 2px 8px; border-radius: 1px; background: rgb(var(--accent-rgb)); }
+.regionKeys { flex: none; min-width: 64px; font-variant-numeric: tabular-nums; }
+.regionVelocities { flex: none; min-width: 48px; color: var(--shell-search-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.wave { min-width: 0; overflow: hidden; color: rgb(var(--kind-wave-rgb)); text-overflow: ellipsis; white-space: nowrap; }
+.wave[data-kind="psg"], .wave[data-kind="noise"] { color: rgb(var(--kind-strm-rgb)); }
+.regionMeta { margin-left: auto; color: var(--shell-search-muted); font-size: 11px; }
+
+/* The key strip scrolls sideways */
+.keys { flex: none; padding: 10px 12px 10px; }
+.keysControls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; margin-bottom: 7px; color: var(--shell-search-muted); font-size: 11px; }
+.keysControls label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.keysVelocity input { width: 70px; accent-color: rgb(var(--accent-rgb)); }
+.keysValue { min-width: 22px; color: var(--shell-foreground); font-variant-numeric: tabular-nums; }
+.keysNow { flex: 1 1 120px; min-width: 0; overflow: hidden; color: var(--shell-search-muted); text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.keysNow[data-drop] { color: var(--accent-text); }
+.keysScroll { overflow-x: auto; overflow-y: hidden; padding-bottom: 3px; border-radius: 4px; scrollbar-width: thin;
+  scrollbar-color: rgb(var(--shell-tint-rgb) / 25%) transparent; }
+.keysScroll[data-drop] { box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 55%); }
+
+/* Zoom of the keys and the map */
+.zoom { display: inline-flex; flex: none; align-items: center; gap: 2px; }
+.zoomButton, .fit { height: 22px; border: 0; border-radius: 6px; background: transparent; color: var(--shell-search-muted); font: inherit; font-size: 11px;
+  cursor: pointer; }
+.zoomButton { display: grid; place-items: center; width: 22px; padding: 0; }
+.zoomButton svg { width: 14px; height: 14px; }
+.fit { padding: 0 8px; }
+.zoomButton:hover:not(:disabled), .fit:hover:not(:disabled) { background: rgb(var(--shell-tint-rgb) / 7%); color: var(--shell-foreground); }
+.fit[aria-pressed="true"] { background: rgb(var(--shell-tint-rgb) / 8%); color: var(--shell-foreground); }
+.zoomButton:disabled, .fit:disabled { opacity: .35; cursor: default; }
+.zoomButton:focus-visible, .fit:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: -1px; }
+/* The whole keyboard in small while zoomed in, with the part in view */
+.overview { position: relative; height: 8px; margin-bottom: 6px; border-radius: 3px; background: rgb(var(--shell-tint-rgb) / 6%); cursor: pointer;
+  touch-action: none; }
+.overview i { position: absolute; top: 2px; bottom: 2px; background: rgb(var(--accent-rgb) / 45%); }
+.overview i[data-shade="1"] { background: rgb(var(--accent-2-rgb, var(--accent-rgb)) / 35%); }
+.overview span { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border: 1px solid rgb(var(--shell-tint-rgb) / 45%); border-radius: 3px;
+  background: rgb(var(--shell-tint-rgb) / 8%); }
+.piano { position: relative; height: 46px; }
+.piano button { position: absolute; top: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 3px; box-sizing: border-box; font: inherit;
+  cursor: pointer; touch-action: none; }
+.piano button:disabled { cursor: default; }
+.whiteKey { height: 100%; border: 1px solid rgb(0 0 0 / 45%); border-radius: 0 0 3px 3px; background: rgb(var(--shell-tint-rgb) / 10%); color: rgb(var(--shell-tint-rgb) / 55%); }
+.blackKey { z-index: 1; height: 60%; border: 1px solid rgb(0 0 0 / 70%); border-radius: 0 0 2px 2px; background: color-mix(in srgb, var(--shell-background) 70%, black); }
+.whiteKey span { font-size: 7.5px; line-height: 1; pointer-events: none; }
+.piano[data-zoomed] .whiteKey span { font-size: 9px; }
+/* Each key region gets a shade, with a line where one starts */
+.whiteKey[data-plays] { background: rgb(var(--accent-rgb) / 30%); color: var(--shell-foreground); }
+.whiteKey[data-plays][data-shade="1"] { background: rgb(var(--accent-2-rgb, var(--accent-rgb)) / 26%); }
+.blackKey[data-plays] { background: color-mix(in srgb, rgb(var(--accent-rgb)) 38%, black); }
+.blackKey[data-plays][data-shade="1"] { background: color-mix(in srgb, rgb(var(--accent-2-rgb, var(--accent-rgb))) 34%, black); }
+.whiteKey[data-starts] { box-shadow: inset 2px 0 0 rgb(var(--accent-rgb) / 75%); }
+.piano button[data-root]::before { content: ""; position: absolute; left: 50%; bottom: 12px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent-text); }
+.blackKey[data-root]::before { bottom: 5px; }
+/* The picked regions' keys */
+.whiteKey[data-plays][data-selected][data-shade] { background: rgb(var(--kind-strm-rgb) / 42%); }
+.blackKey[data-plays][data-selected][data-shade] { background: color-mix(in srgb, rgb(var(--kind-strm-rgb)) 50%, black); }
+.piano button:hover:not(:disabled) { filter: brightness(1.25); }
+/* Keys the bank's sequences play, stronger the more */
+.piano button[data-used]::after { content: ""; position: absolute; left: 1px; right: 1px; bottom: 0; height: 3px; border-radius: 1px;
+  background: rgb(var(--kind-seq-rgb)); opacity: var(--use); pointer-events: none; }
+/* Where dropped WAVs would start new keys */
+.piano button[data-drop] { background: rgb(var(--accent-rgb) / 70%); }
+.piano button[aria-pressed="true"] { background: rgb(var(--accent-rgb) / 85%); filter: none; }
+.piano button:focus-visible { z-index: 2; outline: 2px solid var(--shell-search-focus); outline-offset: -2px; }
+.keysError { margin: 6px 0 0; color: rgb(var(--warning-rgb)); font-size: 11px; }
+
+/* Narrow: the banks go above */
+@container (max-width: 640px) {
+  .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(90px, 26%) minmax(0, 1fr); }
+  .filter { width: 150px; }
+}
+@media (prefers-reduced-motion: reduce) { .programs[data-stale], .editor[data-stale] { transition: none; } }
+
+.barButtons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.barButton:disabled { opacity: .5; cursor: default; }
+.emptyActions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0 0; }
+
+/* Where dropped files would go */
+.emptyDrop { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+.workspace[data-drop], .programs[data-drop], .emptyDrop[data-drop], .regionList[data-drop] { outline: 2px solid rgb(var(--accent-rgb) / 60%);
+  outline-offset: -2px; background: rgb(var(--accent-rgb) / 5%); }
+
+/* A DLS file's or SoundFont's presets to import */
+.presets { flex: none; max-height: 40%; margin: 8px 12px 0; overflow: hidden auto; scrollbar-width: thin; border: 1px solid var(--shell-divider);
+  border-radius: 8px; background: rgb(var(--shell-tint-rgb) / 3%); }
+.presets header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px;
+  border-bottom: 1px solid var(--shell-divider); background: var(--content-header, var(--shell-header)); font-size: 12px; }
+.presets ul { margin: 0; padding: 4px; list-style: none; }
+.presets li button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 26px; padding: 3px 8px;
+  border: 0; border-radius: 6px; background: transparent; color: var(--shell-foreground); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.presets li button:hover { background: rgb(var(--kind-strm-rgb) / 14%); }
+.presetName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.presetMeta { flex: none; color: var(--shell-search-muted); font-size: 11px; font-variant-numeric: tabular-nums; }

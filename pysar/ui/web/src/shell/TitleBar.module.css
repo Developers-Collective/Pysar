@@ -1,0 +1,247 @@
+.titlebar {
+  --caption-width: 0px;
+  position: relative;
+  background: var(--shell-titlebar);
+  -webkit-app-region: drag;
+}
+
+.content {
+  /* Room on the right for the overlaid settings and caption buttons plus the safe mode switch.
+     SafeModeButton.module.css shows the switch's words from 132px. They take about 124px in the
+     macOS font and a bit more in wider fonts. */
+  --beside-reserve: calc(var(--caption-width) + var(--corner-width, 30px) + 6px);
+  --side-compact: calc(var(--beside-reserve) + 28px);
+  --side-full: calc(var(--beside-reserve) + 132px);
+  display: grid;
+  /* Equal sides keep the search field centered. The field shrinks first, to 160px at the least.
+     Between 420px and 340px it also yields room for the switch's words. Below that the switch
+     collapses to its shield. */
+  grid-template-columns:
+    minmax(min-content, 1fr)
+    minmax(160px, min(420px, max(340px, 100% - 2 * var(--side-full) - 24px), 100% - 2 * var(--side-compact) - 24px))
+    minmax(var(--side-compact), 1fr);
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding-inline: 6px;
+}
+
+/* Room for the traffic lights. Custom chrome draws them over the page. gui_lib measures the
+   room because it differs between macOS versions. 78px is the fallback. The corner's buttons
+   use the same room on the right, and more if they need it. */
+:global([data-platform="macos"][data-chrome="custom"]) .content {
+  --beside-reserve: max(0px, var(--corner-width, 30px) + 12px - var(--window-controls-left, 78px));
+  padding-inline: var(--window-controls-left, 78px);
+}
+
+.beside {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding-inline-end: var(--beside-reserve);
+}
+
+.menus {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.appIcon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: 4px;
+}
+
+.appTitle {
+  margin: 0 6px 0 8px;
+  overflow: hidden;
+  color: var(--shell-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+:global([data-inactive]) .appTitle {
+  color: rgb(255 255 255 / 55%);
+}
+
+/* Settings and the buttons left of it, left of the caption buttons. macOS has none on the right. */
+.corner {
+  position: absolute;
+  top: 5px;
+  right: calc(var(--caption-width) + 6px);
+  display: flex;
+  gap: 2px;
+}
+
+/* Restore Previous Session, with the number of tabs it opens */
+.restore {
+  position: relative;
+  color: var(--accent-text);
+}
+
+.restoreCount {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: rgb(var(--accent-rgb));
+  color: var(--on-accent);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.menuButton {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--shell-search-muted);
+  -webkit-app-region: no-drag;
+}
+
+.menuButton:hover,
+.menuButton[aria-expanded="true"] {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+
+.menuButton:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+/* Page-drawn caption buttons, styled per platform below */
+.caption {
+  position: absolute;
+  top: 0;
+  display: none;
+  align-items: center;
+  height: 100%;
+}
+
+.captionLeft {
+  left: 0;
+}
+
+.captionRight {
+  right: 0;
+}
+
+/* Custom chrome outside macOS: the page draws caption buttons and keeps the title bar content clear of them */
+:global([data-chrome="custom"]:not([data-platform="macos"])) .titlebar {
+  --caption-left: var(--caption-left-room, 0px);
+  --caption-width: var(--caption-right-room, 0px);
+}
+
+:global([data-chrome="custom"]:not([data-platform="macos"])) .content {
+  padding-inline-start: calc(var(--caption-left) + 6px);
+}
+
+:global([data-chrome="custom"]:not([data-platform="macos"])) .caption {
+  display: flex;
+}
+
+.caption button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--shell-foreground);
+  cursor: default;
+}
+
+.caption svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.restoreIcon,
+:global([data-maximized]) .maximizeIcon {
+  display: none;
+}
+
+:global([data-maximized]) .restoreIcon {
+  display: inline;
+}
+
+/* Windows: the shell paints native buttons over these (Snap Layouts). These only need to line
+   up. Glyphs come from the Segoe icon fonts. */
+:global([data-platform="win32"]) .caption button {
+  width: 46px;
+  height: 100%;
+  font: 10px "Segoe Fluent Icons", "Segoe MDL2 Assets";
+}
+
+:global([data-platform="win32"]) .caption svg {
+  display: none;
+}
+
+:global([data-platform="win32"]) .caption button:hover,
+:global([data-platform="win32"]) .caption button[data-hover] {
+  background: rgb(255 255 255 / 6%);
+}
+
+:global([data-platform="win32"]) .caption button:active,
+:global([data-platform="win32"]) .caption button[data-pressed] {
+  background: rgb(255 255 255 / 4%);
+}
+
+:global([data-platform="win32"]) .caption [data-caption="close"]:hover,
+:global([data-platform="win32"]) .caption [data-caption="close"][data-hover] {
+  background: #c42b1c;
+  color: #fff;
+}
+
+:global([data-platform="win32"]) .caption [data-caption="close"]:active,
+:global([data-platform="win32"]) .caption [data-caption="close"][data-pressed] {
+  background: #c42b1ce6;
+  color: #fff;
+}
+
+:global([data-platform="win32"]) .caption [data-caption="minimize"]::before { content: "\E921"; }
+:global([data-platform="win32"]) .caption [data-caption="maximize"]::before { content: "\E922"; }
+:global([data-platform="win32"][data-maximized]) .caption [data-caption="maximize"]::before { content: "\E923"; }
+:global([data-platform="win32"]) .caption [data-caption="close"]::before { content: "\E8BB"; }
+
+/* Linux: round GNOME-style buttons */
+:global([data-platform="gtk"]) .caption {
+  gap: 10px;
+  padding-inline: 10px;
+}
+
+:global([data-platform="gtk"]) .caption button {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 8%);
+}
+
+:global([data-platform="gtk"]) .caption button:hover {
+  background: rgb(255 255 255 / 15%);
+}
+
+:global([data-platform="gtk"]) .caption button:active {
+  background: rgb(255 255 255 / 22%);
+}
+
+:global([data-inactive]) .caption button:not([data-hover]) {
+  color: rgb(255 255 255 / 45%);
+}

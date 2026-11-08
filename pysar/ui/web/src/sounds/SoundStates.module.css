@@ -1,0 +1,53 @@
+/* State icons (soundStates.tsx). Missing, edited and empty stand out. Loops and holds are
+   common in music, so they're quieter. */
+
+.glyph { display: block; flex: none; color: var(--shell-search-muted); }
+.glyph[data-state="missing"] { color: rgb(var(--warning-rgb)); }
+.glyph[data-state="edited"] { color: var(--shell-dirty); }
+.glyph[data-state="empty"] { opacity: .9; }
+.glyph[data-state="holds"],
+.glyph[data-state="loops"] { opacity: .68; }
+
+.icons { display: inline-flex; align-items: center; flex: none; gap: 1px; }
+/* The icon's box never changes size, so neighbours don't move when its pill expands */
+.icon { --reveal: 160ms; position: relative; display: inline-block; flex: none; width: var(--state-box, 18px); height: var(--state-box, 18px); padding: 0; border: 0; border-radius: 5px; background: transparent; font: inherit; cursor: default; }
+button.icon { cursor: pointer; }
+button.icon:focus-visible { outline: none; }
+
+/* The pill: the glyph plus a zero-width name column that grows on hover or focus and overlaps
+   its neighbours. data-side picks the side with room (placeReveal()). */
+.face { position: absolute; inset-block: 0; left: 0; z-index: 1; display: grid; grid-template-columns: var(--state-box, 18px) 0fr; align-items: center; width: max-content; border-radius: 5px;
+  background-color: transparent; box-shadow: inset 0 0 0 1px transparent, 0 0 0 transparent;
+  transition: grid-template-columns var(--reveal) ease-out, background-color var(--reveal) ease-out, box-shadow var(--reveal) ease-out; }
+.face > .glyph { grid-row: 1; grid-column: 1; justify-self: center; }
+.word { grid-row: 1; grid-column: 2; min-width: 0; overflow: hidden; }
+.word > span { display: block; width: max-content; padding: 0 7px 0 1px; color: var(--shell-foreground); font-size: 10.5px; font-weight: 600; letter-spacing: .01em; line-height: var(--state-box, 18px); white-space: nowrap;
+  opacity: 0; transform: translateX(-5px); transition: opacity var(--reveal) ease-out, transform var(--reveal) ease-out; }
+.icon[data-side="start"] .face { left: auto; right: 0; grid-template-columns: 0fr var(--state-box, 18px); }
+.icon[data-side="start"] .face > .glyph { grid-column: 2; }
+.icon[data-side="start"] .word { grid-column: 1; }
+.icon[data-side="start"] .word > span { padding: 0 1px 0 7px; transform: translateX(5px); }
+
+/* data-reveal forces the hover look, for harnesses */
+.icon:hover, .icon:focus-visible, .icon[data-reveal] { z-index: 3; }
+.icon:hover .face, .icon:focus-visible .face, .icon[data-reveal] .face { grid-template-columns: var(--state-box, 18px) 1fr; background-color: var(--shell-popup);
+  box-shadow: inset 0 0 0 1px rgb(var(--shell-tint-rgb) / 16%), 0 3px 10px rgb(0 0 0 / 32%); }
+.icon[data-side="start"]:hover .face, .icon[data-side="start"]:focus-visible .face, .icon[data-side="start"][data-reveal] .face { grid-template-columns: 1fr var(--state-box, 18px); }
+.icon:hover .word > span, .icon:focus-visible .word > span, .icon[data-reveal] .word > span { opacity: 1; transform: none; }
+.icon:hover .glyph, .icon:focus-visible .glyph, .icon[data-reveal] .glyph { opacity: 1; }
+/* The active filter's pill stays tinted at rest */
+button.icon[aria-pressed="true"] .face { background-color: rgb(var(--shell-tint-rgb) / 14%); }
+button.icon[aria-pressed="true"]:is(:hover, :focus-visible, [data-reveal]) .face { background-color: var(--shell-popup);
+  background-image: linear-gradient(rgb(var(--shell-tint-rgb) / 14%) 0 0); box-shadow: inset 0 0 0 1px rgb(var(--shell-tint-rgb) / 28%), 0 3px 10px rgb(0 0 0 / 32%); }
+button.icon:focus-visible .face, button.icon[aria-pressed]:focus-visible .face { box-shadow: inset 0 0 0 1.5px var(--shell-search-focus), 0 3px 10px rgb(0 0 0 / 32%); }
+@media (prefers-reduced-motion: reduce) { .icon { --reveal: 0s; } }
+
+/* The tracks pill (TrackCount), styled like the platform badge (PlatformBadge.module.css). Its
+   blue is the same in every theme and stays clear of the kind and state colors. The text mixes
+   in the foreground so it reads on light and dark surfaces. */
+.tracks { --tracks-rgb: 120 176 255; display: inline-flex; flex: none; align-items: center; height: 16px; padding: 0 5px; box-sizing: border-box; border-radius: 5px;
+  color: color-mix(in srgb, rgb(var(--tracks-rgb)) 72%, var(--shell-foreground)); background: rgb(var(--tracks-rgb) / 15%); box-shadow: inset 0 0 0 1px rgb(var(--tracks-rgb) / 28%);
+  font-size: 9.5px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; line-height: 1; white-space: nowrap; cursor: default; }
+
+.more { flex: none; min-width: 14px; padding: 0 2px; color: var(--shell-search-muted); font-size: 9.5px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: var(--state-box, 18px); text-align: center; cursor: default; }
+.more[data-rest] { display: none; }

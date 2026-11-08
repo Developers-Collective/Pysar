@@ -1,0 +1,19 @@
+/* Console colors are the same in every theme so they're recognizable at a glance. .tint gives
+   another element its console's color as --platform, by data-platform. */
+.tint { --platform: 214 222 235; }
+.badge { --platform: 214 222 235; display: inline-flex; flex: none; align-items: center; gap: 3px; height: 17px; padding: 0 5px 0 3px; border-radius: 5px; color: rgb(var(--platform)); background: rgb(var(--platform) / 13%); box-shadow: inset 0 0 0 1px rgb(var(--platform) / 22%); font-size: 9.5px; font-weight: 700; letter-spacing: .02em; line-height: 1; white-space: nowrap; }
+.badge svg { width: 12px; height: 12px; }
+:is(.badge, .tint)[data-platform="DS"] { --platform: 196 208 226; }
+:is(.badge, .tint)[data-platform="GameCube"] { --platform: 170 150 245; }
+:is(.badge, .tint)[data-platform="3DS"] { --platform: 255 128 140; }
+:is(.badge, .tint)[data-platform="Wii"] { --platform: 150 214 250; }
+:is(.badge, .tint)[data-platform="Wii U"] { --platform: 92 205 228; }
+:is(.badge, .tint)[data-platform="Switch"] { --platform: 255 119 107; }
+:is(.badge, .tint)[data-platform="Switch 2"] { --platform: 255 196 92; }
+.badge[data-large="true"] { height: 20px; gap: 4px; padding: 0 7px 0 5px; border-radius: 6px; font-size: 11px; }
+.badge[data-large="true"] svg { width: 14px; height: 14px; }
+/* A non-SDK library like JAudio2, shown quieter after the console */
+.family { margin-left: 1px; padding-left: 4px; border-left: 1px solid rgb(var(--platform) / 30%); font-weight: 600; opacity: .75; }
+/* The version label after the archive name, quieter than the badge */
+.version { display: inline-flex; flex: none; align-items: center; height: 18px; padding: 0 6px; box-sizing: border-box; border-radius: 5px; color: var(--shell-search-muted);
+  box-shadow: inset 0 0 0 1px rgb(var(--shell-tint-rgb) / 16%); font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: .01em; line-height: 1; white-space: nowrap; cursor: default; }
