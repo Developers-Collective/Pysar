@@ -1,10 +1,3 @@
-"""Relaying sound drags from one archive window to another.
-
-A page knows where the pointer is outside its window but not which window is there. DragRelay
-finds the window under the pointer and forwards the drag to it. Pasting owns one and forwards
-desktop.moveSoundDrag and desktop.dropSounds to it.
-"""
-
 import threading
 import time
 import weakref
@@ -13,13 +6,13 @@ from typing import Any
 
 from gui_lib import Window
 
-from pysar.ui.archives.archives import Archives
-from pysar.ui.archives.sessions import SessionError, Sessions
 from pysar.ui.metadata.platform_names import platform_name
+from pysar.ui.sessions.archives import Archives
+from pysar.ui.sessions.sessions import SessionError, Sessions
 from pysar.ui.views.pasting.protocol import moving_of, point_of, transfer_of
 
-# How long a cached window frame stays valid. The page reports the pointer up to 30 times a
-# second and on macOS each frame lookup is a trip to the GUI thread.
+# How long a cached window frame stays valid. The page reports the pointer up to
+# 30 times a second and on macOS each frame lookup is a trip to the GUI thread.
 FRAME_SECONDS = 0.25
 
 Frame = tuple[int, int, int, int]
@@ -27,44 +20,53 @@ Frame = tuple[int, int, int, int]
 
 @dataclass(eq=False)
 class _Drag:
-    """One window's outgoing sound drag."""
-    # The window currently showing the incoming drag
+    """One window's outgoing sound drag.
+
+    over is the window currently showing the incoming drag. ends increments
+    when the source clears or ends the drag. Ignore window lookups started
+    before the latest increment so they cannot restore an ended preview.
+    """
+
     over: Window | None = None
-    # Bumped whenever the drag leaves all windows or ends. A move that started before the
-    # latest bump is stale (move_drag()).
     ends: int = 0
 
 
-# Protocol: the page sends move_drag() with the first few sounds (what its ghost shows) and the
-# total count. The window under the pointer gets desktop.soundDragOver with them. The window it
-# left gets desktop.soundDragOver with None. On drop() with all the sounds, a window under the
-# pointer that has a tab gets desktop.soundsDropped and comes to the front. Its page then plans
-# a paste as after Paste.
-#
-# Windows are found like for a tab dragged out of its strip (Archives.window_under()). The page
-# waits for each call before sending the next. Events go out in the order the drag's state
-# changes, also when the source window closes. No window is left showing a drag that ended.
-
 class DragRelay:
-    """Forwards sound drags to the archive window under the pointer."""
+    """Forward sound drags to the archive window under the pointer.
+
+    Drag moves carry a few preview sounds and the full selection count. The
+    window under the pointer receives desktop.soundDragOver. A window that
+    the pointer leaves receives the same event with None to clear its preview.
+
+    Drops carry the complete selection. A receiving window with an open tab
+    gets desktop.soundsDropped and comes to the front to plan the paste.
+
+    The page waits for each relay call before sending the next. The relay
+    lock keeps events in order even when the source window closes during a
+    window lookup. Ending a drag clears its last receiving window.
+    """
 
     def __init__(self, sessions: Sessions, archives: Archives) -> None:
         self._sessions = sessions
         self._archives = archives
         self._lock = threading.Lock()
-        # By source window
-        self._drags: "weakref.WeakKeyDictionary[Window, _Drag]" = weakref.WeakKeyDictionary()
-        # Cached Window.frame() results with their monotonic time
-        self._frames: "weakref.WeakKeyDictionary[Window, tuple[float, Frame]]" = weakref.WeakKeyDictionary()
+
+        self._drags: weakref.WeakKeyDictionary[Window, _Drag] = weakref.WeakKeyDictionary()
+
+        # Cached Window.frame() results with the monotonic time they were read.
+        self._frames: weakref.WeakKeyDictionary[Window, tuple[float, Frame]] = weakref.WeakKeyDictionary()
 
     def move_drag(self, source: Window, transfer: Any, point: Any = None) -> None:
         """Tell the window under the pointer about a drag move.
 
         Args:
-            point: A SoundDragPoint on source's page, None when the drag left or ended.
+            point: Pointer coordinates on the source page. Pass None when
+                the drag leaves the page or ends.
         """
         named = moving_of(transfer)
-        where = point_of(point) if point is not None else None
+        where = None
+        if point is not None:
+            where = point_of(point)
         with self._lock:
             drag = self._drags.setdefault(source, _Drag())
             if where is None:
@@ -72,6 +74,7 @@ class DragRelay:
                 drag.ends += 1
                 self._tell(left, "desktop.soundDragOver", None)
                 return
+
             ends = drag.ends
         platform = self._platform_of(named["sourceId"])
         under = None
@@ -79,27 +82,39 @@ class DragRelay:
             under = self._archives.window_under(source, *where, frame_of=self._frame)
         with self._lock:
             if drag.ends != ends:
-                # Left or ended during the lookup. The page shouldn't allow this, but the
-                # window it was over must not show the drag again after hearing None.
+                # The drag ended during the lookup. Do not restore a preview
+                # after its receiving window has already cleared it.
                 return
-            before, drag.over = drag.over, under[0] if under is not None else None
+
+            before = drag.over
+            drag.over = None
+            if under is not None:
+                drag.over = under[0]
             if before is not None and (under is None or before is not under[0]):
                 self._tell(before, "desktop.soundDragOver", None)
             if under is not None:
                 window, x, y = under
                 family = self._family_of(named["sourceId"])
-                self._tell(window, "desktop.soundDragOver",
-                           {"transfer": named, "platform": platform, "family": family, "x": x, "y": y})
+                self._tell(
+                    window,
+                    "desktop.soundDragOver",
+                    {"transfer": named, "platform": platform, "family": family, "x": x, "y": y},
+                )
 
     def drop(self, source: Window, transfer: Any, point: Any) -> bool:
-        """Deliver dropped sounds to the archive window with a tab under point.
+        """Deliver dropped sounds to an open archive window under point.
+
+        point contains coordinates in CSS pixels on the source page. The
+        receiving window must have at least one archive tab.
 
         Returns:
-            Whether a window took them. If not, the page animates them back.
+            Whether a window accepted the drop. If not, the source page
+            animates the dragged sounds back to their original positions.
         """
         named = transfer_of(transfer)
         x, y = point_of(point)
-        # Fresh frames, not the cache
+
+        # A drop reads fresh window frames instead of the cached ones.
         under = self._archives.window_under(source, x, y)
         if under is not None and not self._has_tabs(under[0]):
             under = None
@@ -107,8 +122,9 @@ class DragRelay:
             drag = self._drags.setdefault(source, _Drag())
             before, drag.over = drag.over, None
             drag.ends += 1
-            # No None for the receiving window. Its ghost animates in from where it is and
-            # None would remove it.
+
+            # Keep the receiving window's preview for its drop animation.
+            # Sending None would remove the preview before it can animate.
             if before is not None and (under is None or before is not under[0]):
                 self._tell(before, "desktop.soundDragOver", None)
             if under is not None:
@@ -116,7 +132,9 @@ class DragRelay:
                 self._tell(window, "desktop.soundsDropped", {"transfer": named, "x": x, "y": y})
         if under is None:
             return False
-        # Outside the lock: macOS brings it to the front on the GUI thread
+
+        # Show the window outside the lock. macOS brings it to the front on
+        # the GUI thread.
         under[0].show()
         return True
 
@@ -125,7 +143,7 @@ class DragRelay:
         with self._lock:
             drag = self._drags.pop(window, None)
             if drag is not None:
-                # Makes a move that's mid-lookup stale
+                # Invalidate any drag move still looking up a target window.
                 drag.ends += 1
                 self._tell(drag.over, "desktop.soundDragOver", None)
                 drag.over = None
@@ -135,42 +153,51 @@ class DragRelay:
             self._frames.pop(window, None)
 
     def _has_tabs(self, window: Window) -> bool:
-        """Whether a window has an archive tab to drop sounds into."""
+        """Return whether the window has an archive tab for dropped sounds."""
         return any(self._archives.window_of(session.id) is window for session in self._sessions.all())
 
     def _tell(self, window: Window | None, event: str, payload: Any) -> None:
-        """Send an event to a window unless it has closed. Call with self._lock held.
+        """Send an event to a window unless it has closed.
 
-        Holding the lock keeps events in the order the drag's state changes. Content.emit()
-        only queues the event. Archives.windows() takes the Archives lock under ours. That's
-        safe because Archives never calls into the relay while holding it, and window_under()
-        calls frame_of() outside it.
+        Call with self._lock held.
+
+        Holding the lock keeps events in the order the drag's state changes.
+        Content.emit() only queues the event. Archives.windows() takes the
+        Archives lock under ours. Archives never calls the relay with that
+        lock held, and window_under() calls frame_of() outside it. This lock
+        order prevents the relay and Archives from waiting on each other.
         """
         if window is not None and window in self._archives.windows():
             window.content.emit(event, payload)
 
     def _frame(self, window: Window) -> Frame:
-        """Return a window's frame, cached for FRAME_SECONDS."""
+        """Return (left, top, width, height), cached for FRAME_SECONDS.
+
+        Coordinates and dimensions are in screen points.
+        """
         now = time.monotonic()
         with self._lock:
             kept = self._frames.get(window)
         if kept is not None and now - kept[0] < FRAME_SECONDS:
             return kept[1]
-        # Outside the lock: macOS asks the GUI thread
+
+        # Read the frame outside the lock. macOS asks the GUI thread for it.
         frame = window.frame()
         with self._lock:
             self._frames[window] = (now, frame)
         return frame
 
     def _family_of(self, session_id: str) -> str | None:
-        """Return the archive's family display name (ArchiveTab.family), None once it's closed.
+        """Return the archive's family display name (ArchiveTab.family).
 
-        Read without the session lock, like _platform_of().
+        Return None once the archive is closed. Reading the family does not
+        need the session lock because edits cannot change it.
         """
         try:
             session = self._sessions.get(session_id)
         except SessionError:
             return None
+
         return session.archive.family.display_name
 
     def _platform_of(self, session_id: str) -> str | None:
@@ -179,7 +206,8 @@ class DragRelay:
             session = self._sessions.get(session_id)
         except SessionError:
             return None
-        # No lock: a paste can hold it for seconds. This reads plain attributes and the
-        # model's frozen target. SoundArchive.set_target() only swaps in one of the same
-        # platform.
+
+        # No lock: a paste can hold it for seconds. This reads plain attributes
+        # and the model's frozen target. SoundArchive.set_target() only swaps
+        # in one of the same platform.
         return platform_name(session.archive)

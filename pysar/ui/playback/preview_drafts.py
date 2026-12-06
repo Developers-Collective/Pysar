@@ -1,31 +1,27 @@
-"""Play the sequence editor's unapplied MML drafts.
-
-Each Play in the editor turns its MML into a Draft via draft_of(). Previews keeps the
-draft under a token and the page plays it like any other sound
-(Previews.prepare_sequence_preview()). A draft plays with the banks of a sound from the
-same file that starts at its label (audition_sound()).
-"""
-
 import logging
-from dataclasses import dataclass, replace
 from collections.abc import Callable
+from dataclasses import dataclass, replace
 from typing import Any
 
 from pysar_core import PysarCoreError, SequenceSound, Variation
 from pysar_core.errors import MmlError
 
 from pysar.ui.sequences.sequences import draft_variation, fingerprint
-from pysar.ui.archives.sessions import Session, SessionError, Sessions
+from pysar.ui.sessions.sessions import Session, SessionError, Sessions
+from pysar.ui.wording.errors import failed, mml_mistake
 
 logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True, eq=False)
 class Draft:
-    """Unapplied editor MML that plays in place of a sound's sequence (Variation.sequence)."""
+    """A compiled editor draft used in place of a sound's stored sequence.
+
+    The sequence starts at the selected label and uses the identified sound's
+    banks and playback settings. Previewing a draft does not edit the archive.
+    """
 
     session_id: str
-    # The sound whose banks and settings play it (audition_sound()).
     sound_id: int
     sequence: Any
     start: str
@@ -39,58 +35,74 @@ def draft_of(sessions: Sessions, session_id: str, sound_id: int, request: Any) -
             sequence fingerprint the editor opened.
 
     Returns:
-        The Draft, or a PreviewError dict with UI text explaining why it can't play.
+        The Draft, or a PreviewError dict explaining a playback failure.
     """
     if not isinstance(request, dict) or not isinstance(request.get("source"), str):
         return {"error": "That isn't a draft of a sequence."}
+
     label = request.get("focusLabel") or request.get("entryLabel")
     if not isinstance(label, str) or not label:
         return {"error": "Choose a label to play the draft from."}
+
     try:
         session = sessions.get(session_id)
         with session.lock:
             sound = session.sound(sound_id)
             if not isinstance(sound, SequenceSound):
                 return {"error": f"{sound.name} isn't a sequence."}
-            # Same check as applying: the editor's text no longer matches the sequence.
+
+            # Preview and Apply both reject drafts based on an older sequence.
             if fingerprint(sound) != request.get("fingerprint"):
                 return {"error": "The sequence changed. Reopen it to play the draft."}
+
             try:
-                # A JaiSeq draft plays the way the sound plays it (sequences/jaiseq_editing.py).
+                # A JaiSeq draft plays the way the sound plays it.
                 way = draft_variation(session.archive, request["source"], label, sound)
             except MmlError as error:
-                return {"error": _mistakes_message(error.mistakes)}
+                return {"error": f"The draft can't play. {mml_mistake(error.mistakes)}"}
+
             played = audition_sound(session, sound_id, way.start)
     except (PysarCoreError, SessionError, ValueError) as error:
-        return {"error": f"The draft can't play. {error}"}
+        return failed(error, "The draft can't play")
+
     return Draft(session_id, played, way.sequence, way.start)
 
 
 def audition_sound(session: Session, sound_id: int, label: str) -> int:
-    """Return the sound whose banks should play a draft from label.
+    """Return the sound ID supplying instruments for a draft's start label.
 
-    That's a sound of the same file starting at label. A file of sound effects gives each
-    sound its own banks. Falls back to sound_id when no sound starts there, like for
-    a called label. Hold the session's lock.
+    Search the same sequence file for a sound named after the label and
+    starting there. Prefer a sound with the original sound's banks. If no
+    matching sound exists, return sound_id. Call with the session's lock held.
     """
     sound = session.sound(sound_id)
     if start_of(sound) == label:
         return sound_id
-    # Nintendo's tools name a sound after its start label. Asking every sound of a big
-    # file for its start is slow. Only sounds with that name get asked.
+
+    # Nintendo's tools name a sound after its start label. Asking every sound of
+    # a big file for its start is slow. Only sounds with that name get asked.
     file = sound.item.file
-    starting = [(index, other) for index, other in enumerate(session.archive.sounds)
-                if isinstance(other, SequenceSound) and other.name == label and other.item.file is file
-                and start_of(other) == label]
+    starting = []
+    for index, other in enumerate(session.archive.sounds):
+        if not isinstance(other, SequenceSound) or other.name != label or other.item.file is not file:
+            continue
+
+        if start_of(other) == label:
+            starting.append((index, other))
+    if not starting:
+        return sound_id
+
     # Prefer one with the same banks, then the lowest index.
-    starting.sort(key=lambda found: (list(found[1].item.banks) != list(sound.item.banks), found[0]))
-    return starting[0][0] if starting else sound_id
+    banks = list(sound.item.banks)
+    starting.sort(key=lambda found: (list(found[1].item.banks) != banks, found[0]))
+    return starting[0][0]
 
 
 def start_of(sound: SequenceSound) -> str | None:
-    """Return a sequence sound's start label, None where there's none (DS sequence files).
+    """Return a sequence sound's start label.
 
-    Hold the session's lock.
+    Return None when no start label is available, as with DS sequence files.
+    Call with the session's lock held.
     """
     try:
         return sound.start
@@ -98,41 +110,42 @@ def start_of(sound: SequenceSound) -> str | None:
         return None
 
 
-def _mistakes_message(mistakes: list[tuple[int, str]]) -> str:
-    """Format MML mistakes as UI text."""
-    line, message = mistakes[0]
-    more = len(mistakes) - 1
-    others = f" (and {more} more {'mistake' if more == 1 else 'mistakes'})" if more else ""
-    return f"The draft can't play. Line {line}: {message}{others}."
-
-
 def draft_searcher(draft: Draft) -> Callable[[Any], list[Variation]]:
-    """Return a variations search for a draft, like timing_jobs.searcher() for a sound.
+    """Return a function that finds playback variations for a draft.
 
-    pysar_core only searches a sound's own sequence. This subclasses its private _VariationSearch to
-    play the draft instead. The variations found only set variables and draws, and
-    preview_selection.way() combines them with the draft again. _VariationSearch isn't public API.
-    If it changes, a draft just has no variations.
+    The function takes a sound for its archive context. Results contain only
+    variable values and random choices, so callers must combine them with the
+    draft before playback. An unavailable search returns an empty list.
     """
+    sequence, start = draft.sequence, draft.start
+
     def search(sound: Any) -> list[Variation]:
         try:
             from pysar_core.playback import variations
+
+            # The core search normally uses the sound's stored sequence.
+            # Override its private hook to substitute the draft. If that API
+            # changes, the exception handler disables draft variations.
             searching = variations._VariationSearch
 
             class Search(searching):  # type: ignore[misc, valid-type]
                 def _waves_of(self, variation: Variation) -> Any:
-                    return super()._waves_of(replace(variation, start=draft.start, sequence=draft.sequence))
+                    drafted = replace(variation, start=start, sequence=sequence)
+                    return super()._waves_of(drafted)
 
             found = Search(sound.archive.model, sound.item)
             found.run()
             ways = list(found.found.values())
-            # As in pysar_core's sequence_variations(): a single result is the sound's own way.
+
+            # A single result matching default playback adds no variation.
             if len(ways) == 1 and found.own_waves:
                 return []
+
             return [variation for variation in ways if variation.variables or variation.choices]
         except PysarCoreError:
             return []
         except (AttributeError, TypeError):
             logger.warning("pysar_core's variations search changed, drafts have no variations", exc_info=True)
             return []
+
     return search

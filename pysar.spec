@@ -29,6 +29,7 @@ a = Analysis(
     pathex=[str(REPO)],
     datas=[
         (str(PAGE), "pysar/ui/web/dist"),
+        (str(REPO / "pysar" / "ui" / "web" / "shared" / "commands.json"), "pysar/ui/web/shared"),
         (str(REPO / "gui_lib" / "web"), "gui_lib/web"),
         (str(REPO / "resources"), "resources"),
     ],

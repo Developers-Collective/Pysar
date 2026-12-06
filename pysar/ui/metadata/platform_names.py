@@ -1,11 +1,16 @@
-from pysar_core import Archive, Family, SoundArchive
-
-from pysar.ui.metadata.switch_games import identify
+from pysar_core import Archive, Family, FileArchive, SoundArchive
 
 
 def platform_name(archive: Archive | SoundArchive) -> str:
-    """The console label, without treating a shared format target as provenance."""
+    """Return the console label shown for archive.
+
+    A WAV file opened on its own belongs to no console and gets "". An Alto
+    archive gets "Switch / Switch 2" because its format is shared by both.
+    """
+    if isinstance(archive, FileArchive) and archive.extension == ".wav":
+        return ""
+
     if archive.family is Family.ALTO:
-        identity = identify(archive)
-        return identity.game.platform.value if identity is not None else "Switch / Switch 2"
+        return "Switch / Switch 2"
+
     return archive.platform.value

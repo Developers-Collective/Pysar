@@ -1,9 +1,3 @@
-"""Running a paste the sheet chose, as one undoable edit.
-
-paste_sounds() is the entry point and returns the PasteResult. Each sound goes in through a
-nested edit of its own. A sound that fails is rolled back alone and the rest still go in.
-"""
-
 import logging
 import re
 from collections.abc import Callable
@@ -21,90 +15,145 @@ from pysar_core.model.items import kind_name
 from pysar_core.pasting.jaudio_targets import is_jaudio
 from pysar_core.sounds import sound_formats
 
-from pysar.ui.archives.sessions import Session
-from pysar.ui.common import sound_name, type_of
+from pysar.ui.common import KINDS, UNREADABLE, sound_name, type_of
+from pysar.ui.sessions.sessions import Session
 from pysar.ui.views.pasting.choices import Choices, Chosen, Played, TracksChanged, read_choices
 from pysar.ui.views.pasting.planning import PORT, Plan, make_plan, none_going
-from pysar.ui.views.pasting.protocol import KINDS, refusal
+from pysar.ui.wording.errors import details, sentence
 
 logger = logging.getLogger(__name__)
 
 PLAYER_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
-# Errors reading back a pasted stream or wave. Its loop is then left out of the result.
-UNREADABLE = (PysarCoreError, OSError, ValueError, IndexError)
 
 Progress = Callable[[int, int, str | None], None]
-# One sound's PastedSound fields: (new id, new name, new kind, notes, error, loop fields)
-Outcome = tuple[int | None, str | None, str | None, list[str], str | None, dict[str, Any]]
+
+# Called between two sounds with both locks held, and returns with them held
+# again. Raises Stopped to end the paste.
+Pause = Callable[[], None]
+
+# One sound's PastedSound fields. The tuple holds the new ID, the new name
+# and the new kind. Then come the notes, the error and its Details. Last is
+# a dict of the loop fields.
+Outcome = tuple[int | None, str | None, str | None, list[str], str | None, str | None, dict[str, Any]]
 
 
 class _NothingPasted(Exception):
-    """No sound went in. Raised inside the edit to roll back the whole paste."""
+    """Roll back the paste transaction when every selected sound failed."""
 
 
-# The whole paste is one edit ("Paste SE_JUMP", "Paste 3 sounds") that appends to the
-# target's sounds. Safe mode allows appending. Each new player is created once, modelled on
-# the player of the first sound using it, inside that sound's nested edit. If the sound fails
-# the player goes with it. A DS player plays either streams or other sounds. A new player
-# shared by both is refused before anything changes. Safe mode judges each sound as it goes
-# in (_judge()). Judging the finished edit would roll back every sound for one refusal.
+class Stopped(Exception):
+    """Raised when a paste is cancelled or one of its archives closes.
 
-def paste_sounds(source: Session, target: Session, named: list[dict[str, Any]], options: Any,
-                 progress: Progress, played: Played = lambda planned: None) -> dict[str, Any]:
-    """Paste the named sounds into target as options say. Call with both sessions' locks held.
+    The message tells the user which of the two happened.
+    """
+
+
+def paste_sounds(
+    source: Session,
+    target: Session,
+    named: list[dict[str, Any]],
+    options: Any,
+    progress: Progress,
+    played: Played = lambda planned: None,
+    pause: Pause = lambda: None,
+) -> dict[str, Any]:
+    """Copy sounds into the target archive using the sheet's paste options.
+
+    The caller must hold both session locks. The entire paste is one edit,
+    such as "Paste SE_JUMP" or "Paste 3 sounds". Individual failures roll back
+    only that sound and its new player. Cancelling rolls back the whole paste.
 
     Args:
-        progress: Called as progress(done, total, current) before each sound and once at the
-            end with current None.
-        played: Gives the track numbers a sequence plays, None if unknown. A stream layout
-            naming another track is reported as a change to the source.
+        progress: Called before each sound as progress(done, total, name).
+            Called with name None when the loop ends, including on failure.
+        played: Returns the sequence's track numbers or None if unknown.
+            A layout naming a missing track is reported as a source change.
+        pause: Called between sounds with both locks held. It may release the
+            locks while waiting but must reacquire them before returning.
+            Raise Stopped to cancel the paste.
 
     Returns:
-        A PasteResult, or {"error": ...} if nothing can be pasted.
+        A PasteResult with individual sound results. Return {"error": ...}
+        if planning fails and add "stopped": True if the paste is cancelled.
 
     Raises:
-        ValueError: If options are malformed (read_choices()).
+        ValueError: If the paste options are malformed.
     """
     plan = make_plan(source, target, named, suggest=False)
     if plan.blocked is not None:
         return {"error": plan.blocked}
+
     try:
         chosen = read_choices(options, plan, played)
     except TracksChanged as error:
-        # Not a page bug: the source changed after the sheet got the tracks
-        return {"error": f"The source archive changed: {error}. Review the paste options again.", "changed": True, "changedArchive": source.id}
+        # Refresh the choices if the source changed after its tracks loaded.
+        return {
+            "error": f"{sentence(error)} Review the paste options again.",
+            "changed": True,
+            "changedArchive": source.id,
+        }
     refused = none_going([each.planned for each in chosen.sounds], target)
     if refused is not None:
         return {"error": refused}
+
     archive = target.archive
     going = [each for each in chosen.sounds if each.planned.blocked is None]
     sharing = _sharing(going)
     refused = _new_player_refusal(target, sharing)
     if refused is not None:
         return {"error": refused}
-    # Named like pysar_core's own single paste. The name is fixed when the edit starts and
-    # still counts sounds that fail later.
-    description = f"Paste {going[0].planned.name}" if len(going) == 1 else f"Paste {len(going)} sounds"
-    paste = _Paste(target, plan, chosen, description, [plan.groups[index] for index in chosen.groups], sharing)
+
+    # Match pysar_core's edit names and count even sounds that later fail.
+    if len(going) == 1:
+        description = f"Paste {going[0].planned.name}"
+    else:
+        description = f"Paste {len(going)} sounds"
+    groups = [plan.groups[index] for index in chosen.groups]
+    paste = _Paste(target, plan, chosen, description, groups, sharing)
+    try:
+        outcomes = _paste_each(paste, going, progress, pause)
+    except Stopped as stopped:
+        return {"error": sentence(stopped), "stopped": True}
+    except PysarCoreError as error:
+        # An archive-level failure rolls back every sound in the transaction.
+        return {"error": sentence(error), "details": details(error)}
+    finally:
+        progress(len(going), len(going), None)
+    history = archive.history
+    return {
+        "sounds": _result_rows(plan, outcomes),
+        "description": description,
+        "dirty": history.is_modified,
+        "editRevision": history.revision,
+    }
+
+
+def _paste_each(paste: "_Paste", going: list[Chosen], progress: Progress, pause: Pause) -> dict[int, Outcome]:
+    """Paste the chosen sounds one by one inside the paste's edit.
+
+    The outcomes are keyed by the id() of each sound's plan. If every sound
+    fails, roll back the entire edit and return the individual errors.
+
+    Raises:
+        Stopped: If pause stopped the paste. Everything rolls back.
+        PysarCoreError: If pysar_core refuses the outer archive edit.
+    """
     outcomes: dict[int, Outcome] = {}
     try:
-        with archive.edit(description):
+        with paste.target.archive.edit(paste.description):
             for done, each in enumerate(going):
+                if done:
+                    pause()
+
                 progress(done, len(going), each.planned.name)
                 outcomes[id(each.planned)] = paste.one(each)
+
             if all(outcome[4] is not None for outcome in outcomes.values()):
                 raise _NothingPasted
     except _NothingPasted:
         pass
-    except PysarCoreError as error:
-        # A new player pysar_core refuses, or safe mode refusing the paste at the end even
-        # though every sound passed. Either rolls back everything.
-        return {"error": refusal(error)}
-    finally:
-        progress(len(going), len(going), None)
-    history = archive.history
-    return {"sounds": _result_rows(plan, outcomes), "description": description, "dirty": history.is_modified,
-            "editRevision": history.revision}
+
+    return outcomes
 
 
 def _sharing(going: list[Chosen]) -> dict[str, list[Chosen]]:
@@ -117,7 +166,9 @@ def _sharing(going: list[Chosen]) -> dict[str, list[Chosen]]:
 
 
 def _new_player_refusal(target: Session, sharing: dict[str, list[Chosen]]) -> str | None:
-    """Return the UI message for the first new player that can't be made, else None.
+    """Return the UI message for the first new player that can't be made.
+
+    The result is None when every new player can be made.
 
     Call with the session's lock held.
     """
@@ -125,143 +176,183 @@ def _new_player_refusal(target: Session, sharing: dict[str, list[Chosen]]) -> st
         refused = _player_name_refusal(target, name) or _sharing_refusal(target, name, chosen_with)
         if refused is not None:
             return refused
+
     return None
 
 
 @dataclass
 class _Paste:
-    """A paste in progress. Use with both sessions' locks held."""
+    """State shared by the sounds in one paste transaction.
+
+    Use with both session locks held. groups contains the destination groups
+    for copied files. sharing maps new player names to their selected sounds.
+    made keeps the players already created by this paste.
+    """
+
     target: Session
     plan: Plan
     chosen: Choices
     description: str
-    # Target groups the files go to
     groups: list[Any]
-    # New player name -> chosen sounds using it
     sharing: dict[str, list[Chosen]]
-    # New player name -> player created so far
     made: dict[str, Any] = field(default_factory=dict)
 
     def one(self, each: Chosen) -> Outcome:
-        """Paste one chosen sound inside the paste's edit and return its Outcome."""
-        archive, plan, chosen, description = self.target.archive, self.plan, self.chosen, self.description
+        """Paste one sound and return its new identity or failure details.
+
+        A failed sound rolls back its own changes without affecting earlier
+        sounds in the paste. The caller must have the outer paste edit open.
+        """
+        archive = self.target.archive
+        plan, chosen = self.plan, self.chosen
         made = self.made
         planned = each.planned
-        # Changing kind renders it into a new wave or stream, encoded like a port
-        kind = KINDS[each.kind] if each.kind != planned.sound_type else None
-        sample_format = chosen.sample_format if plan.mode == PORT or kind is not None else None
-        # A new player is made in the nested edit of the first sound using it. If that sound
-        # fails the player is rolled back too, and the next sound using it makes it again.
+
+        # Kind conversions render new audio and need the port's encoding choice.
+        kind = None
+        if each.kind != planned.sound_type:
+            kind = KINDS[each.kind]
+        anew = plan.mode == PORT or kind is not None
+        sample_format = chosen.sample_format if anew else None
+
+        # A new player is made in the nested edit of the first sound using
+        # it. If that sound fails the player is rolled back too, and the next
+        # sound using it makes it again.
         making = isinstance(each.player, str) and each.player not in made
         try:
-            # Nested edit: any error rolls back only this sound's steps
-            with archive.edit(description):
+            with archive.edit(self.description):
                 if isinstance(each.player, str):
                     if making:
                         first = self.sharing[each.player][0]
                         made[each.player] = archive.add_player(
-                            each.player, like=first.planned.sound.player, kind=KINDS[first.kind])
+                            each.player, like=first.planned.sound.player, kind=KINDS[first.kind]
+                        )
                     player = made[each.player]
                 else:
                     player = plan.players[each.player]
-                # Pass stream_tracks only when the sheet laid them out
-                laid_out = {} if each.stream_tracks is None else {
-                    "stream_tracks": [list(entry) for entry in each.stream_tracks]}
-                pasted = archive.paste(planned.sound, player=player, groups=self.groups,
-                                       sample_format=sample_format, fidelity=chosen.fidelity, kind=kind,
-                                       **laid_out)
+
+                laid_out = {}
+                if each.stream_tracks is not None:
+                    laid_out["stream_tracks"] = [list(entry) for entry in each.stream_tracks]
+                pasted = archive.paste(
+                    planned.sound,
+                    player=player,
+                    groups=self.groups,
+                    sample_format=sample_format,
+                    fidelity=chosen.fidelity,
+                    kind=kind,
+                    **laid_out,
+                )
                 new_id = _new_id(archive, pasted.sound)
-                new_name = sound_name(new_id, pasted.sound) if new_id is not None else pasted.sound.name
-                _judge(archive)
+                new_name = pasted.sound.name
+                if new_id is not None:
+                    new_name = sound_name(new_id, pasted.sound)
         except Exception as error:
             if making:
                 made.pop(str(each.player), None)
             if not isinstance(error, PysarCoreError | ValueError):
                 logger.exception("couldn't paste %s into %s", planned.name, self.target.title)
-            return (None, None, None, [], refusal(error), {})
-        # Report the loop only for newly encoded audio. A plain copy keeps its loop, and its
-        # stream file can be large to read.
-        anew = plan.mode == PORT or kind is not None
-        return (new_id, new_name, type_of(pasted.sound)[0], list(pasted.notes), None,
-                _new_loop(pasted.sound) if anew else {})
+            return (None, None, None, [], sentence(error), details(error), {})
+
+        # Report the loop only for newly encoded audio. A plain copy keeps its
+        # loop, and its stream file can be large to read.
+        new_kind = type_of(pasted.sound)[0]
+        notes = list(pasted.notes)
+        loop = {}
+        if anew:
+            loop = _new_loop(pasted.sound)
+
+        return new_id, new_name, new_kind, notes, None, None, loop
 
 
 def _result_rows(plan: Plan, outcomes: dict[int, Outcome]) -> list[dict[str, Any]]:
     """Build the PastedSound rows in plan order.
 
-    Includes chosen sounds and blocked ones with their reason. Sounds the sheet left out are
-    skipped.
+    Include every blocked sound and every chosen sound with an outcome. Skip
+    unchosen sounds that were not blocked.
     """
     sounds = []
     for each in plan.sounds:
         outcome = outcomes.get(id(each))
         if outcome is None and each.blocked is None:
             continue
-        new_id, new_name, new_kind, notes, error, loop = outcome or (None, None, None, [], each.blocked, {})
-        sounds.append({"soundId": each.sound_id, "name": each.name, "newSoundId": new_id, "newName": new_name,
-                       "newKind": new_kind, **loop, "notes": notes, "error": error})
+
+        new_id, new_name, new_kind, notes, error, why, loop = outcome or (None, None, None, [], each.blocked, None, {})
+        row = {
+            "soundId": each.sound_id,
+            "name": each.name,
+            "newSoundId": new_id,
+            "newName": new_name,
+            "newKind": new_kind,
+        }
+        row.update(loop)
+        row.update(notes=notes, error=error, errorDetails=why)
+        sounds.append(row)
+
     return sounds
 
 
-def _judge(archive: Any) -> None:
-    """Let safe mode judge the changes since its last check. Call with the session's lock held.
-
-    Called inside a sound's nested edit so a refusal rolls back only that sound. The guard
-    (Guard.finish() in pysar_core's model/history.py) only judges what it saw since its last
-    check. What it accepts here isn't judged again when the paste ends.
-
-    Raises:
-        ProtectedError: If safe mode refuses the changes.
-    """
-    guard = archive.history.guard
-    if guard is not None:
-        guard.finish()
-
-
 def _player_name_refusal(target: Session, name: str) -> str | None:
-    """Return the UI message if a new player can't take name, else None.
+    """Return a reason the new player name is invalid or None if accepted.
 
-    Call with the session's lock held. The name must be an identifier and unused by the
-    items it must differ from (namesakes()): other players, or every item on newer platforms.
-    JAudio archives take no new players at all (PastePlan.newPlayers).
+    The caller must hold the session lock. Player names must be identifiers
+    and unique among players. Newer platforms also require uniqueness across
+    other item kinds. JAudio archives cannot add players.
     """
     if is_jaudio(target.archive.model):
-        return (f"{target.title} has no room for another player. Choose an existing player.")
+        return f"{target.title} has no room for another player. Choose an existing player."
+
     if not PLAYER_NAME.fullmatch(name):
-        return (f"Invalid player name {name!r}. Use letters, digits and underscores; start with a letter or underscore.")
+        return f"Invalid player name {name!r}. Use letters, digits and underscores; start with a letter or underscore."
+
     for other in namesakes(target.archive.model, model_items.Player(None)):
         if other.name == name:
             return f"{target.title} has a {kind_name(type(other))} named {name} already."
+
     return None
 
 
 def _sharing_refusal(target: Session, name: str, sharing: list[Chosen]) -> str | None:
     """Return the UI message if sounds can't share a new player, else None.
 
-    On the DS a player plays either stream sounds or the other kinds, never both.
+    DS players cannot mix stream sounds with other sound kinds.
     """
     if target.archive.family is not Family.NITRO:
         return None
+
     streams = [each for each in sharing if KINDS[each.kind] is model_items.StreamSound]
     others = [each for each in sharing if KINDS[each.kind] is not model_items.StreamSound]
     if not streams or not others:
         return None
-    return (f"DS players can't mix streams with other sounds. Choose separate players for {streams[0].planned.name} and {others[0].planned.name}.")
+
+    return (
+        "DS players can't mix streams with other sounds. "
+        f"Choose separate players for {streams[0].planned.name} and {others[0].planned.name}."
+    )
 
 
 def _new_id(archive: Any, sound: Sound[Any]) -> int | None:
-    """Find a pasted sound's id, searching from the end where pysar_core normally puts it."""
+    """Return a pasted sound's index or None if it is absent from the archive.
+
+    The search starts at the end, where pysar_core normally puts it.
+    """
     items, item = archive.model.sounds, sound.item
-    return next((index for index in range(len(items) - 1, -1, -1) if items[index] is item), None)
+    for index in range(len(items) - 1, -1, -1):
+        if items[index] is item:
+            return index
+
+    return None
 
 
 def _new_loop(sound: Sound[Any]) -> dict[str, Any]:
     """Read PastedSound.newLoop in seconds from a pasted stream or wave header.
 
-    Call with the session's lock held. Doesn't decode audio.
+    Call with the session's lock held. Read the header without decoding audio.
 
     Returns:
-        {"newLoop": None} if it doesn't loop, {} for other kinds or an unreadable file.
+        {"newLoop": {"start": 1.0, "end": 5.0}} for a loop from 1 to 5 seconds.
+        Return {"newLoop": None} for a non-looping sound, or {} for other sound
+        kinds and unreadable files.
     """
     try:
         if isinstance(sound, StreamSound):
@@ -270,16 +361,20 @@ def _new_loop(sound: Sound[Any]) -> dict[str, Any]:
             data = sound.wave.data
             detected = detect(data)
             family, platform = detected.family, detected.platform
-            timing = sound_formats(family, platform).wave_timing(format_of(family, platform, FileKind.WAVE).read(data))
+            formats = sound_formats(family, platform)
+            wave = format_of(family, platform, FileKind.WAVE).read(data)
+            timing = formats.wave_timing(wave)
         else:
             return {}
     except UNREADABLE:
         return {}
     except Exception:
-        # The sound still went in. Only its loop is missing from the result.
+        # The paste succeeded. Only the loop is missing from the result.
         logger.exception("couldn't tell where %s loops", sound.name)
         return {}
+
     rate, loop = timing.sample_rate, timing.loop
     if loop is None or rate <= 0:
         return {"newLoop": None}
+
     return {"newLoop": {"start": loop[0] / rate, "end": loop[1] / rate}}

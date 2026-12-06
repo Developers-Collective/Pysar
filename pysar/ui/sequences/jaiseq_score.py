@@ -1,20 +1,3 @@
-"""Tie a JaiSeq sound's score to the lines of its text.
-
-The JaiSeq counterpart of sequence_score.py, run by the same score_of(). Every note gets
-the line of the command that played it. Labels, jumps, calls, tempo changes and opened
-tracks become marks.
-
-Lines are those of the text the editor shows (jaiseq_editing.py), with a line for every
-item of the file, including items the text leaves out. A draft plays the way the sound
-would. For a sound effect inside an SE engine, the engine's own items get line 0.
-
-JaiTracer reads what pysar_core's C JaiSeq player records while tracing (trace(),
-take_traced()): each command's position, where the track continued and the step's events.
-The dialects attribute notes differently. In JAudio2 a note belongs to the command that
-played it and a jump or call is marked only when taken. In JAudio1 a note belongs to the
-last command that ran, and jumps and calls aren't marked.
-"""
-
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -33,56 +16,76 @@ from pysar.ui.sequences import mml_text
 from pysar.ui.sequences.jaiseq_editing import draft_code, own_text
 from pysar.ui.sequences.jaiseq_flow import JUMPS, OPEN_TRACKS, opened_child
 from pysar.ui.sequences.mml_text import MAX_SOURCE, TOO_LONG, Reading, reading_of
+from pysar.ui.wording.errors import mml_mistake
 
-# Mark kind by command name
-MARKS = {**JUMPS, **dict.fromkeys(OPEN_TRACKS, "opentrack"), "tempo": "tempo", "loop_s": "loop_start",
-         "loop_e": "loop_end"}
+# The kind of mark that each command becomes, by command name.
+MARKS = {
+    **JUMPS,
+    **dict.fromkeys(OPEN_TRACKS, "opentrack"),
+    "tempo": "tempo",
+    "loop_s": "loop_start",
+    "loop_e": "loop_end",
+}
 BRANCHING = ("call", "jump")
 
 
 def source_reading(sound: SequenceSound) -> Reading:
-    """Get the Reading of the text the editor shows for a sound (jaiseq_editing.source()).
+    """Return the source-line mapping for the sound's JaiSeq editor text.
 
     Raises:
-        PysarCoreError: If the text can't be made.
-        UserError: If the text is too long for the editor.
+        PysarCoreError: If the text can't be built.
+        UserError: If the text exceeds MAX_SOURCE.
     """
     own = own_text(sound)
     text = own.listing.text
     if len(text) > MAX_SOURCE:
         raise UserError(TOO_LONG)
-    return reading_of(list(mml_text.labels(text)), own.listing.lines, own.entry or "", text)
+
+    labels = list(mml_text.labels(text))
+    return reading_of(labels, own.listing.lines, own.entry or "", text)
 
 
-def draft_reading(archive: Archive, text: str, symbol: str,
-                  sound: SequenceSound | None) -> tuple[Variation, Reading]:
-    """Get how a sound plays a draft from a label, with the draft's Reading.
+def draft_reading(
+    archive: Archive,
+    text: str,
+    symbol: str,
+    sound: SequenceSound | None,
+) -> tuple[Variation, Reading]:
+    """Compile a JaiSeq draft for playback and map its commands to source.
 
     Args:
-        symbol: The label's symbol (SequenceFlowLabel).
+        symbol: The fully qualified start label, including a local label's
+            enclosing scope.
+        sound: The original sound whose SE engine context should wrap the
+            draft. Pass None to play the draft directly.
 
     Raises:
-        UserError: For the first mistake in the text, or if it has no such label.
+        UserError: For the first MML mistake or a missing label.
     """
     try:
         sequence, start, lines = draft_code(archive, text, symbol)
     except MmlError as error:
-        line, message = error.mistakes[0]
-        raise UserError(f"Line {line}: {message}") from None
+        raise UserError(mml_mistake(error.mistakes)) from None
+
     first = 0
     if sound is not None:
         played = played_with(archive.model, sound.item, sequence, start)
         sequence, start, first = played.sequence, played.start, played.first
-    # The engine's items around a sound effect's own code have no line
+
+    # Commands inserted by the SE engine have no corresponding editor line.
     played_lines = [0] * first + list(lines)
-    return Variation(start, sequence), reading_of(list(mml_text.labels(text)), played_lines, symbol, text)
+    labels = list(mml_text.labels(text))
+    variation = Variation(start, sequence)
+    reading = reading_of(labels, played_lines, symbol, text)
+    return variation, reading
 
 
 @dataclass(slots=True)
 class _Marked:
-    """A command's marks: its label with that label's line, and its own mark kind.
+    """The label and command marks attached to one JaiSeq command.
 
-    name is the label the command goes to. child is the track an open_track opens.
+    label pairs the command's label with its source line. name is the target
+    label of a branch. child is the track opened by an open_track command.
     """
 
     label: tuple[str, int] | None
@@ -94,10 +97,12 @@ class _Marked:
 
 @dataclass(eq=False)
 class JaiTracer:
-    """Record what a JaiSeq player runs, as a ScoreTracer for sequence_score.score_of().
+    """A playback tracer that connects JaiSeq events to editor source lines.
 
-    notes holds the command index of each NoteOn in order. marks holds up to most_marks
-    marks and cut is set when more were dropped. Wraps player.step on creation.
+    Creating the tracer wraps the player's step method. Each NoteOn records
+    its source command index in notes. Labels and control-flow commands are
+    stored as marks up to most_marks. The cut flag indicates that additional
+    marks were omitted.
     """
 
     player: JaiPlayer
@@ -107,6 +112,7 @@ class JaiTracer:
     marks: list[tuple[float, int, int, int, str, str | None]] = field(default_factory=list)
     events: list[Any] = field(default_factory=list)
     cut: bool = False
+
     # The track a pass starts on. It opens at the pass's start label.
     first_track: int = FIRST_TRACK
 
@@ -114,16 +120,22 @@ class JaiTracer:
         code = self.player.code
         self.positions: dict[Item, int] = code.positions
         commands = code.sequence.commands
-        # Item index by offset, and each command's end offset
+
+        # Tracing reports byte offsets but score marks use command indices.
+        # Command ends distinguish a taken branch from fallthrough.
         self._places = {offset: code.positions[item] for item, offset in code.offsets.items()}
         offsets = [code.offsets[item] for item in commands]
         self._ends = [*offsets[1:], len(code.data)]
         self._marked = _marked(code.sequence, self.reading)
-        # JAudio1: the last command that ran. Its notes follow it.
+
+        # JAudio1 attributes notes to the last command that ran.
         self._place = -1
         player: Any = self.player
         step: Callable[[], list[Event]] = player.step
-        trace = self._trace_jaudio1 if code.sequence.dialect.generation == 1 else self._trace_jaudio2
+        if code.sequence.dialect.generation == 1:
+            trace = self._trace_jaudio1
+        else:
+            trace = self._trace_jaudio2
 
         def traced_step() -> list[Event]:
             tick, time = player.tick, player.time
@@ -131,6 +143,7 @@ class JaiTracer:
                 events = step()
             finally:
                 traced = player.take_traced()
+
             trace(events, traced, time, tick)
             return events
 
@@ -143,6 +156,7 @@ class JaiTracer:
             marked = self._marked.get(place)
             if marked is not None and marked.label is not None:
                 self._mark(time, tick, marked.label[1], number, "label", marked.label[0])
+
             self._take_notes(events, first, last, place)
             if marked is not None and marked.kind is not None:
                 taken = after != self._ends[place]
@@ -150,7 +164,7 @@ class JaiTracer:
                     self._command_mark(time, tick, number, path, marked)
 
     def _trace_jaudio1(self, events: list[Event], traced: list[Any], time: float, tick: int) -> None:
-        # Notes before a command belong to the previous one
+        # Notes emitted before this command belong to the previous command.
         seen = 0
         for number, path, position, _after, first, _last in traced:
             self._take_notes(events, seen, first, self._place)
@@ -160,8 +174,10 @@ class JaiTracer:
             if marked is not None:
                 if marked.label is not None:
                     self._mark(time, tick, marked.label[1], number, "label", marked.label[0])
+
                 if marked.kind is not None and marked.kind not in BRANCHING:
                     self._command_mark(time, tick, number, path, marked)
+
         self._take_notes(events, seen, len(events), self._place)
 
     def _take_notes(self, events: list[Event], since: int, until: int, place: int) -> None:
@@ -173,34 +189,53 @@ class JaiTracer:
         if len(self.marks) >= self.most_marks:
             self.cut = True
             return
+
         self.marks.append((time, tick, line, number, kind, name))
 
-    def _command_mark(self, time: float, tick: int, number: int, path: tuple[int, ...], marked: _Marked) -> None:
+    def _command_mark(
+        self,
+        time: float,
+        tick: int,
+        number: int,
+        path: tuple[int, ...],
+        marked: _Marked,
+    ) -> None:
         if marked.kind == "opentrack" and marked.child is not None:
             number = track_number((*path, marked.child))
+
         self._mark(time, tick, marked.line, number, marked.kind or "", marked.name)
 
 
 def _marked(sequence: Any, reading: Reading) -> dict[int, _Marked]:
-    """Map command indices to their marks, for commands that have any."""
+    """Map command indices to their marks for commands that carry any."""
     lines, labels = reading.lines, reading.labels
     positions = sequence.positions()
     dialect = sequence.dialect
     marked: dict[int, _Marked] = {}
+
     for place, item in enumerate(sequence.commands):
         label = labels.get(place)
         kind = name = child = None
         if isinstance(item, Instruction):
             command = dialect.info(item.opcode).name
             kind = MARKS.get(command)
-            target = next((operand for operand in item.operands if isinstance(operand, Command)), None)
-            found = labels.get(positions[target]) if target is not None and target in positions else None
-            name = None if found is None else found[0]
+            for operand in item.operands:
+                if not isinstance(operand, Command):
+                    continue
+
+                if operand in positions:
+                    found = labels.get(positions[operand])
+                    if found is not None:
+                        name = found[0]
+                break
+
             if kind == "opentrack":
                 child = opened_child(item, dialect)
+
         if label is None and kind is None:
             continue
+
         line = lines[place] if place < len(lines) else 0
         marked[place] = _Marked(label, kind, line, name, child)
-    return marked
 
+    return marked

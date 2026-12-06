@@ -1,283 +1,98 @@
-"""Decide where sequences get simulated: a timing pool, or sliced in the app's process.
-
-Each archive the Finder registers (archives/sound_finder.py, register()) gets a lazily
-started TimingPool (timing_workers.py). A pool serves the archive as its files hold it,
-its origin: the state it opened or was last saved in. pool_of() returns the pool only
-while the archive is in that state. Callers fall back to in-process work while it's
-edited. A pool that went stale after a save, or failed, starts anew. After MOST_FAILURES
-none starts for that archive.
-
-In-process simulation, for edited archives or low memory, competes for the GIL with the
-feeder, page calls and the audio callback. So while a sound plays (playing()) it runs in
-slices under sliced(): SLICE_SECONDS of work, then REST_SECONDS of sleep.
-"""
-
 import logging
 import sys
 import threading
 import time
-from collections import OrderedDict
 from collections.abc import Callable, Hashable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, field
 from typing import Any
 
 from pysar_core.model import bank_usage
 from pysar_core.model import items as model_items
 from pysar_core.sounds.timing import Duration
 
+from pysar.ui.playback import timing_pools, timing_workers
+from pysar.ui.playback.timing_pools import (
+    MOST_FAILURES,
+    _shared_block,
+    close,
+    close_all,
+    origin_of,
+    pool_of,
+    register,
+    settle,
+)
 from pysar.ui.sequences import sequence_passes
-from pysar.ui.playback import timing_workers
-from pysar.ui.archives.sessions import Session
+from pysar.ui.sessions.sessions import Session
+
+__all__ = [
+    "MOST_FAILURES",
+    "_shared_block",
+    "close",
+    "close_all",
+    "origin_of",
+    "pool_of",
+    "register",
+    "settle",
+]
 
 logger = logging.getLogger(__name__)
 
 # Work/rest split for sliced(): 25% duty cycle while a sound plays.
 SLICE_SECONDS = 0.002
 REST_SECONDS = 0.006
+
 # The slicer reads the clock every CALLS trace events.
 CALLS = 64
-MOST_FAILURES = 2
-# sys.setswitchinterval() value, down from Python's 5 ms. pysar_core's engine and page
-# calls release the GIL often and wait up to the interval each time to get it back. With
-# 5 ms a sound took ~0.25 s to start during a variations search.
+
+# Reduce Python's GIL switch interval from 5 ms. The engine and bridge release
+# it often and can wait a full interval to resume. At 5 ms a variations search
+# delayed sound startup by roughly 250 ms.
 SWITCH_SECONDS = 0.001
 
-
-@dataclass(eq=False)
-class _Entry:
-    """An archive's pool and the Finder's callbacks for it."""
-    session: Session
-    found: Callable[[list[timing_workers.Timed]], None]
-    failed: Callable[[str], None]
-    pool: timing_workers.TimingPool | None = None
-    # The archive state its files hold. The pool serves that state.
-    origin: object = None
-    # The origin's disk stamp, what it was made of and its sequence sounds by code stamp (code_pool())
-    stamp: tuple[Any, ...] | None = None
-    sources: timing_workers.StampSources | None = None
-    codes: dict[bank_usage.CodeStamp, int] | None = None
-    failures: int = 0
-    # Held while a pool starts.
-    starting: threading.Lock = field(default_factory=threading.Lock)
-
-
-_entries: dict[str, _Entry] = {}
-_lock = threading.Lock()
-
-
-def register(session: Session, found: Callable[[list[timing_workers.Timed]], None],
-             failed: Callable[[str], None]) -> None:
-    """Register an opened archive for a timing pool, started lazily by pool_of().
-
-    Args:
-        found: Gets each batch the pool timed for the Finder.
-        failed: Called when the pool stops without timing what it was handed.
-    """
-    with _lock:
-        if session.id not in _entries:
-            _entries[session.id] = _Entry(session, found, failed)
-        pools = [entry.pool for entry in _entries.values() if entry.pool is not None] if len(_entries) > 1 else []
-    # Each worker holds a copy of its archive. With several archives open each pool keeps
-    # one process. Excess workers retire once their current job is done.
-    for pool in pools:
-        pool.shrink(1)
-
-
-def pool_of(session: Session) -> timing_workers.TimingPool | None:
-    """Return the pool serving the archive's current state, starting one if needed.
-
-    Starting takes a few ms. Its processes are ready a few tenths of a second later and
-    queue work meanwhile. A stale pool (after a save) or a failed one is replaced. Returns
-    None while the archive is edited, after MOST_FAILURES, or when memory is short.
-    """
-    with _lock:
-        entry = _entries.get(session.id)
-    if entry is None:
-        return None
-    history = session.archive.history
-    pool = entry.pool
-    if pool is not None and pool.alive and history.state is entry.origin:
-        return pool
-    if entry.failures >= MOST_FAILURES or history.is_modified:
-        # Edited: the pool becomes usable again after undoing back to the file's state.
-        return None
-    with entry.starting:
-        pool = entry.pool
-        if pool is not None and pool.alive and session.archive.history.state is entry.origin:
-            return pool
-        # The archive matches its files again (like after a save) but the pool is stale.
-        with _lock:
-            entry.pool = None
-        if pool is not None:
-            threading.Thread(target=pool.close, name="pysar-timing-stop", daemon=True).start()
-        return _launch(entry)
+# Windows' timer period in ms while background work runs. Its default of
+# 15.6 ms also times a thread's wait for the GIL. Page calls and the audio
+# callback waited at least 15 ms for each turn while another thread ran
+# Python, regardless of the switch interval. Even background work at a 25%
+# duty cycle made the callback underrun.
+FINE_TIMER_MS = 1
 
 
 def code_pool(session: Session) -> tuple[timing_workers.TimingPool, dict[bank_usage.CodeStamp, int]] | None:
-    """Return a pool and its origin's sequence sounds by code stamp, also while the archive is edited.
+    """Return a pool for the saved archive and its sounds by code stamp.
 
-    The pool's answers are for the origin. A sound of the archive's current state whose code stamp is among
-    these plays the same code as that origin sound. A pool that stopped while the archive was edited starts
-    again as long as the origin's files are unchanged on the disk.
+    The pool can serve unchanged sequence code while the archive is edited.
+    Match a current sound's code stamp to the returned map to find its sound
+    ID in the saved archive. Return None if no suitable pool is available.
     """
     pool = pool_of(session)
-    with _lock:
-        entry = _entries.get(session.id)
-    if entry is None or entry.codes is None:
-        return None
-    if pool is None or entry.pool is not pool:
-        with entry.starting:
-            pool = entry.pool
-            if pool is None or not pool.alive:
-                pool = _relaunch(entry)
-    return None if pool is None else (pool, entry.codes)
+    return timing_pools.serving_codes(session, pool)
 
 
-def origin_of(session: Session) -> object:
-    """Return the archive state the pool serves, None without one."""
-    with _lock:
-        entry = _entries.get(session.id)
-    return None if entry is None else entry.origin
+def time_sound(
+    session: Session,
+    sound_id: int,
+    then: Callable[[timing_workers.Answer], None],
+    priority: int = timing_workers.CLICK,
+) -> bool:
+    """Request a sequence's default duration and overview in one worker pass.
 
-
-def close(session_id: str, *, wait: bool = True) -> None:
-    """Stop a closed archive's pool.
-
-    Stopping can take seconds for a process in the middle of a job. Without wait it runs
-    on a background thread.
-    """
-    with _lock:
-        entry = _entries.pop(session_id, None)
-        for key in [key for key in _overviews if key[0] == session_id]:
-            del _overviews[key]
-    if entry is not None and entry.pool is not None:
-        if wait:
-            entry.pool.close()
-        else:
-            threading.Thread(target=entry.pool.close, name="pysar-timing-stop", daemon=True).start()
-
-
-def close_all() -> None:
-    """Stop every pool, at app exit."""
-    with _lock:
-        entries = list(_entries.values())
-        _entries.clear()
-        _overviews.clear()
-    for entry in entries:
-        if entry.pool is not None:
-            entry.pool.close()
-
-
-def _launch(entry: _Entry) -> timing_workers.TimingPool | None:
-    """Start a pool if the archive matches its files. Hold entry.starting."""
-    session = entry.session
-    count = timing_workers.worker_count()
-    if count == 0:
-        return None
-    with _lock:
-        if len(_entries) > 1:
-            count = 1
-    with session.lock:
-        archive = session.archive
-        state = archive.history.state
-        modified = archive.history.is_modified
-        sources = None if modified else timing_workers.stamp_sources(archive, session.path)
-        codes = None if modified else _code_stamps(archive.model)
-    # Stat the neighbouring files outside the lock. It's slow for archives with hundreds
-    # of them, and a clicked sound waits for the lock.
-    stamp = timing_workers.stamp_of(sources)
-    if stamp is None:
-        return None
-    return _start(entry, count, state, stamp, sources, codes)
-
-
-def _relaunch(entry: _Entry) -> timing_workers.TimingPool | None:
-    """Start a pool for the origin of an edited archive if its files still match. Hold entry.starting."""
-    if entry.failures >= MOST_FAILURES or entry.stamp is None or entry.sources is None:
-        return None
-    count = timing_workers.worker_count()
-    if count == 0 or timing_workers.stamp_of(entry.sources) != entry.stamp:
-        return None
-    with _lock:
-        if len(_entries) > 1:
-            count = 1
-    return _start(entry, count, entry.origin, entry.stamp, entry.sources, entry.codes)
-
-
-def _start(entry: _Entry, count: int, state: object, stamp: tuple[Any, ...],
-           sources: timing_workers.StampSources | None,
-           codes: dict[bank_usage.CodeStamp, int] | None) -> timing_workers.TimingPool | None:
-    """Start a pool serving state, whose files have the stamp. Hold entry.starting."""
-    session = entry.session
-
-    def failed(reason: str) -> None:
-        with _lock:
-            if entry.pool is pool:
-                entry.failures += 1
-        entry.failed(reason)
-
-    try:
-        pool = timing_workers.TimingPool(session.path, stamp, lambda timed: entry.found(timed), failed, count,
-                                         inside=_inside(session))
-        pool.start()
-    except Exception:
-        logger.exception("couldn't start timing processes for %s", session.title)
-        with _lock:
-            entry.failures += 1
-        return None
-    with _lock:
-        closing = _entries.get(session.id) is not entry
-        if not closing:
-            entry.pool, entry.origin = pool, state
-            entry.stamp, entry.sources, entry.codes = stamp, sources, codes
-    if closing:
-        # The archive closed meanwhile.
-        pool.close()
-        return None
-    return pool
-
-
-def _code_stamps(model: Any) -> dict[bank_usage.CodeStamp, int]:
-    """Map the code stamps of the sequence sounds to their indexes. Quick. Hold the session's lock."""
-    sounds = [(index, sound) for index, sound in enumerate(model.sounds) if isinstance(sound, model_items.SequenceSound)]
-    stamps = bank_usage.code_stamps(model, [sound for _, sound in sounds])
-    codes: dict[bank_usage.CodeStamp, int] = {}
-    for (index, _), stamp in zip(sounds, stamps, strict=True):
-        if stamp is not None:
-            codes.setdefault(stamp, index)
-    return codes
-
-
-def _inside(session: Session) -> str | None:
-    """Return the archive's name inside its ROM or container, None for a standalone file."""
-    inside = session.archive.opened_from
-    return None if inside is None or session.archive.path is not None else inside.name
-
-
-# Overviews from time_sound() for the inspector: (session id, sound id) -> (state, overview).
-_overviews: OrderedDict[tuple[str, int], tuple[object, dict[str, Any]]] = OrderedDict()
-MAX_OVERVIEWS = 32
-
-
-def time_sound(session: Session, sound_id: int, then: Callable[[timing_workers.Answer], None],
-               priority: int = timing_workers.CLICK) -> bool:
-    """Have the pool time a sequence's own way and build its overview in one pass.
-
-    then(answer) runs on the pool's thread with answer.value as (Duration, overview). By
-    then the Duration is in sequence_passes and the overview in overview_of(). Repeated
-    requests share one job. Returns False without a pool or for a non-sequence sound.
+    Cache successful results before calling then with an Answer containing
+    (Duration, overview). Repeated requests share one job. Return False if no
+    pool serves the current state or the sound is not a sequence.
     """
     pool = pool_of(session)
     if pool is None:
         return False
+
     with session.lock:
         archive = session.archive
-        history, state = archive.history, archive.history.state
+        history = archive.history
+        state = history.state
         try:
             item = session.sound(sound_id).item
         except LookupError:
             return False
+
         if not isinstance(item, model_items.SequenceSound) or state is not origin_of(session):
             return False
 
@@ -287,30 +102,34 @@ def time_sound(session: Session, sound_id: int, then: Callable[[timing_workers.A
             if isinstance(duration, Duration):
                 sequence_passes.remember(history, state, item, duration)
             if isinstance(overview, dict):
-                with _lock:
-                    _overviews[session.id, sound_id] = (state, overview)
-                    _overviews.move_to_end((session.id, sound_id))
-                    while len(_overviews) > MAX_OVERVIEWS:
-                        _overviews.popitem(last=False)
+                sequence_passes.remember_overview(history, state, sound_id, overview)
+
         then(answer)
 
-    return pool.ask(timing_workers.TIMING, (sound_id,), timed, key=(timing_workers.TIMING, sound_id),
-                    priority=priority)
+    key = (timing_workers.TIMING, sound_id)
+    return pool.ask(timing_workers.TIMING, (sound_id,), timed, key=key, priority=priority)
 
 
 def overview_of(session: Session, sound_id: int) -> dict[str, Any] | None:
-    """Return the time_sound() overview for the archive's current state, if any."""
-    state = session.archive.history.state
-    with _lock:
-        found = _overviews.get((session.id, sound_id))
-    return found[1] if found is not None and found[0] is state else None
+    """Return a cached sequence overview for the archive's current state.
+
+    Return None if no overview has been computed or loaded from the disk
+    cache. This call does not start a simulation.
+    """
+    history = session.archive.history
+    return sequence_passes.overview(history, history.state, sound_id)
 
 
-def wait_for(session: Session, kind: str, payload: tuple[Any, ...], seconds: float,
-             priority: int = timing_workers.SELECTED) -> Any:
+def wait_for(
+    session: Session,
+    kind: str,
+    payload: tuple[Any, ...],
+    seconds: float,
+    priority: int = timing_workers.SELECTED,
+) -> Any:
     """Run a pool job and wait up to seconds for its value.
 
-    Returns None without a pool, on timeout, on error, or if the pool stopped.
+    Return None if no pool can answer, the job fails or the wait times out.
     """
     done = threading.Event()
     answers: list[timing_workers.Answer] = []
@@ -321,47 +140,178 @@ def wait_for(session: Session, kind: str, payload: tuple[Any, ...], seconds: flo
 
     if not ask(session, kind, payload, answered, priority, (kind, *payload)):
         return None
+
     if not done.wait(seconds):
         return None
+
     answer = answers[0]
-    return None if answer.error is not None or answer.lost else answer.value
+    if answer.error is not None or answer.lost:
+        return None
+
+    return answer.value
 
 
-def ask(session: Session, kind: str, payload: tuple[Any, ...], then: Callable[[timing_workers.Answer], None],
-        priority: int, key: Hashable) -> bool:
-    """Queue a pool job like timing_workers.DURATION or VARIATIONS. False without a pool."""
+def ask(
+    session: Session,
+    kind: str,
+    payload: tuple[Any, ...],
+    then: Callable[[timing_workers.Answer], None],
+    priority: int,
+    key: Hashable,
+) -> bool:
+    """Queue a timing job and pass its Answer to then when it finishes.
+
+    Requests with the same key share one job. Return False if no pool serves
+    the archive's current state or the pool has stopped accepting work.
+    """
     pool = pool_of(session)
-    return pool is not None and pool.ask(kind, payload, then, key=key, priority=priority)
+    if pool is None:
+        return False
+
+    return pool.ask(kind, payload, then, key=key, priority=priority)
 
 
 _playing = threading.Event()
 
+# Slicers waiting for playback to start, keyed by thread identifier. These
+# threads run without tracing until audio needs priority.
+_untraced: "dict[int, _Slicer]" = {}
+_TOOL_NAME = "pysar-slicer"
+
+# Maximum Python calls across all threads before disabling the wake callback.
+# Threads still waiting on locks will be notified by the next playing(True).
+# Monitoring costs about 0.1 microseconds per call, even on the player thread.
+WAKE_CALLS = 1_000_000
+_wake_calls_left = 0
+
 
 def playing(on: bool) -> None:
     """Tell sliced() whether a sound is playing or starting."""
-    if on:
-        _playing.set()
-    else:
+    global _wake_calls_left
+    if not on:
         _playing.clear()
+        return
+
+    _playing.set()
+    if _untraced and _tool is not None:
+        _wake_calls_left = WAKE_CALLS
+        sys.monitoring.set_events(_tool, sys.monitoring.events.PY_START)
+
+
+def _claim_tool() -> int | None:
+    """Reserve a sys.monitoring tool ID to activate waiting thread slicers.
+
+    Return None before Python 3.12 or when other tools hold every free ID.
+    sliced() then traces its thread from the start.
+    """
+    monitoring = getattr(sys, "monitoring", None)
+    if monitoring is None:
+        return None
+
+    # IDs 0 to 2 and 5 belong to debuggers, coverage, profilers and optimizers.
+    for tool in (3, 4):
+        holder = monitoring.get_tool(tool)
+        if holder == _TOOL_NAME:
+            # This module took the ID before, as when a test loads it again.
+            monitoring.free_tool_id(tool)
+        elif holder is not None:
+            continue
+
+        monitoring.use_tool_id(tool, _TOOL_NAME)
+        monitoring.register_callback(tool, monitoring.events.PY_START, _slice_this_thread)
+        return tool
+
+    return None
+
+
+def _slice_this_thread(code: Any, offset: int) -> None:
+    """Install the calling thread's slicer when playback has started.
+
+    This is the sys.monitoring callback. Only a thread itself can set its
+    trace function, so every thread's next Python call arrives here after
+    playing() enables the event. Disable the event once no thread waits for
+    its slicer or after WAKE_CALLS calls.
+    """
+    global _wake_calls_left
+    slicer = _untraced.pop(threading.get_ident(), None)
+    if slicer is not None:
+        sys.settrace(slicer)
+
+    _wake_calls_left -= 1
+    if not _untraced or _wake_calls_left <= 0:
+        sys.monitoring.set_events(_tool, 0)
+
+
+_tool = _claim_tool()
+
+
+_fine = 0
+_fine_lock = threading.Lock()
+
+
+def fine_timers(on: bool) -> None:
+    """Request finer Windows timers while background work is running.
+
+    Each call with on=True needs a matching call with on=False. Windows'
+    default timer resolution would otherwise exceed SWITCH_SECONDS. PortAudio
+    requests fine timers for WASAPI streams, but not MME or idle playback.
+    Other platforms need no timer adjustment.
+    """
+    global _fine
+    if sys.platform != "win32":
+        return
+
+    with _fine_lock:
+        before = _fine
+        if on:
+            _fine += 1
+        else:
+            _fine = max(0, _fine - 1)
+
+        change = (before == 0) != (_fine == 0)
+        if not change:
+            return
+
+        try:
+            import ctypes
+
+            winmm = ctypes.windll.winmm  # type: ignore[attr-defined]
+            if on:
+                winmm.timeBeginPeriod(FINE_TIMER_MS)
+            else:
+                winmm.timeEndPeriod(FINE_TIMER_MS)
+        except (OSError, AttributeError):
+            logger.debug("couldn't change the timer period", exc_info=True)
+
+
+def is_playing() -> bool:
+    """Return whether a sound is playing or preparing to start."""
+    return _playing.is_set()
 
 
 def switch_quickly() -> None:
-    """Lower the interpreter's switch interval to SWITCH_SECONDS. Never raises it."""
+    """Lower the interpreter's switch interval to SWITCH_SECONDS.
+
+    An interval that is already shorter stays.
+    """
     sys.setswitchinterval(min(sys.getswitchinterval(), SWITCH_SECONDS))
 
 
 def rest() -> None:
     """Sleep REST_SECONDS if a sound plays.
 
-    For in-process loops that yield on their own every SLICE_SECONDS instead of using
-    sliced(), like the inspector overview (sequences/sequence_overview.py).
+    Call it from in-process loops that yield on their own every SLICE_SECONDS
+    instead of using sliced(), like the sequence overview's loop.
     """
     if _playing.is_set():
         time.sleep(REST_SECONDS)
 
 
 class _Slicer:
-    """sys.settrace() hook that sleeps REST_SECONDS after every SLICE_SECONDS while a sound plays."""
+    """A sys.settrace() hook that makes its thread rest while a sound plays.
+
+    The thread sleeps REST_SECONDS after every SLICE_SECONDS of work.
+    """
 
     __slots__ = ("calls", "until")
 
@@ -373,9 +323,11 @@ class _Slicer:
         self.calls += 1
         if self.calls % CALLS:
             return None
+
         if not _playing.is_set():
             self.until = 0.0
             return None
+
         now = time.monotonic()
         if not self.until:
             self.until = now + SLICE_SECONDS
@@ -387,14 +339,55 @@ class _Slicer:
 
 @contextmanager
 def sliced() -> Iterator[None]:
-    """Run the block in slices while a sound plays (see the module).
+    """Periodically pause background work while audio is playing.
 
-    Installs a trace function for the current thread. That roughly doubles the block's
-    run time. That's fine for background work. Prefer a pool where one is available.
+    The block runs at full speed until playback starts. A trace hook then
+    alternates SLICE_SECONDS of work with REST_SECONDS of sleep. Prefer a
+    worker pool when possible because tracing also slows the background code.
+    """
+    ident = threading.get_ident()
+    before = sys.gettrace()
+
+    # Temporarily replace an outer block's waiting slicer so nested blocks
+    # restore the outer trace state when they finish.
+    outer = _untraced.pop(ident, None)
+    _slice_or_wait(_Slicer())
+    try:
+        yield
+    finally:
+        _untraced.pop(ident, None)
+        sys.settrace(before)
+        if outer is not None:
+            _slice_or_wait(outer)
+
+
+@contextmanager
+def unsliced() -> Iterator[None]:
+    """Temporarily suspend slicing inside an enclosing sliced() block.
+
+    Use this for loops that call rest() themselves. Otherwise those loops
+    would pause twice and pay the tracing cost unnecessarily.
     """
     before = sys.gettrace()
-    sys.settrace(_Slicer())
+    waiting = _untraced.pop(threading.get_ident(), None)
+    if isinstance(before, _Slicer):
+        sys.settrace(None)
+
     try:
         yield
     finally:
         sys.settrace(before)
+        if waiting is not None:
+            _slice_or_wait(waiting)
+
+
+def _slice_or_wait(slicer: _Slicer) -> None:
+    """Install the thread's slicer now or wait until playback starts."""
+    ident = threading.get_ident()
+    _untraced[ident] = slicer
+
+    # Playback may have started before this thread registered its slicer.
+    # Either this check or the monitoring callback installs the slicer.
+    if _tool is None or _playing.is_set():
+        _untraced.pop(ident, None)
+        sys.settrace(slicer)

@@ -1,10 +1,3 @@
-"""Store the UI's preferences in a JSON file beside Pysar's other settings.
-
-Preferences is a small key/value store shared by the settings, the recent archives, tab
-names and sidebar layouts. It lives on the host because pywebview starts every window
-with empty web storage. Writes are atomic and serialized by a lock.
-"""
-
 import json
 import os
 import sys
@@ -16,23 +9,40 @@ from pysar.ui.common import write_atomically
 
 
 def config_dir() -> Path:
-    """Get the folder Pysar keeps its settings in, shared with the classic app.
+    """Return Pysar's settings directory for the current platform.
 
-    PYSAR_CONFIG_DIR overrides it.
+    The directory is shared with the classic app. Set PYSAR_CONFIG_DIR to use
+    a different location. This function does not create the directory.
     """
     override = os.environ.get("PYSAR_CONFIG_DIR")
     if override:
         return Path(override).expanduser()
+
     if sys.platform == "win32":
         base = os.environ.get("APPDATA")
-        return Path(base) / "PYSAR" if base else Path.home() / "AppData" / "Roaming" / "PYSAR"
+        if base:
+            return Path(base) / "PYSAR"
+
+        return Path.home() / "AppData" / "Roaming" / "PYSAR"
+
     if sys.platform == "darwin":
         return Path.home() / "Library" / "Application Support" / "PYSAR"
+
     base = os.environ.get("XDG_CONFIG_HOME")
-    return (Path(base) if base else Path.home() / ".config") / "pysar"
+    if base:
+        return Path(base) / "pysar"
+
+    return Path.home() / ".config" / "pysar"
 
 
 class Preferences:
+    """Persistent preferences stored by key in a JSON file.
+
+    Reads return the file's current contents. Each change writes the complete
+    file atomically so readers cannot observe a partially written document.
+    A missing or invalid file is treated as an empty set of preferences.
+    """
+
     def __init__(self, path: Path | None = None) -> None:
         self.path = path or config_dir() / "ui.json"
         self._lock = threading.Lock()
@@ -52,4 +62,5 @@ class Preferences:
             values = json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return {}
+
         return values if isinstance(values, dict) else {}

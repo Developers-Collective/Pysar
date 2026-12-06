@@ -1,20 +1,3 @@
-"""MIDI input devices through each platform's own API, called with ctypes.
-
-open_devices() returns a Devices for this platform: CoreMIDI on macOS, winmm's midiIn
-functions on Windows and the ALSA sequencer (libasound) on Linux. midi_input.MidiInput is
-the only user. It lists ports(), connects the ones the settings pick and gets their bytes
-through the deliver callback.
-
-Notes:
-
-- deliver and changed run on threads the platform owns (CoreMIDI's, winmm's) or on a
-  "pysar-midi-*" thread. They must return quickly and never call back into Devices.
-- close() stops every callback before it returns. Python must not be called from a
-  native thread once the interpreter shuts down.
-- Hot-plug: CoreMIDI and ALSA announce changes through changed. winmm has no
-  notification without a window. Its Devices sets polls and the caller polls ports().
-"""
-
 import ctypes
 import ctypes.util
 import logging
@@ -28,51 +11,75 @@ import time
 from collections.abc import Callable, Hashable
 from typing import Any, Protocol
 
+from pysar.ui.playback.midi_winmm import WinMM as _WinMM
+
 logger = logging.getLogger(__name__)
 
-# Bytes from a port, by the key ports() gave it
+# Called with a port's key, as ports() returned it, and the bytes it received.
 Deliver = Callable[[Hashable, bytes], None]
 
 
 class Devices(Protocol):
-    """The platform's MIDI inputs."""
+    """An interface for discovering and connecting the platform's MIDI inputs.
 
-    # Whether ports() must be polled to notice devices coming and going
+    When polls is True, the caller must periodically call ports() to detect
+    connected or removed devices. Other platforms announce these changes
+    through the callback provided when opening the device interface.
+    """
+
     polls: bool
 
     def ports(self) -> list[tuple[Hashable, str]]:
-        """Return each input port as (key, display name). Keys stay the same while a port exists."""
+        """Return each input port as (key, display name).
+
+        A port keeps its key for as long as it exists.
+        """
         ...
 
     def connect(self, key: Hashable) -> None:
-        """Start delivering a port's bytes. Raises OSError if the port can't be opened."""
+        """Start delivering a port's bytes.
+
+        Raises OSError if the port can't be opened.
+        """
         ...
 
     def disconnect(self, key: Hashable) -> None: ...
 
     def close(self) -> None:
-        """Stop all callbacks. Safe to call more than once and from any thread."""
+        """Stop all callbacks.
+
+        Repeated calls are safe. Call from an application thread outside the
+        deliver and changed callbacks.
+        """
         ...
 
 
 def open_devices(deliver: Deliver, changed: Callable[[], None]) -> Devices:
-    """Open this platform's MIDI inputs.
+    """Create the platform's MIDI input interface.
+
+    Args:
+        deliver: Receives the port key and its MIDI bytes on an input thread.
+        changed: Called when the platform announces a change to its ports.
+            Platforms without notifications require polling instead.
 
     Raises:
-        OSError: The platform has no MIDI API Pysar can use, like Linux without libasound
-            or without /dev/snd/seq.
+        OSError: The platform has no MIDI API Pysar can use, like Linux without
+            libasound or without /dev/snd/seq.
     """
     if sys.platform == "darwin":
         return _CoreMidi(deliver, changed)
+
     if sys.platform == "win32":
         return _WinMM(deliver)
+
     if sys.platform.startswith("linux"):
         return _Alsa(deliver, changed)
+
     raise OSError(f"no MIDI input support on {sys.platform!r}")
 
 
 def unique_names(names: list[str]) -> list[str]:
-    """Number repeated names from the second on, like two of the same keyboard."""
+    """Return names with a number added to each repeat, like "Keys 2"."""
     seen: dict[str, int] = {}
     unique = []
     for name in names:
@@ -83,11 +90,15 @@ def unique_names(names: list[str]) -> list[str]:
 
 
 class _CoreMidi:
-    """CoreMIDI. Setup changes arrive on _RunLoop's thread, notes on CoreMIDI's own thread."""
+    """A macOS MIDI input client backed by CoreMIDI.
+
+    Device-change notifications run on the shared CoreFoundation run loop.
+    Incoming MIDI bytes are delivered on CoreMIDI's own thread.
+    """
 
     polls = False
 
-    # MIDIServices.h
+    # kMIDIMsgSetupChanged from MIDIServices.h and kCFStringEncodingUTF8.
     _SETUP_CHANGED = 1
     _UTF8 = 0x08000100
 
@@ -99,14 +110,18 @@ class _CoreMidi:
             self._cf = ctypes.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
         except OSError as error:
             raise OSError("CoreMIDI isn't available") from error
+
         self._declare()
         self._lock = threading.Lock()
-        # Connected source endpoints by unique ID
+
+        # Map connected sources' unique IDs to their endpoint handles.
         self._connected: dict[int, int] = {}
         self._client = ctypes.c_uint32(0)
         self._port = ctypes.c_uint32(0)
         self._closed = False
-        # The callbacks must outlive the client
+
+        # Keep references to the ctypes callbacks. CoreMIDI calls them for as
+        # long as the client exists.
         self._notify = self._NotifyProc(self._on_notify)
         self._read = self._ReadProc(self._on_read)
         _RunLoop.shared(self._cf, self._default_mode).call(self._create)
@@ -142,8 +157,9 @@ class _CoreMidi:
         midi.MIDIObjectGetStringProperty.argtypes = [u32, void_p, ctypes.POINTER(void_p)]
         midi.MIDIObjectGetIntegerProperty.restype = ctypes.c_int32
         midi.MIDIObjectGetIntegerProperty.argtypes = [u32, void_p, ctypes.POINTER(ctypes.c_int32)]
-        # The values of kMIDIPropertyDisplayName and kMIDIPropertyUniqueID. CoreMIDI fills
-        # those constants in only once a client exists.
+
+        # The values of kMIDIPropertyDisplayName and kMIDIPropertyUniqueID.
+        # CoreMIDI fills those constants in only once a client exists.
         self._display_name = self._cfstring("displayName")
         self._unique_id = self._cfstring("uniqueID")
         self._default_mode = void_p.in_dll(cf, "kCFRunLoopDefaultMode").value
@@ -157,6 +173,7 @@ class _CoreMidi:
             status = self._midi.MIDIClientCreate(name, self._notify, None, ctypes.byref(self._client))
             if status:
                 raise OSError(f"MIDIClientCreate failed with {status}")
+
             status = self._midi.MIDIInputPortCreate(self._client, name, self._read, None, ctypes.byref(self._port))
             if status:
                 self._midi.MIDIClientDispose(self._client)
@@ -171,6 +188,7 @@ class _CoreMidi:
             unique = ctypes.c_int32(0)
             if not source or self._midi.MIDIObjectGetIntegerProperty(source, self._unique_id, ctypes.byref(unique)):
                 continue
+
             found.append((unique.value, self._name(source) or f"MIDI input {index + 1}"))
         return found
 
@@ -178,10 +196,14 @@ class _CoreMidi:
         text = ctypes.c_void_p(None)
         if self._midi.MIDIObjectGetStringProperty(source, self._display_name, ctypes.byref(text)) or not text.value:
             return ""
+
         try:
             buffer = ctypes.create_string_buffer(1024)
-            return buffer.value.decode(errors="replace") if self._cf.CFStringGetCString(
-                text.value, buffer, len(buffer), self._UTF8) else ""
+            ok = self._cf.CFStringGetCString(text.value, buffer, len(buffer), self._UTF8)
+            if not ok:
+                return ""
+
+            return buffer.value.decode(errors="replace")
         finally:
             self._cf.CFRelease(text.value)
 
@@ -189,9 +211,13 @@ class _CoreMidi:
         for index in range(self._midi.MIDIGetNumberOfSources()):
             source = self._midi.MIDIGetSource(index)
             found = ctypes.c_int32(0)
-            if source and not self._midi.MIDIObjectGetIntegerProperty(source, self._unique_id, ctypes.byref(found)) \
-                    and found.value == unique:
+            if (
+                source
+                and not self._midi.MIDIObjectGetIntegerProperty(source, self._unique_id, ctypes.byref(found))
+                and found.value == unique
+            ):
                 return source
+
         raise OSError(f"no MIDI source with unique ID {unique}")
 
     def connect(self, key: Hashable) -> None:
@@ -199,11 +225,14 @@ class _CoreMidi:
         with self._lock:
             if self._closed or key in self._connected:
                 return
+
             source = self._source(key)
-            # The connection's refCon carries the unique ID to _on_read
+
+            # The connection's refCon carries the unique ID to _on_read().
             status = self._midi.MIDIPortConnectSource(self._port, source, ctypes.c_void_p(key & 0xFFFFFFFF))
             if status:
                 raise OSError(f"MIDIPortConnectSource failed with {status}")
+
             self._connected[key] = source
 
     def disconnect(self, key: Hashable) -> None:
@@ -216,9 +245,11 @@ class _CoreMidi:
         with self._lock:
             if self._closed:
                 return
+
             self._closed = True
             self._connected.clear()
-            # Disposing the client stops both callbacks
+
+            # Disposing the client stops both callbacks.
             if self._client.value:
                 self._midi.MIDIClientDispose(self._client)
 
@@ -229,11 +260,14 @@ class _CoreMidi:
     def _on_read(self, packets: int | None, refcon: int | None, connection: int | None) -> None:
         if not packets or self._closed:
             return
+
         key = ctypes.c_int32(connection or 0).value
         data = bytearray()
-        # MIDIPacketList: UInt32 numPackets, then MIDIPackets packed to 4 bytes. Each is a
-        # UInt64 timeStamp, UInt16 length and length bytes. On ARM the next one starts at a
-        # multiple of 4 (MIDIPacketNext).
+
+        # MIDIPacketList starts with UInt32 numPackets and then MIDIPackets
+        # packed to 4 bytes. Each packet has a UInt64 timeStamp, UInt16 length
+        # and length bytes. On ARM, MIDIPacketNext aligns the next packet to a
+        # multiple of 4 bytes.
         count = ctypes.c_uint32.from_address(packets).value
         address = packets + 4
         for _ in range(count):
@@ -249,13 +283,15 @@ class _CoreMidi:
 class _RunLoop:
     """A thread running a CoreFoundation run loop for the whole process.
 
-    CoreMIDI sends every client's setup changes to the run loop of the thread that first
-    created a client in the process. That thread must keep running for later clients too.
+    CoreMIDI sends every client's setup changes to the run loop of the
+    thread that first created a client in the process. That thread must keep
+    running for later clients too.
     """
 
     _instance: "_RunLoop | None" = None
     _lock = threading.Lock()
-    # CFRunLoopRunInMode() without sources to run
+
+    # CFRunLoopRunInMode() returns this when the loop has no sources to run.
     _FINISHED = 1
 
     @classmethod
@@ -268,17 +304,24 @@ class _RunLoop:
     def __init__(self, cf: Any, mode: int) -> None:
         self._cf = cf
         self._mode = mode
-        self._tasks: queue.SimpleQueue[tuple[Callable[[], None], threading.Event, list[Exception]]] = queue.SimpleQueue()
+        self._tasks: queue.SimpleQueue[tuple[Callable[[], None], threading.Event, list[Exception]]] = (
+            queue.SimpleQueue()
+        )
         ready = threading.Event()
         self._loop: Any = None
-        threading.Thread(target=self._run, args=(ready,), name="pysar-midi-coremidi", daemon=True).start()
+        thread = threading.Thread(target=self._run, args=(ready,), name="pysar-midi-coremidi", daemon=True)
+        thread.start()
         ready.wait()
 
     def call(self, function: Callable[[], None]) -> None:
-        """Run function on the run loop's thread and wait for it. Raises what it raised."""
+        """Run function on the run loop's thread and wait for it.
+
+        Propagate OSError or ctypes.ArgumentError raised by function.
+        """
         done, failure = threading.Event(), []
         self._tasks.put((function, done, failure))
-        # Stopping a loop that isn't running makes its next run return at once
+
+        # Stopping a loop that isn't running makes its next run return at once.
         self._cf.CFRunLoopStop(self._loop)
         done.wait()
         if failure:
@@ -293,6 +336,7 @@ class _RunLoop:
                     function, done, failure = self._tasks.get_nowait()
                 except queue.Empty:
                     break
+
                 try:
                     function()
                 except (OSError, ctypes.ArgumentError) as error:
@@ -306,124 +350,16 @@ class _RunLoop:
 _ARM = platform.machine().lower() in ("arm64", "aarch64") or platform.machine().lower().startswith("arm")
 
 
-class _WinMM:
-    """winmm's midiIn functions. winmm calls the callback on a thread of its own."""
-
-    polls = True
-
-    _CALLBACK_FUNCTION = 0x30000
-    _MIM_DATA = 0x3C3
-    _NAME_CHARS = 32
-
-    class _Caps(ctypes.Structure):
-        _fields_ = [("wMid", ctypes.c_uint16), ("wPid", ctypes.c_uint16), ("vDriverVersion", ctypes.c_uint32),
-                    ("szPname", ctypes.c_wchar * 32), ("dwSupport", ctypes.c_uint32)]
-
-    def __init__(self, deliver: Deliver) -> None:
-        self._deliver = deliver
-        try:
-            self._winmm = ctypes.WinDLL("winmm")  # type: ignore[attr-defined]
-        except (AttributeError, OSError) as error:
-            raise OSError("winmm isn't available") from error
-        handle_p = ctypes.c_void_p
-        # MidiInProc(hMidiIn, wMsg, dwInstance, dwParam1, dwParam2), stdcall
-        self._Proc = ctypes.WINFUNCTYPE(None, handle_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_size_t,  # type: ignore[attr-defined]
-                                        ctypes.c_size_t)
-        winmm = self._winmm
-        winmm.midiInGetNumDevs.restype = ctypes.c_uint
-        winmm.midiInGetDevCapsW.restype = ctypes.c_uint
-        winmm.midiInGetDevCapsW.argtypes = [ctypes.c_size_t, ctypes.POINTER(self._Caps), ctypes.c_uint]
-        winmm.midiInOpen.restype = ctypes.c_uint
-        winmm.midiInOpen.argtypes = [ctypes.POINTER(handle_p), ctypes.c_uint, self._Proc, ctypes.c_size_t,
-                                     ctypes.c_uint32]
-        for name in ("midiInStart", "midiInStop", "midiInReset", "midiInClose"):
-            function = getattr(winmm, name)
-            function.restype = ctypes.c_uint
-            function.argtypes = [handle_p]
-        self._lock = threading.Lock()
-        self._closed = False
-        # Open handle by key (device index, name). The index is what midiInOpen takes.
-        self._open: dict[Hashable, ctypes.c_void_p] = {}
-        # dwInstance carries a number. This maps it back to the key.
-        self._instances: dict[int, Hashable] = {}
-        self._next_instance = 1
-        self._proc = self._Proc(self._on_message)
-
-    def ports(self) -> list[tuple[Hashable, str]]:
-        found = []
-        for index in range(self._winmm.midiInGetNumDevs()):
-            caps = self._Caps()
-            if self._winmm.midiInGetDevCapsW(index, ctypes.byref(caps), ctypes.sizeof(caps)) == 0:
-                found.append(((index, caps.szPname), caps.szPname or f"MIDI input {index + 1}"))
-        return found
-
-    def connect(self, key: Hashable) -> None:
-        assert isinstance(key, tuple)
-        with self._lock:
-            if self._closed or key in self._open:
-                return
-            instance = self._next_instance
-            self._next_instance += 1
-            handle = ctypes.c_void_p()
-            status = self._winmm.midiInOpen(ctypes.byref(handle), key[0], self._proc, instance,
-                                            self._CALLBACK_FUNCTION)
-            if status:
-                # 4 (MMSYSERR_ALLOCATED) when another app has the device open
-                raise OSError(f"midiInOpen failed with {status} for {key[1]!r}")
-            self._instances[instance] = key
-            self._open[key] = handle
-            self._winmm.midiInStart(handle)
-
-    def disconnect(self, key: Hashable) -> None:
-        with self._lock:
-            handle = self._open.pop(key, None)
-            if handle is not None:
-                self._shut(handle)
-            for instance in [instance for instance, each in self._instances.items() if each == key]:
-                del self._instances[instance]
-
-    def _shut(self, handle: ctypes.c_void_p) -> None:
-        self._winmm.midiInStop(handle)
-        self._winmm.midiInReset(handle)
-        self._winmm.midiInClose(handle)
-
-    def close(self) -> None:
-        with self._lock:
-            if self._closed:
-                return
-            self._closed = True
-            for handle in self._open.values():
-                self._shut(handle)
-            self._open.clear()
-            self._instances.clear()
-
-    def _on_message(self, handle: int | None, message: int, instance: int, first: int, second: int) -> None:
-        # winmm allows only a few system calls in here. Handing the bytes over is all it does.
-        if message != self._MIM_DATA or self._closed:
-            return
-        key = self._instances.get(instance)
-        if key is not None:
-            self._deliver(key, bytes((first & 0xFF, first >> 8 & 0xFF, first >> 16 & 0xFF))[:_length(first & 0xFF)])
-
-
-def _length(status: int) -> int:
-    """Return how many bytes a short message with this status has, data included."""
-    if status < 0x80:
-        return 0
-    if status < 0xF0:
-        return 2 if status & 0xF0 in (0xC0, 0xD0) else 3
-    return {0xF1: 2, 0xF2: 3, 0xF3: 2}.get(status, 1)
-
-
 class _Alsa:
-    """The ALSA sequencer through libasound. A "pysar-midi-alsa" thread reads its events.
+    """A Linux MIDI input client backed by the ALSA sequencer.
 
-    It subscribes to the system announce port to notice ports coming and going.
+    A dedicated thread reads input events. A subscription to the system's
+    announce port reports devices being connected, changed or removed.
     """
 
     polls = False
 
-    # alsa/seq.h and alsa/seq_event.h
+    # Constants from alsa/seq.h and alsa/seq_event.h.
     _OPEN_INPUT = 2
     _NONBLOCK = 1
     _CAP_READ = 1 << 0
@@ -434,11 +370,16 @@ class _Alsa:
     _TYPE_MIDI_GENERIC = 1 << 1
     _TYPE_APPLICATION = 1 << 20
     _NOTE_ON, _NOTE_OFF, _CONTROLLER = 6, 7, 10
-    # Clients and ports starting, exiting and changing. Subscriptions don't count: connect() causes them.
+
+    # Event types for clients and ports that start, exit or change.
+    # Subscription events are left out because connect() causes them.
     _ANNOUNCEMENTS = range(60, 66)
     _EAGAIN = -11
-    # snd_seq_event_t is 28 bytes. type is byte 0 and source is bytes 12-13 (client and port). data starts at 16.
+
+    # snd_seq_event_t is 28 bytes. type is byte 0 and source is bytes 12-13
+    # (client and port). data starts at 16.
     _EVENT_SIZE = 28
+
     # The kernel's echo client. It isn't a device.
     _THROUGH = "Midi Through"
 
@@ -448,24 +389,31 @@ class _Alsa:
         try:
             self._asound = ctypes.CDLL("libasound.so.2")
         except OSError:
-            # find_library() runs ldconfig. Only use it when the usual name fails.
+            # Avoid running ldconfig through find_library() unless needed.
             name = ctypes.util.find_library("asound")
             if name is None:
                 raise OSError("libasound isn't installed") from None
+
             self._asound = ctypes.CDLL(name)
         self._declare()
         self._handle = ctypes.c_void_p()
         status = self._asound.snd_seq_open(ctypes.byref(self._handle), b"default", self._OPEN_INPUT, self._NONBLOCK)
         if status < 0:
             raise OSError(f"couldn't open the ALSA sequencer: {self._error(status)}")
+
         self._asound.snd_seq_set_client_name(self._handle, b"Pysar")
         self._client = self._asound.snd_seq_client_id(self._handle)
         self._port = self._asound.snd_seq_create_simple_port(
-            self._handle, b"Pysar", self._CAP_WRITE | self._CAP_SUBS_WRITE, self._TYPE_MIDI_GENERIC | self._TYPE_APPLICATION)
+            self._handle,
+            b"Pysar",
+            self._CAP_WRITE | self._CAP_SUBS_WRITE,
+            self._TYPE_MIDI_GENERIC | self._TYPE_APPLICATION,
+        )
         if self._port < 0:
             self._asound.snd_seq_close(self._handle)
             raise OSError(f"couldn't create an ALSA sequencer port: {self._error(self._port)}")
-        # The system client's announce port
+
+        # Client 0, port 1 is the system's announce port.
         self._asound.snd_seq_connect_from(self._handle, self._port, 0, 1)
         self._lock = threading.Lock()
         self._closed = False
@@ -513,21 +461,29 @@ class _Alsa:
         return message.decode(errors="replace") if message else str(status)
 
     def ports(self) -> list[tuple[Hashable, str]]:
+        """Return each readable port as (key, name), keyed by (client, port).
+
+        Omit the system client and Pysar's client. Also omit the kernel's Midi
+        Through echo client because it is not an input device.
+        """
         found: list[tuple[Hashable, str]] = []
         client_info, port_info = ctypes.c_void_p(), ctypes.c_void_p()
         asound = self._asound
         with self._lock:
             if self._closed:
                 return []
+
             asound.snd_seq_client_info_malloc(ctypes.byref(client_info))
             asound.snd_seq_port_info_malloc(ctypes.byref(port_info))
             try:
                 asound.snd_seq_client_info_set_client(client_info, -1)
                 while asound.snd_seq_query_next_client(self._handle, client_info) >= 0:
                     client = asound.snd_seq_client_info_get_client(client_info)
-                    client_name = (asound.snd_seq_client_info_get_name(client_info) or b"").decode(errors="replace")
+                    client_bytes = asound.snd_seq_client_info_get_name(client_info) or b""
+                    client_name = client_bytes.decode(errors="replace")
                     if client in (0, self._client) or client_name == self._THROUGH:
                         continue
+
                     asound.snd_seq_port_info_set_client(port_info, client)
                     asound.snd_seq_port_info_set_port(port_info, -1)
                     while asound.snd_seq_query_next_port(self._handle, port_info) >= 0:
@@ -535,9 +491,12 @@ class _Alsa:
                         wanted = self._CAP_READ | self._CAP_SUBS_READ
                         if caps & wanted != wanted or caps & self._CAP_NO_EXPORT:
                             continue
+
                         port = asound.snd_seq_port_info_get_port(port_info)
-                        name = (asound.snd_seq_port_info_get_name(port_info) or b"").decode(errors="replace")
-                        found.append(((client, port), name or client_name or f"MIDI input {client}:{port}"))
+                        name_bytes = asound.snd_seq_port_info_get_name(port_info) or b""
+                        name = name_bytes.decode(errors="replace")
+                        display_name = name or client_name or f"MIDI input {client}:{port}"
+                        found.append(((client, port), display_name))
             finally:
                 asound.snd_seq_port_info_free(port_info)
                 asound.snd_seq_client_info_free(client_info)
@@ -548,9 +507,11 @@ class _Alsa:
         with self._lock:
             if self._closed or key in self._connected:
                 return
+
             status = self._asound.snd_seq_connect_from(self._handle, self._port, *key)
             if status < 0:
                 raise OSError(f"couldn't connect ALSA port {key[0]}:{key[1]}: {self._error(status)}")
+
             self._connected.add(key)
 
     def disconnect(self, key: Hashable) -> None:
@@ -565,6 +526,7 @@ class _Alsa:
         with self._lock:
             if self._closed:
                 return
+
             self._closed = True
         os.write(self._wake_write, b"x")
         self._thread.join(timeout=2.0)
@@ -576,7 +538,9 @@ class _Alsa:
     def _run(self) -> None:
         asound = self._asound
         count = asound.snd_seq_poll_descriptors_count(self._handle, select.POLLIN)
-        # struct pollfd: int fd, short events, short revents
+
+        # struct pollfd has int fd followed by short events and short revents.
+        # Its eight bytes occupy two int32 slots in this buffer.
         descriptors = (ctypes.c_int32 * (2 * count))()
         count = asound.snd_seq_poll_descriptors(self._handle, descriptors, count, select.POLLIN)
         poller = select.poll()
@@ -589,10 +553,13 @@ class _Alsa:
             while not self._closed:
                 status = asound.snd_seq_event_input(self._handle, ctypes.byref(event))
                 if status < 0:
-                    # -EAGAIN once read out. -ENOSPC after an overrun. The next read works again then.
+                    # EAGAIN means drained. ENOSPC follows an overrun and the
+                    # next read can resume normally.
                     if status == self._EAGAIN:
                         break
+
                     continue
+
                 if event.value:
                     self._handle_event(ctypes.string_at(event.value, self._EVENT_SIZE))
 
@@ -602,10 +569,14 @@ class _Alsa:
             self._changed()
         elif kind in (self._NOTE_ON, self._NOTE_OFF):
             channel, key, velocity = raw[16] & 0x0F, raw[17] & 0x7F, raw[18] & 0x7F
-            self._deliver(source, bytes(((0x90 if kind == self._NOTE_ON else 0x80) | channel, key, velocity)))
+            status = 0x90 if kind == self._NOTE_ON else 0x80
+            message = bytes((status | channel, key, velocity))
+            self._deliver(source, message)
         elif kind == self._CONTROLLER:
             channel = raw[16] & 0x0F
             param = int.from_bytes(raw[20:24], "little")
             value = int.from_bytes(raw[24:28], "little", signed=True)
             if 0 <= param < 128:
-                self._deliver(source, bytes((0xB0 | channel, param, max(0, min(127, value)))))
+                value = max(0, min(127, value))
+                message = bytes((0xB0 | channel, param, value))
+                self._deliver(source, message)

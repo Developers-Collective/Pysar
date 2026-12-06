@@ -1,32 +1,32 @@
-"""Remember the open tabs, so the next start can open them again (Restore Previous Session).
-
-LastSession saves each window's tabs (Archives.open_tabs()) in Preferences whenever they
-change. Quitting or closing the last window closes the tabs one by one, so from then on the
-session only grows. A quit that's cancelled ends that with the next new tab. At start the
-stored session becomes the previous one, which the page offers until it's restored.
-"""
-
 import threading
 from typing import Any
 
 from gui_lib import Window
 
 from pysar.ui.app.preferences import Preferences
-from pysar.ui.archives.archives import Archives
+from pysar.ui.sessions.archives import Archives
 
 KEY = "lastSession"
 
 
 class LastSession:
+    """Store the current tab layout and restore the previous app session.
+
+    The previous layout remains available until restoration is requested.
+    During shutdown, closing windows must not overwrite the saved layout with
+    the progressively smaller set of tabs that remain open.
+    """
+
     def __init__(self, archives: Archives, preferences: Preferences) -> None:
         self._archives = archives
         self._preferences = preferences
         self._lock = threading.Lock()
         stored = _layout(preferences.get(KEY))
-        # The last run's tabs, until they're restored
+
         self._previous = stored
         self._saved = stored
-        # Set as Pysar quits or its last window closes
+
+        # Set as Pysar quits or its last window closes.
         self._keeping = False
         archives.changed.connect(lambda archives: self._save(archives.open_tabs()))
 
@@ -37,15 +37,26 @@ class LastSession:
         window.closing.connect(self._closing)
 
     def offer(self) -> dict[str, int] | None:
-        """Count the previous session's tabs and windows. None once restored or without one."""
+        """Return the number of tabs and windows available for restoration.
+
+        Return None if no previous session exists or restoration has already
+        been requested.
+        """
         with self._lock:
             previous = self._previous
         if not previous:
             return None
-        return {"tabs": sum(len(window["paths"]) for window in previous), "windows": len(previous)}
+
+        tabs = sum(len(window["paths"]) for window in previous)
+        return {"tabs": tabs, "windows": len(previous)}
 
     def restore(self, window: Window | None = None) -> None:
-        """Open the previous session's tabs, the first window's in window. Only once."""
+        """Restore the tabs and windows saved from the previous app session.
+
+        The first group of tabs opens in window, or the front window when
+        omitted. Other groups open in separate windows. The saved layout can
+        only be restored once.
+        """
         with self._lock:
             previous, self._previous = self._previous, []
         if previous:
@@ -60,31 +71,46 @@ class LastSession:
         with self._lock:
             if not layout or layout == self._saved:
                 return
+
             if self._keeping:
                 if _within(layout, self._saved):
                     return
+
                 self._keeping = False
             self._saved = layout
         self._preferences.set(KEY, layout)
 
 
 def _within(layout: list[dict[str, Any]], other: list[dict[str, Any]]) -> bool:
-    """Whether every file open in layout is open in other too"""
-    paths = {path for window in other for path in window["paths"]}
-    return all(path in paths for window in layout for path in window["paths"])
+    """Return whether every path in layout also appears in other."""
+    paths = set()
+    for window in other:
+        paths.update(window["paths"])
+
+    for window in layout:
+        if not paths.issuperset(window["paths"]):
+            return False
+
+    return True
 
 
 def _layout(stored: Any) -> list[dict[str, Any]]:
     """Read a stored session, leaving out anything malformed."""
     if not isinstance(stored, list):
         return []
+
     layout = []
     for window in stored:
-        paths = window.get("paths") if isinstance(window, dict) else None
+        if not isinstance(window, dict):
+            continue
+
+        paths = window.get("paths")
         if not isinstance(paths, list):
             continue
+
         paths = [path for path in paths if isinstance(path, str) and path]
         active = window.get("active")
         if paths:
             layout.append({"paths": paths, "active": active if active in paths else None})
+
     return layout

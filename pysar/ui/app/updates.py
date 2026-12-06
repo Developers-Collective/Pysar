@@ -1,14 +1,3 @@
-"""Tell the user when a newer Pysar is released on GitHub.
-
-Updates asks GitHub's releases API for the project's releases a few seconds after start and
-then every CHECK_SECONDS. A release newer than the running version is offered to every window's
-page (desktop.getUpdate, desktop.updateChanged). The page's title bar shows Update Pysar, which
-opens the release page. Drafts never count. Prereleases count only for someone running one.
-
-Nothing but the request for the release list goes out. The checkForUpdates setting turns the
-checks off. A version the user skipped isn't offered again, until they check by hand.
-"""
-
 import json
 import logging
 import re
@@ -31,66 +20,101 @@ SKIPPED = "skippedUpdate"
 FIRST_CHECK_SECONDS = 8.0
 CHECK_SECONDS = 6 * 60 * 60.0
 TIMEOUT_SECONDS = 10.0
-# How much of the release notes the page shows
-NOTES_LIMIT = 1200
 
-# 1.1.1, v2.0.0, 2.0.0b1, 2.0.0-rc.2
+# Maximum number of newer releases shown and characters per release note.
+NOTES_RELEASES = 10
+NOTES_LIMIT = 20_000
+
+# Matches versions like 1.1.1, v2.0.0, 2.0.0b1 and 2.0.0-rc.2.
 _VERSION = re.compile(r"v?(\d+(?:\.\d+)*)(?:[-.]?(a|alpha|b|beta|rc|c)\.?(\d*))?", re.IGNORECASE)
 _PRERELEASES = {"a": 0, "alpha": 0, "b": 1, "beta": 1, "c": 2, "rc": 2}
 
 
 def version_key(text: str) -> tuple[tuple[int, ...], int, int] | None:
-    """Order a version or release tag, None if it isn't one.
+    """Return a sortable version key or None for an unsupported version string.
 
-    A final release sorts after its prereleases, so 2.0.0 is newer than 2.0.0rc1.
+    The key contains the version numbers, release stage and stage number.
+    A final release sorts after its prereleases: 2.0.0 is newer than 2.0.0rc1.
     """
     found = _VERSION.fullmatch(text.strip())
     if found is None:
         return None
+
     numbers = tuple(int(part) for part in found.group(1).split("."))
+
     # Trailing zeros don't count. 2.0 is 2.0.0.
     while len(numbers) > 1 and numbers[-1] == 0:
         numbers = numbers[:-1]
     stage = found.group(2)
     if stage is None:
         return numbers, 3, 0
+
     return numbers, _PRERELEASES[stage.lower()], int(found.group(3) or 0)
 
 
 def newest(releases: list[dict[str, Any]], current: str) -> dict[str, Any] | None:
-    """Pick the newest release above current from GitHub's release list, None if there's none.
+    """Pick the newest release above current from GitHub's release list.
+
+    Include prereleases only when current is a prerelease. Return None if
+    current is unsupported or no newer release exists.
 
     Returns:
-        {"version", "url", "notes"} for the page.
+        {"version", "url", "releases"} for the page. releases holds the notes
+        of up to NOTES_RELEASES releases above current, newest first. Each is
+        {"version", "date", "notes"} with the notes in GitHub Markdown and
+        date like "2026-12-01" or None.
     """
     running = version_key(current)
     if running is None:
         return None
+
     prerelease = running[1] < 3
-    best, best_key = None, running
+    newer = []
     for release in releases:
         if not isinstance(release, dict) or release.get("draft") or (release.get("prerelease") and not prerelease):
             continue
+
         tag, url = release.get("tag_name"), release.get("html_url")
-        key = version_key(tag) if isinstance(tag, str) else None
-        if key is None or key <= best_key or not isinstance(url, str):
+        if not isinstance(tag, str):
             continue
-        notes = release.get("body")
-        best_key = key
-        best = {"version": tag.removeprefix("v"), "url": url,
-                "notes": notes[:NOTES_LIMIT] if isinstance(notes, str) else ""}
-    return best
+
+        key = version_key(tag)
+        if key is not None and key > running and isinstance(url, str):
+            newer.append((key, url, release))
+
+    if not newer:
+        return None
+
+    newer.sort(key=lambda found: found[0], reverse=True)
+    notes = [_notes(release) for _, _, release in newer[:NOTES_RELEASES]]
+    return {"version": notes[0]["version"], "url": newer[0][1], "releases": notes}
+
+
+def _notes(release: dict[str, Any]) -> dict[str, Any]:
+    """Return a release's version, date and notes for the page."""
+    body, published = release.get("body"), release.get("published_at")
+    return {
+        "version": release["tag_name"].removeprefix("v"),
+        "date": published[:10] if isinstance(published, str) else None,
+        "notes": body[:NOTES_LIMIT] if isinstance(body, str) else "",
+    }
 
 
 class Updates:
-    """Checks for newer releases and offers them to the windows' pages.
+    """Check for new releases and publish available updates to app windows.
+
+    Automatic checks run on a background thread while the update setting is
+    enabled. A skipped release remains hidden until a newer release is found
+    or a manual check requests it again.
 
     Args:
-        fetch: Gets GitHub's release list. Tests pass their own.
+        fetch: Optional function that returns GitHub's release list. If
+            omitted, the list is requested from the GitHub API.
     """
 
-    def __init__(self, settings: Settings, preferences: Preferences, version: str,
-                 fetch: Callable[[], Any] | None = None) -> None:
+    def __init__(
+        self, settings: Settings, preferences: Preferences, version: str, fetch: Callable[[], Any] | None = None
+    ) -> None:
         self._settings = settings
         self._preferences = preferences
         self._version = version
@@ -104,11 +128,10 @@ class Updates:
 
     @property
     def version(self) -> str:
-        """The running Pysar's version"""
         return self._version
 
     def start(self) -> None:
-        """Check in the background now and then, while the setting allows."""
+        """Start background checks while automatic updates are enabled."""
         threading.Thread(target=self._run, name="pysar-updates", daemon=True).start()
 
     def stop(self) -> None:
@@ -125,21 +148,25 @@ class Updates:
         expose("desktop.skipUpdate", lambda args: self.skip())
 
     def offer(self) -> dict[str, Any] | None:
-        """The newer release to offer, with the running version, or None."""
+        """Return the offered update and current version, or None."""
         with self._lock:
             found = self._found
         if found is None or found["version"] == self._preferences.get(SKIPPED):
             return None
+
         return {**found, "current": self._version}
 
     def check(self, by_hand: bool = False) -> dict[str, Any] | None:
-        """Ask GitHub now and tell the pages.
+        """Check for newer releases and notify windows when the result changes.
 
         Args:
-            by_hand: Help's Check for Updates. A skipped release found then is offered again.
+            by_hand: Treat this as a user-requested check. A previously skipped
+                release becomes visible again if it is still the newest one.
 
         Returns:
-            The newest release like offer() does, also if the user skipped it. None if there's none.
+            The newest available release with its URL, release notes and the
+            current version. Skipped releases are included in this result.
+            Return None if no newer release is available.
 
         Raises:
             OSError: If GitHub can't be reached.
@@ -148,6 +175,7 @@ class Updates:
         releases = self._fetch()
         if not isinstance(releases, list):
             raise ValueError(f"expected a list of releases from GitHub, got {type(releases).__name__}")
+
         found = newest(releases, self._version)
         unskip = by_hand and found is not None and found["version"] == self._preferences.get(SKIPPED)
         if unskip:
@@ -157,7 +185,10 @@ class Updates:
             self._found = found
         if changed:
             self._tell()
-        return {**found, "current": self._version} if found is not None else None
+        if found is None:
+            return None
+
+        return {**found, "current": self._version}
 
     def open(self) -> None:
         """Open the offered release's page in the browser."""
@@ -185,13 +216,17 @@ class Updates:
             self._wake.wait(CHECK_SECONDS)
 
     def _setting_changed(self, key: str, value: Any) -> None:
-        if key == SETTING:
-            if value is not True:
-                with self._lock:
-                    self._found = None
-                self._tell()
-            # Turned on: check now instead of in hours
-            self._wake.set()
+        if key != SETTING:
+            return
+
+        if value is not True:
+            with self._lock:
+                self._found = None
+            self._tell()
+
+        # Wake the worker to apply the new setting without waiting for the
+        # next scheduled check.
+        self._wake.set()
 
     def _tell(self) -> None:
         offer = self.offer()

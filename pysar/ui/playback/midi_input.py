@@ -1,21 +1,3 @@
-"""Play notes from MIDI input devices with the page's keyboards.
-
-While the Banks view's keys or the sequence editor's keyboard is shown, its page sets a
-target with desktop.setPlayingTarget: a program of one of the archive's banks, or of a
-sequence sound's bank. MIDI notes then play that program as Keyboard voices straight from
-the host, with no round trip through the page. desktop.midiKeys tells the target's page
-which keys MIDI holds. The midiInput setting picks the devices: all, one by name, or none.
-MidiInput is the entry point.
-
-The devices come from midi_devices.open_devices(). They open with the first target, or
-when the settings list them (desktop.getMidiInputs), and close in close(). A
-"pysar-midi" thread does everything else in order: parsing, routing, connecting ports and
-rescanning them after hot-plug. Native callbacks only queue their bytes for it.
-
-The sustain pedal (CC 64) holds released keys until it's let go. CC 123 releases a channel's
-keys like their note offs, so the pedal still holds them. CC 120 releases them all.
-"""
-
 import itertools
 import logging
 import queue
@@ -26,6 +8,7 @@ from dataclasses import dataclass
 from typing import Any, NamedTuple, Protocol
 
 from gui_lib import Window
+
 from pysar.ui.app.settings import Settings
 from pysar.ui.common import is_int
 from pysar.ui.playback import midi_devices, scheduling
@@ -33,11 +16,13 @@ from pysar.ui.playback.midi_devices import Devices
 
 logger = logging.getLogger(__name__)
 
-# How often to look for new devices where the platform doesn't announce them (winmm)
+# Poll every two seconds when device announcements are unavailable, as on winmm.
 POLL_SECONDS = 2.0
-# How long desktop.getMidiInputs waits for the first scan
+
+# Seconds to wait for the initial device scan.
 FIRST_SCAN_SECONDS = 2.0
-# Longest a key stays held. Devices send their releases, unlike the page after losing the mouse.
+
+# Release a note after ten minutes if its device never sends a note-off.
 HELD_SECONDS = 600.0
 SUSTAIN = 64
 ALL_SOUND_OFF = 120
@@ -45,24 +30,34 @@ ALL_NOTES_OFF = 123
 
 
 class NoteOn(NamedTuple):
+    """A key pressed on a MIDI channel."""
+
     channel: int
     key: int
     velocity: int
 
 
 class NoteOff(NamedTuple):
+    """A key let go on a MIDI channel, or a note on with velocity 0."""
+
     channel: int
     key: int
 
 
 class Pedal(NamedTuple):
+    """The sustain pedal (CC 64) pressed or let go on a MIDI channel."""
+
     channel: int
     down: bool
 
 
 class AllOff(NamedTuple):
+    """A request to release every key on a MIDI channel (CC 120 or CC 123)."""
+
     channel: int
-    # CC 120 (all sound off), which the pedal doesn't hold, rather than CC 123 (all notes off)
+
+    # True for CC 120 (all sound off), False for CC 123 (all notes off).
+    # The pedal doesn't hold the keys that CC 120 releases.
     sound: bool
 
 
@@ -70,37 +65,46 @@ Message = NoteOn | NoteOff | Pedal | AllOff
 
 
 class MidiParser:
-    """Turn one port's MIDI bytes into the messages MidiInput plays.
+    """Parse one port's note, sustain-pedal and all-off MIDI messages.
 
-    Handles running status, real-time bytes between data bytes and SysEx. A note on with
-    velocity 0 is a note off. Everything else is skipped.
+    Preserve running status across messages. Skip real-time bytes and SysEx
+    data. A note on with velocity 0 is a note off. Other messages are ignored.
 
     >>> MidiParser().feed(bytes((0x91, 60, 100, 62, 0)))
     [NoteOn(channel=1, key=60, velocity=100), NoteOff(channel=1, key=62)]
     """
 
     def __init__(self) -> None:
-        # The running status, 0 for none and 0xF0 inside SysEx
+        # The running status byte: 0 for none and 0xF0 while inside SysEx.
         self._status = 0
         self._data: list[int] = []
 
     def feed(self, data: bytes) -> list[Message]:
+        """Parse more bytes from the port and return the messages they complete.
+
+        A message split across calls comes out with the call that completes it.
+        """
         messages: list[Message] = []
         for byte in data:
             if byte >= 0xF8:
                 continue
+
             if byte >= 0x80:
-                # System common messages cancel running status. Their data bytes get dropped.
-                self._status = byte if byte < 0xF0 or byte == 0xF0 else 0
+                # System common messages cancel running status. Drop their data.
+                self._status = byte if byte <= 0xF0 else 0
                 self._data.clear()
                 continue
+
             status = self._status
             if status == 0 or status == 0xF0:
                 continue
+
             self._data.append(byte)
             kind = status & 0xF0
-            if len(self._data) < (1 if kind in (0xC0, 0xD0) else 2):
+            needed = 1 if kind in (0xC0, 0xD0) else 2
+            if len(self._data) < needed:
                 continue
+
             message = _message(kind, status & 0x0F, self._data)
             self._data.clear()
             if message is not None:
@@ -111,17 +115,21 @@ class MidiParser:
 def _message(kind: int, channel: int, data: list[int]) -> Message | None:
     if kind == 0x90 and data[1]:
         return NoteOn(channel, data[0], data[1])
+
     if kind in (0x80, 0x90):
         return NoteOff(channel, data[0])
+
     if kind == 0xB0 and data[0] == SUSTAIN:
         return Pedal(channel, data[1] >= 64)
+
     if kind == 0xB0 and data[0] in (ALL_SOUND_OFF, ALL_NOTES_OFF):
         return AllOff(channel, data[0] == ALL_SOUND_OFF)
+
     return None
 
 
 class KeyboardVoices(Protocol):
-    """What MidiInput needs of playback.keyboard.Keyboard."""
+    """The note playback operations used to route MIDI input to instruments."""
 
     def press(self, session_id: str, sound_id: int, request: Any, held_seconds: float) -> dict[str, Any]: ...
 
@@ -132,10 +140,10 @@ class KeyboardVoices(Protocol):
 
 @dataclass(frozen=True)
 class Target:
-    """A program MIDI notes play, set by a window's page.
+    """The instrument selected by a window for incoming MIDI notes.
 
-    sound_id is None for a bank of the archive at bank. Otherwise bank indexes the sequence
-    sound's banks.
+    With sound_id set, bank identifies a slot in that sequence sound's banks.
+    With sound_id set to None, bank identifies a bank directly in the archive.
     """
 
     window: Window
@@ -146,45 +154,70 @@ class Target:
 
     @classmethod
     def parse(cls, window: Window, request: Any) -> "Target | None":
-        """Read the page's PlayingTargetRequest. Returns None for anything else."""
+        """Return the instrument in a page request, or None if malformed.
+
+        request contains archiveId and program. Use bankIndex for an archive
+        bank, or soundId and bank for a slot in a sequence sound's banks.
+        """
         if not isinstance(request, dict) or not isinstance(request.get("archiveId"), str):
             return None
+
         program = request.get("program")
         if not is_int(program):
             return None
+
         if "soundId" in request:
             sound_id, bank = request.get("soundId"), request.get("bank")
             if not (is_int(sound_id) and is_int(bank)):
                 return None
+
             return cls(window, request["archiveId"], bank, program, sound_id)
+
         bank = request.get("bankIndex")
-        return cls(window, request["archiveId"], bank, program) if is_int(bank) else None
+        if not is_int(bank):
+            return None
+
+        return cls(window, request["archiveId"], bank, program)
 
     def press(self, keyboard: KeyboardVoices, voice: str, key: int, velocity: int) -> dict[str, Any]:
         note = {"voice": voice, "program": self.program, "key": key, "velocity": velocity}
         if self.sound_id is None:
             return keyboard.press_bank(self.session_id, self.bank, note, HELD_SECONDS)
-        return keyboard.press(self.session_id, self.sound_id, {**note, "bank": self.bank}, HELD_SECONDS)
+
+        note["bank"] = self.bank
+        return keyboard.press(self.session_id, self.sound_id, note, HELD_SECONDS)
 
 
-# A note's place: (port key, channel, key)
+# Identifies a sounding note as (port key, MIDI channel, MIDI key).
 Slot = tuple[Hashable, int, int]
 _STOP = object()
 
 
 class MidiInput:
-    """Route MIDI input to the page's keyboard target."""
+    """Route connected MIDI devices to the instrument selected in the UI.
 
-    def __init__(self, settings: Settings, keyboard: KeyboardVoices,
-                 open_devices: Callable[..., Devices] = midi_devices.open_devices) -> None:
+    A worker thread owns MIDI parsing, held notes and sustain-pedal state.
+    Device callbacks enqueue bytes for that thread. Changing the target releases
+    existing notes before subsequent input uses the newly selected instrument.
+    """
+
+    def __init__(
+        self,
+        settings: Settings,
+        keyboard: KeyboardVoices,
+        open_devices: Callable[..., Devices] = midi_devices.open_devices,
+    ) -> None:
         self._settings = settings
         self._keyboard = keyboard
         self._open_devices = open_devices
-        # Guards everything up to _queue. The rest belongs to the pysar-midi thread.
+
+        # Protect window targets and device-list state with this lock. MIDI
+        # parsing and note state belong to the worker thread.
         self._lock = threading.Lock()
         self._windows: list[Window] = []
         self._serials: dict[Window, int] = {}
-        # The latest target from before the thread started, as (window, target)
+
+        # The latest (window, target) set before the MIDI thread started.
         self._early: tuple[Window, Target | None] | None = None
         self._names: list[str] = []
         self._available = False
@@ -198,19 +231,22 @@ class MidiInput:
         self._parsers: dict[Hashable, MidiParser] = {}
         self._target: Target | None = None
         self._held: dict[Slot, str] = {}
-        # Released keys the pedal keeps sounding
+
         self._sustained: dict[Slot, str] = {}
         self._pedals: set[tuple[Hashable, int]] = set()
         self._voices = itertools.count(1)
         self._shown: tuple[Window | None, tuple[int, ...]] = (None, ())
         self._failed = ""
         self._scan_queued = False
-        # time.monotonic() of the last scan
-        self._scanned_at = 0.0
+        self._scanned_at = 0.0  # time.monotonic() of the last scan
+
         settings.changed.connect(self._setting_changed)
 
     def expose(self, window: Window) -> None:
-        """Let a window's page set targets and list the devices as desktop.<name>."""
+        """Let a window's page set targets and list the devices.
+
+        The calls are desktop.setPlayingTarget and desktop.getMidiInputs.
+        """
         with self._lock:
             self._windows.append(window)
         window.closed.connect(self._forget)
@@ -219,18 +255,21 @@ class MidiInput:
         content.expose("desktop.getMidiInputs", lambda args: self.inputs())
 
     def set_target(self, window: Window, request: Any = None, serial: Any = None) -> None:
-        """Play MIDI notes with request's program, or stop for a None request.
+        """Route MIDI notes to the instrument described by request.
 
-        serial orders a page's calls. They can arrive out of order. A None request from a
-        window other than the target's changes nothing.
+        serial orders a page's calls because they can arrive out of order.
+        A None or malformed request clears this window's target. A request
+        that clears another window's target is ignored.
         """
         target = Target.parse(window, request)
         with self._lock:
             if self._closed:
                 return
+
             if is_int(serial):
                 if serial <= self._serials.get(window, -1):
                     return
+
                 self._serials[window] = serial
             if self._thread is None:
                 if target is not None or (self._early is not None and self._early[0] is window):
@@ -243,22 +282,33 @@ class MidiInput:
             self._start()
 
     def inputs(self) -> dict[str, Any]:
-        """Return the page's MidiInputs: whether MIDI works here and the devices' names."""
+        """Return MIDI availability and the names of discovered input devices.
+
+        Start the input worker if needed and wait up to FIRST_SCAN_SECONDS for
+        its initial scan.
+
+        For example: {"available": True, "devices": ["Keystation 49"]}.
+        """
         self._start()
         self._scanned.wait(FIRST_SCAN_SECONDS)
         with self._lock:
             return {"available": self._available, "devices": list(self._names)}
 
     def close(self) -> None:
-        """Stop listening and close the devices. Call before the interpreter shuts down."""
+        """Stop listening and close the devices.
+
+        Call it before the interpreter shuts down.
+        """
         with self._lock:
             self._closed = True
             thread = self._thread
         if thread is None:
             return
+
         self._queue.put(_STOP)
         thread.join(timeout=2.0)
-        # The thread may be stuck in a press. The devices still must not call into Python.
+
+        # Stop native callbacks even if a note press blocks the MIDI thread.
         devices = self._devices
         if devices is not None:
             devices.close()
@@ -267,6 +317,7 @@ class MidiInput:
         with self._lock:
             if self._thread is not None or self._closed:
                 return
+
             if self._early is not None:
                 self._queue.put(("target", *self._early))
                 self._early = None
@@ -286,6 +337,7 @@ class MidiInput:
     def _setting_changed(self, key: str, value: Any) -> None:
         if key != "midiInput":
             return
+
         with self._lock:
             started = self._thread is not None
             wanted = self._early is not None and self._early[1] is not None and value != "off"
@@ -315,17 +367,19 @@ class MidiInput:
         self._scan()
         self._scanned.set()
         while True:
-            # Polls go by the clock. Constant input like active sensing mustn't hold them off.
+            # Poll by elapsed time so continuous MIDI input cannot delay scans.
             polls = self._devices is not None and self._devices.polls
             due = self._scanned_at + POLL_SECONDS - time.monotonic()
             item: Any = ("scan",)
             if not polls or due > 0:
                 try:
-                    item = self._queue.get(timeout=due if polls else None)
+                    timeout = due if polls else None
+                    item = self._queue.get(timeout=timeout)
                 except queue.Empty:
                     pass
             if item is _STOP:
                 break
+
             try:
                 self._handle(item)
             except Exception:
@@ -339,7 +393,8 @@ class MidiInput:
         if kind == "data":
             key, data = item[1], item[2]
             if key in self._connected:
-                for message in self._parsers.setdefault(key, MidiParser()).feed(data):
+                parser = self._parsers.setdefault(key, MidiParser())
+                for message in parser.feed(data):
                     self._play(key, message)
         elif kind == "target":
             self._retarget(item[1], item[2])
@@ -354,8 +409,10 @@ class MidiInput:
         current = self._target
         if target is None and (current is None or current.window is not window):
             return
+
         if target == current:
             return
+
         self._release(lambda slot: True)
         self._target = target
         self._show()
@@ -365,8 +422,10 @@ class MidiInput:
             target = self._target
             if target is None:
                 return
+
             slot = (port, message.channel, message.key)
-            # The same key again before its note off, or while the pedal holds it
+
+            # Retriggering a held or sustained key releases its previous voice.
             for notes in (self._held, self._sustained):
                 voice = notes.pop(slot, None)
                 if voice is not None:
@@ -381,6 +440,7 @@ class MidiInput:
             voice = self._held.pop(slot, None)
             if voice is None:
                 return
+
             if (port, message.channel) in self._pedals:
                 self._sustained[slot] = voice
             else:
@@ -389,6 +449,7 @@ class MidiInput:
             if message.down:
                 self._pedals.add((port, message.channel))
                 return
+
             self._pedals.discard((port, message.channel))
             for slot in [slot for slot in self._sustained if slot[:2] == (port, message.channel)]:
                 self._keyboard.release(self._sustained.pop(slot))
@@ -411,12 +472,20 @@ class MidiInput:
         self._failed = error or ""
 
     def _show(self) -> None:
-        """Tell the target's page which keys MIDI holds, and the previous page that none are."""
+        """Notify the target window of the keys held by MIDI input.
+
+        Clear the previous window's key display if the target window changes.
+        """
         window = self._target.window if self._target is not None else None
-        keys = tuple(sorted({slot[2] for slot in (*self._held, *self._sustained)})) if window is not None else ()
+        keys: tuple[int, ...] = ()
+        if window is not None:
+            held_keys = {slot[2] for slot in (*self._held, *self._sustained)}
+            keys = tuple(sorted(held_keys))
+
         shown_window, shown_keys = self._shown
         if (window, keys) == self._shown:
             return
+
         if shown_window is not None and shown_window is not window and shown_keys:
             shown_window.content.emit("desktop.midiKeys", {"keys": []})
         if window is not None:
@@ -455,11 +524,13 @@ class MidiInput:
             except OSError as error:
                 logger.warning("couldn't open MIDI input %r: %s", self._ports[key], error)
                 continue
+
             self._connected.add(key)
         self._show()
         with self._lock:
             if names == self._names:
                 return
+
             self._names = names
             windows = list(self._windows)
             payload = {"available": self._available, "devices": list(names)}

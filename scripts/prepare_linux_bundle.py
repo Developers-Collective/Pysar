@@ -21,6 +21,7 @@ def _find_icon(bundle_dir: Path, script_dir: Path) -> Path | None:
     for match in matches:
         if match.parent.name == "logo":
             return match
+
     return matches[0] if matches else None
 
 
@@ -38,6 +39,7 @@ def main() -> int:
     if not bundle_dir.is_dir():
         print(f"Bundle directory not found: {bundle_dir}", file=sys.stderr)
         return 1
+
     if not binary_path.exists():
         print(f"Executable not found: {binary_path}", file=sys.stderr)
         return 1
@@ -47,6 +49,7 @@ def main() -> int:
         if source_icon is None:
             print(f"Icon not found: {icon_path}", file=sys.stderr)
             return 1
+
         icon_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source_icon, icon_path)
         print(f"Copied icon from {source_icon} to {icon_path}")
@@ -71,9 +74,9 @@ def main() -> int:
     )
     os.chmod(desktop_path, 0o755)
     print(f"Created {desktop_path}")
+
     return 0
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
