@@ -30,16 +30,25 @@ PADDING_X = 10.0
 PADDING_Y = 5.0
 FONT_SIZE = 13.0
 RADIUS = 7.0
-# How long an ended drag keeps its objects for a promise that hasn't come yet
+
+# Keep drag objects for 60 seconds while waiting for a late file promise.
 LATE_PROMISE_SECONDS = 60.0
 
-# AppKit keeps the promise's delegate weakly, so the sessions are kept here
+# NSEvent's selector for making a mouse event. The name is longer than a line.
+MOUSE_EVENT = (
+    "mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure_"
+)
+
+# AppKit keeps the promise's delegate weakly, so the sessions are kept here.
 _live: list["MacDragOut"] = []
 
 
 class MacDragOut(DragOutSession):
-    def __init__(self, owner: "Window", drag: "DragOut", web_view: Any, drops: PendingDrops,
-                 front: Callable[[], None]) -> None:
+    """One drag of sounds out of a window, and the AppKit objects it keeps."""
+
+    def __init__(
+        self, owner: "Window", drag: "DragOut", web_view: Any, drops: PendingDrops, front: Callable[[], None]
+    ) -> None:
         super().__init__(owner, drag)
         self.web_view = web_view
         self._drops = drops
@@ -57,10 +66,16 @@ class MacDragOut(DragOutSession):
         release_web_view(self.web_view, screen)
 
     def promised(self, url: Any, handler: Callable[[Any], None]) -> None:
+        """Take a drop that the Finder made into the folder of url.
+
+        handler gets None once the app has written the files, or an
+        NSError when the drop is refused or cancelled.
+        """
         try:
             path = url.path() if url is not None and url.isFileURL() else None
             if not path:
                 raise DropFolderError(f"drop URL {url!r} isn't a file URL")
+
             folder = drop_folder(Path(path).parent)
         except DropFolderError as error:
             logger.warning("refused a drop: %s", error)
@@ -78,6 +93,7 @@ class MacDragOut(DragOutSession):
     def kept(self, now: float) -> bool:
         if self.ended_at is None or (self.drop is not None and not self.drop.done):
             return True
+
         return self.drop is None and now - self.ended_at < LATE_PROMISE_SECONDS
 
 
@@ -92,14 +108,21 @@ def _protocols(*names: str) -> list[Any]:
             found.append(objc.protocolNamed(name))
         except objc.ProtocolError:
             logger.debug("AppKit has no protocol %s", name)
+
     return found
 
 
 class GuiLibDragOutSource(Foundation.NSObject, protocols=_protocols("NSDraggingSource")):
+    """The AppKit dragging source of a MacDragOut.
+
+    It reports where the drag moves and how it ends.
+    """
+
     def initWithSession_(self, session: MacDragOut) -> Any:
         made = objc.super(GuiLibDragOutSource, self).init()
         if made is not None:
             made.session = session
+
         return made
 
     def draggingSession_sourceOperationMaskForDraggingContext_(self, dragging: Any, context: int) -> int:
@@ -119,19 +142,26 @@ class GuiLibDragOutSource(Foundation.NSObject, protocols=_protocols("NSDraggingS
 
 
 class GuiLibFilePromiseDelegate(Foundation.NSObject, protocols=_protocols("NSFilePromiseProviderDelegate")):
+    """The delegate of a MacDragOut's file promise.
+
+    It names the promised file and takes the drop.
+    """
+
     def initWithSession_(self, session: MacDragOut) -> Any:
         made = objc.super(GuiLibFilePromiseDelegate, self).init()
         if made is not None:
             made.session = session
+
         return made
 
     def filePromiseProvider_fileNameForType_(self, provider: Any, file_type: str) -> str:
         return self.session.name
 
-    # PyObjC's metadata has no signature for the handler.
-    # It reads the one AppKit's block carries
-    def filePromiseProvider_writePromiseToURL_completionHandler_(self, provider: Any, url: Any,
-                                                                  handler: Callable[[Any], None]) -> None:
+    # PyObjC has no handler signature in its metadata. It reads the signature
+    # carried by AppKit's block instead.
+    def filePromiseProvider_writePromiseToURL_completionHandler_(
+        self, provider: Any, url: Any, handler: Callable[[Any], None]
+    ) -> None:
         try:
             self.session.promised(url, handler)
         except Exception:
@@ -139,25 +169,30 @@ class GuiLibFilePromiseDelegate(Foundation.NSObject, protocols=_protocols("NSFil
             handler(_error(Foundation.NSFileWriteUnknownError))
 
     def operationQueueForFilePromiseProvider_(self, provider: Any) -> Any:
-        # The handler above only hands the drop on, so the main thread is fine
+        # The handler above only hands the drop on, so the main thread is fine.
         return Foundation.NSOperationQueue.mainQueue()
 
 
 def owns(source: Any) -> bool:
-    """Whether a drag is one of these"""
+    """Return whether a drag's source is one of the app's drags out."""
     return isinstance(source, GuiLibDragOutSource)
 
 
 def begin(session: MacDragOut, ns_window: Any) -> bool:
+    """Start the session's drag from the window's web view, on the main thread.
+
+    Returns:
+        False when the mouse button is up already or AppKit refuses the
+        drag. Nothing is dragged then.
+    """
     web_view = session.web_view
     if ns_window is None or web_view is None or not AppKit.NSEvent.pressedMouseButtons() & 1:
         return False
 
-    # The page's drag gave AppKit no event of its own to start from
+    # The page's drag gave AppKit no event of its own to start from, so make
+    # a mouse event at the pointer.
     in_window = ns_window.convertPointFromScreen_(AppKit.NSEvent.mouseLocation())
-    event = AppKit.NSEvent.mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure_(
-        AppKit.NSEventTypeLeftMouseDragged, in_window, 0, AppKit.NSProcessInfo.processInfo().systemUptime(),
-        ns_window.windowNumber(), None, 0, 1, 1.0)
+    event = _mouse_event(AppKit.NSEventTypeLeftMouseDragged, in_window, ns_window.windowNumber(), 1.0)
 
     source = GuiLibDragOutSource.alloc().initWithSession_(session)
     delegate = GuiLibFilePromiseDelegate.alloc().initWithSession_(session)
@@ -166,13 +201,15 @@ def begin(session: MacDragOut, ns_window: Any) -> bool:
     image = label_image(session.drag.label)
     size = image.size()
     at = web_view.convertPoint_fromView_(in_window, None)
-    item.setDraggingFrame_contents_(AppKit.NSMakeRect(at.x - PADDING_X, at.y - size.height / 2, size.width, size.height),
-                                    image)
+    item.setDraggingFrame_contents_(
+        AppKit.NSMakeRect(at.x - PADDING_X, at.y - size.height / 2, size.width, size.height), image
+    )
 
     dragging = web_view.beginDraggingSessionWithItems_event_source_([item], event, source)
     if dragging is None:
         return False
-    # The page flies its own ghost back
+
+    # The page flies its own ghost back, so AppKit's animation is off.
     dragging.setAnimatesToStartingPositionsOnCancelOrFail_(False)
     session.retained = (source, delegate, provider, dragging)
     now = time.monotonic()
@@ -182,9 +219,9 @@ def begin(session: MacDragOut, ns_window: Any) -> bool:
 
 
 def label_image(label: str) -> Any:
+    """Draw the drag image: the label in white on a rounded accent color."""
     font = AppKit.NSFont.systemFontOfSize_weight_(FONT_SIZE, AppKit.NSFontWeightSemibold)
-    attributes = {AppKit.NSFontAttributeName: font,
-                  AppKit.NSForegroundColorAttributeName: AppKit.NSColor.whiteColor()}
+    attributes = {AppKit.NSFontAttributeName: font, AppKit.NSForegroundColorAttributeName: AppKit.NSColor.whiteColor()}
     text = Foundation.NSAttributedString.alloc().initWithString_attributes_(label, attributes)
     measured = text.size()
     size = AppKit.NSMakeSize(math.ceil(measured.width + 2 * PADDING_X), math.ceil(measured.height + 2 * PADDING_Y))
@@ -199,22 +236,35 @@ def label_image(label: str) -> Any:
 
 
 def page_point(web_view: Any, screen: Any) -> Point | None:
+    """Convert a screen point into the page's, or None without a window."""
     window = web_view.window() if web_view is not None else None
     if window is None:
         return None
+
     at = web_view.convertPoint_fromView_(window.convertPointFromScreen_(screen), None)
     y = at.y if web_view.isFlipped() else web_view.bounds().size.height - at.y
     return at.x, y
 
 
 def release_web_view(web_view: Any, screen: Any) -> None:
+    """Send the web view the mouse up that the drag swallowed.
+
+    Without it, WebKit thinks the button is still down after the drag.
+    """
     window = web_view.window() if web_view is not None else None
     if window is None:
         return
+
     try:
-        event = AppKit.NSEvent.mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure_(
-            AppKit.NSEventTypeLeftMouseUp, window.convertPointFromScreen_(screen), 0,
-            AppKit.NSProcessInfo.processInfo().systemUptime(), window.windowNumber(), None, 0, 1, 0.0)
+        at = window.convertPointFromScreen_(screen)
+        event = _mouse_event(AppKit.NSEventTypeLeftMouseUp, at, window.windowNumber(), 0.0)
         web_view.mouseUp_(event)
     except Exception:
         logger.debug("couldn't release the web view's mouse", exc_info=True)
+
+
+def _mouse_event(kind: int, location: Any, window_number: int, pressure: float) -> Any:
+    """Make a single click's mouse event at a point in a window, timed now."""
+    make = getattr(AppKit.NSEvent, MOUSE_EVENT)
+    uptime = AppKit.NSProcessInfo.processInfo().systemUptime()
+    return make(kind, location, 0, uptime, window_number, None, 0, 1, pressure)

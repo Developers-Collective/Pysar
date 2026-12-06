@@ -21,23 +21,24 @@ MIN_BUTTON_WIDTH = 8.0
 MAX_BUTTON_WIDTH = 24.0
 MAX_SPACING = 40.0
 
-# Bars shorter than this squeeze the spacing like AppKit does
+# Bars shorter than this squeeze the spacing like AppKit does.
 STANDARD_HEIGHT = 28.0
 
-# NSLayoutConstraint.h
+# NSLayoutAttribute values from NSLayoutConstraint.h.
 LEFT, RIGHT, TOP, BOTTOM, WIDTH, HEIGHT, CENTER_X, CENTER_Y = 1, 2, 3, 4, 7, 8, 9, 10
 NOT_AN_ATTRIBUTE = 0
 EQUAL = 0
 
 
 def _center_x(frame: Any) -> float:
-    """The horizontal center of an NSRect"""
+    """Return the horizontal center of an NSRect."""
     return frame.origin.x + frame.size.width / 2
 
 
 def _constrain(item: Any, attribute: int, other: Any, other_attribute: int, constant: float = 0.0) -> Any:
     return AppKit.NSLayoutConstraint.constraintWithItem_attribute_relatedBy_toItem_attribute_multiplier_constant_(
-        item, attribute, EQUAL, other, other_attribute, 1.0, constant)
+        item, attribute, EQUAL, other, other_attribute, 1.0, constant
+    )
 
 
 def _title_bar_views(button: Any) -> tuple[Any, Any, Any] | None:
@@ -54,6 +55,8 @@ def _title_bar_views(button: Any) -> tuple[Any, Any, Any] | None:
 
 
 class TrafficLights:
+    """A window's traffic lights, laid out to sit in the page's title bar."""
+
     def __init__(self, window: Any) -> None:
         self._window = window
         self._constraints: list[Any] = []
@@ -83,9 +86,7 @@ class TrafficLights:
         plausible_spacing = width < spacing <= MAX_SPACING
         if not (plausible_width and plausible_spacing):
             logger.debug(
-                "unexpected traffic light layout (width %.1f, spacing %.1f), using the defaults",
-                width,
-                spacing
+                "unexpected traffic light layout (width %.1f, spacing %.1f), using the defaults", width, spacing
             )
             return BUTTON_WIDTH, SPACING
 
@@ -98,6 +99,14 @@ class TrafficLights:
                 button.setHidden_(False)
 
     def place(self, top: float, height: float, force: bool = False) -> None:
+        """Center the buttons vertically in the page's title bar.
+
+        The bar starts top points below the window's top edge and is height
+        points tall. Nothing happens when the bar hasn't moved since the last
+        call. Pass force when AppKit may have laid the buttons out again on
+        its own, like after leaving fullscreen. In fullscreen the buttons stay
+        where AppKit puts them.
+        """
         if (top, height) == self._placed and self._constraints and not force:
             return
 
@@ -110,6 +119,7 @@ class TrafficLights:
         views = _title_bar_views(buttons[0]) if None not in buttons else None
         if views is None:
             return
+
         theme_frame, container, title_bar = views
 
         constraints = [
@@ -117,15 +127,13 @@ class TrafficLights:
             _constrain(container, WIDTH, theme_frame, WIDTH),
             _constrain(container, TOP, theme_frame, TOP, top),
             _constrain(container, HEIGHT, None, NOT_AN_ATTRIBUTE, height),
-
             _constrain(title_bar, LEFT, container, LEFT),
             _constrain(title_bar, RIGHT, container, RIGHT),
             _constrain(title_bar, TOP, container, TOP),
             _constrain(title_bar, BOTTOM, container, BOTTOM),
         ]
 
-        # The buttons are lain out in a row from the left edge (and centered vertically)
-        # Shortening the bar squeezes them together like AppKit would do
+        # Reduce button spacing with the title bar's height, as AppKit does.
         spacing = self.spacing * min(height / STANDARD_HEIGHT, 1.0)
         for index, button in enumerate(buttons):
             center = EDGE_MARGIN + self.width / 2 + index * spacing
@@ -134,10 +142,12 @@ class TrafficLights:
                 _constrain(button, CENTER_Y, container, CENTER_Y),
             ]
 
-        # Auto Layout only moves views that don't keep their autoresizing frames
+        # Auto Layout only moves views that don't keep their autoresizing
+        # frames.
         self._views = [container, title_bar, *buttons]
         for view in self._views:
             view.setTranslatesAutoresizingMaskIntoConstraints_(False)
+
         AppKit.NSLayoutConstraint.activateConstraints_(constraints)
         self._constraints = constraints
         self._placed = (top, height)
@@ -146,13 +156,14 @@ class TrafficLights:
         theme_frame.layoutSubtreeIfNeeded()
 
     def release(self) -> None:
-        """Hand the buttons back to AppKit"""
+        """Hand the buttons back to AppKit."""
         if not self._constraints:
             return
 
         AppKit.NSLayoutConstraint.deactivateConstraints_(self._constraints)
         for view in self._views:
             view.setTranslatesAutoresizingMaskIntoConstraints_(True)
+
         self._constraints = []
         self._views = []
         self._placed = None

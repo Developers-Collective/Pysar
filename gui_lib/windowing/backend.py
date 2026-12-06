@@ -11,6 +11,8 @@ if TYPE_CHECKING:
 
 
 class ContentBackend(Protocol):
+    """Page loading and event delivery for a window's web view."""
+
     def load_url(self, url: str) -> None: ...
 
     def load_html(self, html: str) -> None: ...
@@ -19,13 +21,16 @@ class ContentBackend(Protocol):
 
 
 class WindowBackend(ContentBackend, Protocol):
+    """Native window operations implemented per platform in platforms/."""
+
     platform: WindowPlatform
-    # Whether the backend can make the page's title bar the window's
+
+    # Whether the backend can use the page's title bar as the window's own.
     supports_custom_chrome: bool
 
     @property
     def native_window(self) -> Any:
-        """Either a NSWindow, a WinForms Form or a Gtk.Window"""
+        """Return the underlying NSWindow, WinForms Form or Gtk.Window."""
         ...
 
     def open(self) -> None: ...
@@ -46,23 +51,34 @@ class WindowBackend(ContentBackend, Protocol):
 
     def toggle_fullscreen(self) -> None: ...
 
-    # Make the window look like a theme says (it's in the owner's theme already), from any thread
+    # Apply theme (already stored on the owner) from any thread.
     def set_theme(self, theme: Theme) -> None: ...
 
     def set_backdrop(self, backdrop: Backdrop) -> None: ...
 
+    # Repaint behind the page (color is already on the owner) from any thread.
+    def set_background_color(self, color: int) -> None: ...
+
     def backdrops(self) -> tuple[Backdrop, ...]: ...
 
-    # Where the page drew its title bar (None: it has none), from any thread
+    # Where the page drew its title bar (None when hidden), from any thread.
     def set_title_bar_regions(self, regions: "TitleBarRegions | None") -> None: ...
 
-    # The page has drawn its first frame and reported its title bar
+    # The page has drawn its first frame and reported its title bar.
     def page_ready(self) -> None: ...
 
     def chrome_details(self) -> dict[str, Any]: ...
 
-    def file_dialog(self, file_types: Sequence["FileType"], *, save: bool = False, multiple: bool = False,
-                    name: str = "", directory: Path | None = None, folder: bool = False) -> list[Path] | None: ...
+    def file_dialog(
+        self,
+        file_types: Sequence["FileType"],
+        *,
+        save: bool = False,
+        multiple: bool = False,
+        name: str = "",
+        directory: Path | None = None,
+        folder: bool = False,
+    ) -> list[Path] | None: ...
 
     def message_box(self, box: "MessageBox") -> int: ...
 
@@ -70,8 +86,8 @@ class WindowBackend(ContentBackend, Protocol):
 
     def show_devtools(self) -> None: ...
 
-    # The names of the files dragged over the window
+    # The names of the files dragged over the window.
     def dragged_names(self) -> list[str] | None: ...
 
-    # Starts a system drag of what the page drags, from any thread. Whether it began
+    # Start a system drag from any thread and return whether it began.
     def begin_drag_out(self, drag: "DragOut") -> bool: ...

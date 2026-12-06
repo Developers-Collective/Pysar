@@ -9,6 +9,7 @@ from ..windowing.options import WindowOptions, WindowPlatform
 
 if TYPE_CHECKING:
     from ..windowing.backend import WindowBackend
+    from ..windowing.media import MediaControls, Pressed
     from ..windowing.menus import MenuItem
     from ..windowing.window import Window
 
@@ -49,8 +50,20 @@ def install_menu(platform: WindowPlatform, items: Sequence["MenuItem"], *, name:
     install = getattr(_package(platform), "install_menu", None)
     if install is None:
         return False
+
     install(items, name=name, version=version)
     return True
+
+
+def system_prefers_dark(platform: WindowPlatform) -> bool:
+    prefers_dark = getattr(_package(platform), "system_prefers_dark", None)
+    return bool(prefers_dark()) if prefers_dark is not None else False
+
+
+def media_controls(platform: WindowPlatform, pressed: "Pressed") -> "MediaControls":
+    # Imported on first use. macOS loads a framework and Windows loads WinRT.
+    module = importlib.import_module(f"{__name__}.{_PACKAGES[platform]}.media_controls")
+    return module.MediaControls(pressed)
 
 
 def create_backend(platform: WindowPlatform, owner: "Window", options: WindowOptions) -> "WindowBackend":

@@ -5,7 +5,7 @@ import sys
 import winreg
 from ctypes import wintypes
 
-user32 =ctypes.WinDLL("user32", use_last_error=True)
+user32 = ctypes.WinDLL("user32", use_last_error=True)
 comctl32 = ctypes.WinDLL("comctl32", use_last_error=True)
 gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -34,6 +34,7 @@ WM_SIZE = 0x0005
 WM_PAINT = 0x000F
 WM_CLOSE = 0x0010
 WM_ERASEBKGND = 0x0014
+WM_SETTINGCHANGE = 0x001A
 WM_STYLECHANGING = 0x007C
 WM_NCDESTROY = 0x0082
 WM_NCCALCSIZE = 0x0083
@@ -45,6 +46,7 @@ WM_NCLBUTTONUP = 0x00A2
 WM_NCLBUTTONDBLCLK = 0x00A3
 WM_NCRBUTTONDOWN = 0x00A4
 WM_NCRBUTTONUP = 0x00A5
+WM_COMMAND = 0x0111
 WM_SYSCOMMAND = 0x0112
 WM_NCMOUSELEAVE = 0x02A2
 WM_APP = 0x8000
@@ -103,9 +105,11 @@ MF_GRAYED = 0x0001
 RGN_OR = 2
 RGN_DIFF = 4
 SM_CYFRAME = 33
+SM_CXSMICON = 49
 SM_CXPADDEDBORDER = 92
 IDC_ARROW = 32512
-# 19 before Windows 10 20H1
+
+# The dark-mode attribute was 19 before Windows 10 20H1.
 DWMWA_USE_IMMERSIVE_DARK_MODE = 20 if BUILD >= 18985 else 19
 DWMWA_WINDOW_CORNER_PREFERENCE = 33
 DWMWCP_ROUND = 2
@@ -120,28 +124,36 @@ DT_SINGLELINE = 0x0020
 DT_NOCLIP = 0x0100
 FW_NORMAL = 400
 DEFAULT_CHARSET = 1
+ANTIALIASED_QUALITY = 4
 CLEARTYPE_QUALITY = 5
 
-# uxtheme's unnamed exports
-# SetPreferredAppMode (AllowDarkModeForApp before 1903) and FlushMenuThemes
+# uxtheme export ordinals. Before Windows 10 1903, ordinal 135 referred to
+# AllowDarkModeForApp rather than SetPreferredAppMode.
 SET_PREFERRED_APP_MODE = 135
 FLUSH_MENU_THEMES = 136
-# SetPreferredAppMode's modes, for the process's popup menus (like the window menu):
-# like the system is set to, always dark, or always light
+
+# SetPreferredAppMode's modes for the process's popup menus, like the window
+# menu: follow the system, always dark, or always light.
 ALLOW_DARK = 1
 FORCE_DARK = 2
 FORCE_LIGHT = 3
 
 
 class NCCALCSIZE_PARAMS(ctypes.Structure):
+    """WM_NCCALCSIZE's rectangles. The first one becomes the client area."""
+
     _fields_ = [("rgrc", wintypes.RECT * 3), ("lppos", ctypes.c_void_p)]
 
 
 class STYLESTRUCT(ctypes.Structure):
+    """WM_STYLECHANGING's old and new window styles."""
+
     _fields_ = [("styleOld", wintypes.DWORD), ("styleNew", wintypes.DWORD)]
 
 
 class TRACKMOUSEEVENT(ctypes.Structure):
+    """What TrackMouseEvent() reports, and for which window."""
+
     _fields_ = [
         ("cbSize", wintypes.DWORD),
         ("dwFlags", wintypes.DWORD),
@@ -151,6 +163,8 @@ class TRACKMOUSEEVENT(ctypes.Structure):
 
 
 class PAINTSTRUCT(ctypes.Structure):
+    """BeginPaint()'s device context and the part of the window to paint."""
+
     _fields_ = [
         ("hdc", wintypes.HDC),
         ("fErase", BOOL),
@@ -162,6 +176,8 @@ class PAINTSTRUCT(ctypes.Structure):
 
 
 class BITMAPINFOHEADER(ctypes.Structure):
+    """The size and pixel format of a device-independent bitmap."""
+
     _fields_ = [
         ("biSize", wintypes.DWORD),
         ("biWidth", wintypes.LONG),
@@ -178,10 +194,26 @@ class BITMAPINFOHEADER(ctypes.Structure):
 
 
 class BITMAPINFO(ctypes.Structure):
+    """A device-independent bitmap's header, for CreateDIBSection()."""
+
     _fields_ = [("bmiHeader", BITMAPINFOHEADER), ("bmiColors", wintypes.DWORD * 3)]
 
 
+class ICONINFO(ctypes.Structure):
+    """An icon's two bitmaps, for CreateIconIndirect()."""
+
+    _fields_ = [
+        ("fIcon", BOOL),
+        ("xHotspot", wintypes.DWORD),
+        ("yHotspot", wintypes.DWORD),
+        ("hbmMask", wintypes.HBITMAP),
+        ("hbmColor", wintypes.HBITMAP),
+    ]
+
+
 class WNDCLASSEXW(ctypes.Structure):
+    """A window class for RegisterClassExW()."""
+
     _fields_ = [
         ("cbSize", UINT),
         ("style", UINT),
@@ -212,18 +244,25 @@ DefSubclassProc = _function(comctl32, "DefSubclassProc", LRESULT, HWND, UINT, WP
 DefWindowProcW = _function(user32, "DefWindowProcW", LRESULT, HWND, UINT, WPARAM, LPARAM)
 RegisterClassExW = _function(user32, "RegisterClassExW", wintypes.ATOM, ctypes.POINTER(WNDCLASSEXW))
 CreateWindowExW = _function(
-    user32, "CreateWindowExW", HWND, wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD,
-    INT, INT, INT, INT, HWND, wintypes.HMENU, wintypes.HINSTANCE, wintypes.LPVOID,
+    user32,
+    "CreateWindowExW",
+    HWND,
+    wintypes.DWORD,
+    wintypes.LPCWSTR,
+    wintypes.LPCWSTR,
+    wintypes.DWORD,
+    INT,
+    INT,
+    INT,
+    INT,
+    HWND,
+    wintypes.HMENU,
+    wintypes.HINSTANCE,
+    wintypes.LPVOID,
 )
 
 SetLayeredWindowAttributes = _function(
-    user32,
-    "SetLayeredWindowAttributes",
-    BOOL,
-    HWND,
-    wintypes.COLORREF,
-    wintypes.BYTE,
-    wintypes.DWORD
+    user32, "SetLayeredWindowAttributes", BOOL, HWND, wintypes.COLORREF, wintypes.BYTE, wintypes.DWORD
 )
 
 SetWindowPos = _function(user32, "SetWindowPos", BOOL, HWND, HWND, INT, INT, INT, INT, UINT)
@@ -234,6 +273,29 @@ SetWindowRgn = _function(user32, "SetWindowRgn", INT, HWND, wintypes.HRGN, BOOL)
 SendMessageW = _function(user32, "SendMessageW", LRESULT, HWND, UINT, WPARAM, LPARAM)
 PostMessageW = _function(user32, "PostMessageW", BOOL, HWND, UINT, WPARAM, LPARAM)
 IsZoomed = _function(user32, "IsZoomed", BOOL, HWND)
+IsIconic = _function(user32, "IsIconic", BOOL, HWND)
+GetForegroundWindow = _function(user32, "GetForegroundWindow", HWND)
+SetForegroundWindow = _function(user32, "SetForegroundWindow", BOOL, HWND)
+BringWindowToTop = _function(user32, "BringWindowToTop", BOOL, HWND)
+AttachThreadInput = _function(user32, "AttachThreadInput", BOOL, wintypes.DWORD, wintypes.DWORD, BOOL)
+GetCurrentThreadId = _function(kernel32, "GetCurrentThreadId", wintypes.DWORD)
+WindowFromPoint = _function(user32, "WindowFromPoint", HWND, wintypes.POINT)
+GetAncestor = _function(user32, "GetAncestor", HWND, HWND, UINT)
+GetWindowThreadProcessId = _function(
+    user32, "GetWindowThreadProcessId", wintypes.DWORD, HWND, ctypes.POINTER(wintypes.DWORD)
+)
+OpenProcess = _function(kernel32, "OpenProcess", wintypes.HANDLE, wintypes.DWORD, BOOL, wintypes.DWORD)
+QueryFullProcessImageNameW = _function(
+    kernel32,
+    "QueryFullProcessImageNameW",
+    BOOL,
+    wintypes.HANDLE,
+    wintypes.DWORD,
+    wintypes.LPWSTR,
+    ctypes.POINTER(wintypes.DWORD),
+)
+CloseHandle = _function(kernel32, "CloseHandle", BOOL, wintypes.HANDLE)
+SetFileAttributesW = _function(kernel32, "SetFileAttributesW", BOOL, wintypes.LPCWSTR, wintypes.DWORD)
 GetClientRect = _function(user32, "GetClientRect", BOOL, HWND, ctypes.POINTER(wintypes.RECT))
 GetWindowRect = _function(user32, "GetWindowRect", BOOL, HWND, ctypes.POINTER(wintypes.RECT))
 ScreenToClient = _function(user32, "ScreenToClient", BOOL, HWND, ctypes.POINTER(wintypes.POINT))
@@ -247,6 +309,9 @@ EnableMenuItem = _function(user32, "EnableMenuItem", BOOL, wintypes.HMENU, UINT,
 SetMenuDefaultItem = _function(user32, "SetMenuDefaultItem", BOOL, wintypes.HMENU, UINT, UINT)
 TrackPopupMenu = _function(user32, "TrackPopupMenu", BOOL, wintypes.HMENU, UINT, INT, INT, INT, HWND, ctypes.c_void_p)
 LoadCursorW = _function(user32, "LoadCursorW", wintypes.HANDLE, wintypes.HINSTANCE, ctypes.c_void_p)
+RegisterWindowMessageW = _function(user32, "RegisterWindowMessageW", UINT, wintypes.LPCWSTR)
+CreateIconIndirect = _function(user32, "CreateIconIndirect", wintypes.HICON, ctypes.POINTER(ICONINFO))
+DestroyIcon = _function(user32, "DestroyIcon", BOOL, wintypes.HICON)
 
 GetDC = _function(user32, "GetDC", wintypes.HDC, HWND)
 ReleaseDC = _function(user32, "ReleaseDC", INT, HWND, wintypes.HDC)
@@ -254,14 +319,7 @@ BeginPaint = _function(user32, "BeginPaint", wintypes.HDC, HWND, ctypes.POINTER(
 EndPaint = _function(user32, "EndPaint", BOOL, HWND, ctypes.POINTER(PAINTSTRUCT))
 FillRect = _function(user32, "FillRect", INT, wintypes.HDC, ctypes.POINTER(wintypes.RECT), wintypes.HBRUSH)
 DrawTextW = _function(
-    user32,
-    "DrawTextW",
-    INT,
-    wintypes.HDC,
-    wintypes.LPCWSTR,
-    INT,
-    ctypes.POINTER(wintypes.RECT),
-    UINT
+    user32, "DrawTextW", INT, wintypes.HDC, wintypes.LPCWSTR, INT, ctypes.POINTER(wintypes.RECT), UINT
 )
 
 CreateRectRgn = _function(gdi32, "CreateRectRgn", wintypes.HRGN, INT, INT, INT, INT)
@@ -269,26 +327,21 @@ CombineRgn = _function(gdi32, "CombineRgn", INT, wintypes.HRGN, wintypes.HRGN, w
 DeleteObject = _function(gdi32, "DeleteObject", BOOL, wintypes.HGDIOBJ)
 CreateSolidBrush = _function(gdi32, "CreateSolidBrush", wintypes.HBRUSH, wintypes.COLORREF)
 CreateCompatibleDC = _function(gdi32, "CreateCompatibleDC", wintypes.HDC, wintypes.HDC)
+CreateBitmap = _function(gdi32, "CreateBitmap", wintypes.HBITMAP, INT, INT, UINT, UINT, ctypes.c_void_p)
 DeleteDC = _function(gdi32, "DeleteDC", BOOL, wintypes.HDC)
 CreateDIBSection = _function(
-    gdi32, "CreateDIBSection", wintypes.HBITMAP, wintypes.HDC, ctypes.POINTER(BITMAPINFO), UINT,
-    ctypes.POINTER(ctypes.c_void_p), wintypes.HANDLE, wintypes.DWORD,
+    gdi32,
+    "CreateDIBSection",
+    wintypes.HBITMAP,
+    wintypes.HDC,
+    ctypes.POINTER(BITMAPINFO),
+    UINT,
+    ctypes.POINTER(ctypes.c_void_p),
+    wintypes.HANDLE,
+    wintypes.DWORD,
 )
 SelectObject = _function(gdi32, "SelectObject", wintypes.HGDIOBJ, wintypes.HDC, wintypes.HGDIOBJ)
-BitBlt = _function(
-    gdi32,
-    "BitBlt",
-    BOOL,
-    wintypes.HDC,
-    INT,
-    INT,
-    INT,
-    INT,
-    wintypes.HDC,
-    INT,
-    INT,
-    wintypes.DWORD
-)
+BitBlt = _function(gdi32, "BitBlt", BOOL, wintypes.HDC, INT, INT, INT, INT, wintypes.HDC, INT, INT, wintypes.DWORD)
 
 StretchBlt = _function(
     gdi32,
@@ -332,13 +385,7 @@ SetBkMode = _function(gdi32, "SetBkMode", INT, wintypes.HDC, INT)
 
 GetModuleHandleW = _function(kernel32, "GetModuleHandleW", wintypes.HMODULE, wintypes.LPCWSTR)
 DwmSetWindowAttribute = _function(
-    dwmapi,
-    "DwmSetWindowAttribute",
-    ctypes.c_long,
-    HWND,
-    wintypes.DWORD,
-    ctypes.c_void_p,
-    wintypes.DWORD
+    dwmapi, "DwmSetWindowAttribute", ctypes.c_long, HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD
 )
 
 
@@ -352,8 +399,24 @@ def resize_border(hwnd: int) -> int:
 
 
 def has_frame(hwnd: int) -> bool:
-    # Fullscreen windows have none
+    # Fullscreen windows have no frame.
     return bool(GetWindowLongPtrW(hwnd, GWL_STYLE) & WS_THICKFRAME)
+
+
+def come_to_front(hwnd: int) -> None:
+    foreground = GetForegroundWindow()
+    if foreground == hwnd:
+        return
+
+    ours = GetCurrentThreadId()
+    theirs = GetWindowThreadProcessId(foreground, None) if foreground else 0
+    attached = bool(theirs) and theirs != ours and bool(AttachThreadInput(ours, theirs, True))
+    try:
+        BringWindowToTop(hwnd)
+        SetForegroundWindow(hwnd)
+    finally:
+        if attached:
+            AttachThreadInput(ours, theirs, False)
 
 
 def set_window_attribute(hwnd: int, attribute: int, value: int) -> None:
@@ -366,27 +429,51 @@ def use_dark_mode(hwnd: int, dark: bool = True) -> None:
 
 
 def set_menu_mode(mode: int = ALLOW_DARK) -> None:
+    """Theme the process's popup menus, like the window menu, dark or light.
+
+    mode is ALLOW_DARK, FORCE_DARK or FORCE_LIGHT. ALLOW_DARK follows the
+    system. Nothing happens on a Windows without uxtheme's unnamed exports.
+    """
     try:
         set_preferred_app_mode = uxtheme[SET_PREFERRED_APP_MODE]
         flush_menu_themes = uxtheme[FLUSH_MENU_THEMES]
     except AttributeError:
         return
+
     set_preferred_app_mode.argtypes = [INT]
     set_preferred_app_mode.restype = INT
     flush_menu_themes.argtypes = []
     flush_menu_themes.restype = None
     set_preferred_app_mode(mode)
-    # Menus that are already themed pick up the new mode
+
+    # Flush so menus that are already themed pick up the new mode.
     flush_menu_themes()
 
 
 def system_uses_dark_mode() -> bool:
+    # Never set means light, Windows' default for apps.
+    return _uses_dark("AppsUseLightTheme", False)
+
+
+def taskbar_uses_dark_mode() -> bool:
+    """Whether the taskbar and its previews are dark.
+
+    They follow Windows' own mode. The user sets it apart from the mode of
+    apps.
+    """
+    # Windows before 10 1903 has no setting and a dark taskbar.
+    return _uses_dark("SystemUsesLightTheme", True)
+
+
+def _uses_dark(setting: str, unset: bool) -> bool:
     try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as key:
-            uses_light, _ = winreg.QueryValueEx(key, "AppsUseLightTheme")
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+        ) as key:
+            uses_light, _ = winreg.QueryValueEx(key, setting)
     except OSError:
-        # Never set, which means light, Windows' default
-        return False
+        return unset
+
     return uses_light == 0
 
 

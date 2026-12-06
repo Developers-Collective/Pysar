@@ -63,20 +63,89 @@
 
   // Where the system draws the caption buttons itself, it has to paint the
   // page's background under them, so they sit on the title bar like the page's own.
+  // The bar may be transparent over the page (like a settings window's), so it's whatever is
+  // painted under the buttons: the first painted element below them, past any overlay above the bar.
+  const underneath = (bar) => {
+    const button = [...bar.querySelectorAll("[data-caption]")].find(shown);
+    if (!button)
+      return null;
+
+    const box = button.getBoundingClientRect();
+    let reached = false;
+    for (const element of document.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2)) {
+      reached ||= bar.contains(element) || element.contains(bar);
+      if (reached && !element.closest("[data-caption]") && painted(getComputedStyle(element)))
+        return element;
+    }
+    return null;
+  };
+
   const background = (bar) => {
-    let element = bar.querySelector("[data-caption]")?.parentElement ?? bar;
+    let element = underneath(bar) ?? bar.querySelector("[data-caption]")?.parentElement ?? bar;
 
     while (element !== bar && !painted(getComputedStyle(element)))
       element = element.parentElement;
 
     const style = getComputedStyle(element);
+
+    // A fixed background is laid out over the whole window, not over its element.
+    // With several layers, the last one is the one painted under everything.
+    const fixed = style.backgroundAttachment.split(",").pop().trim() === "fixed";
     return {
       image: style.backgroundImage,
       color: style.backgroundColor,
-      rect: rect(element)
+      rect: fixed ? [0, 0, round(window.innerWidth), round(window.innerHeight)] : rect(element)
     };
   };
 
+
+  // What lies over all of the caption buttons from elsewhere in the page, like a sheet's scrim,
+  // bottom first. Where the system paints the buttons, it lays the same over them.
+  let moving = false;
+  const overlays = (bar) => {
+    moving = false;
+    const buttons = [...bar.querySelectorAll("[data-caption]")].filter(shown).map((element) => element.getBoundingClientRect());
+    if (!buttons.length)
+      return [];
+
+    const left = Math.min(...buttons.map((box) => box.left));
+    const top = Math.min(...buttons.map((box) => box.top));
+    const right = Math.max(...buttons.map((box) => box.right));
+    const bottom = Math.max(...buttons.map((box) => box.bottom));
+    const covers = (box) => box.left <= left && box.top <= top && box.right >= right && box.bottom >= bottom;
+    const opacity = (element) => {
+      let value = 1;
+      for (let each = element; each; each = each.parentElement)
+        value *= Number(getComputedStyle(each).opacity);
+      return value;
+    };
+    const layer = (style, value) => /rgba?\(.*,\s*0\)$/.test(style.backgroundColor) && style.backdropFilter === "none"
+      ? null : { color: style.backgroundColor, opacity: round(value), filter: style.backdropFilter };
+
+    const found = [];
+    for (const element of document.elementsFromPoint((left + right) / 2, (top + bottom) / 2)) {
+      // Down to the bar itself
+      if (bar.contains(element) || element.contains(bar))
+        break;
+      if (covers(element.getBoundingClientRect())) {
+        const own = layer(getComputedStyle(element), opacity(element));
+        if (own) {
+          found.push(own);
+          moving ||= element.getAnimations().length > 0;
+        }
+      }
+      // A modal dialog's ::backdrop covers the whole window, under the dialog
+      if (element.matches("dialog:modal")) {
+        const style = getComputedStyle(element, "::backdrop");
+        const backdrop = layer(style, Number(style.opacity));
+        if (backdrop) {
+          found.push(backdrop);
+          moving ||= element.getAnimations({ subtree: true }).some((animation) => animation.effect?.pseudoElement === "::backdrop");
+        }
+      }
+    }
+    return found.reverse();
+  };
 
   const showControls = (controls) => {
     for (const side of ["left", "right"])
@@ -151,7 +220,12 @@
       })(),
 
       scale: window.devicePixelRatio,
+      overlays: overlays(bar),
     } : null;
+
+    // An overlay fading in or out is followed frame by frame
+    if (regions && moving)
+      schedule();
 
     const text = JSON.stringify(regions);
     if (text === reported)
@@ -175,7 +249,13 @@
     attributeFilter: ["class", "style", "hidden", "open", "data-titlebar", "data-caption", "data-no-drag", "data-window-controls"],
   });
 
+  // Themes switch with an attribute on <html> (like data-color-theme) or with the system's
+  // color scheme. The caption buttons' background has to follow in the same frame.
+  new MutationObserver(schedule).observe(root, { attributes: true });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", schedule);
+
   window.addEventListener("resize", schedule);
+  document.addEventListener("animationstart", schedule, true);
   document.addEventListener("animationend", schedule, true);
   document.addEventListener("transitionend", schedule, true);
   window.addEventListener("gui:event", ({ detail }) => {

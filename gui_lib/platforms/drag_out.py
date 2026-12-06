@@ -36,69 +36,98 @@ class DropFolderError(ValueError):
 
 
 def drop_folder(path: str | os.PathLike[str]) -> Path:
+    """Validate and resolve path as a writable real folder outside the trash.
+
+    Raises:
+        DropFolderError: If path is relative, missing, a symlink, in the trash
+            or not writable.
+    """
     text = os.fspath(path)
     if "\0" in text:
         raise DropFolderError(f"drop folder {text!r} has a NUL byte")
+
     folder = Path(text)
     if not folder.is_absolute() or ".." in folder.parts:
         raise DropFolderError(f"drop folder {text!r} isn't an absolute path")
+
     try:
         info = os.lstat(folder)
     except OSError as error:
         raise DropFolderError(f"drop folder {text!r} doesn't exist") from error
+
     if stat.S_ISLNK(info.st_mode):
         raise DropFolderError(f"drop folder {text!r} is a link")
+
     if not stat.S_ISDIR(info.st_mode):
         raise DropFolderError(f"drop folder {text!r} isn't a folder")
+
     real = Path(os.path.realpath(folder))
     if _in_trash(real.parts):
         raise DropFolderError(f"drop folder {text!r} is in the trash")
+
     if not os.access(real, os.W_OK | os.X_OK):
         raise DropFolderError(f"drop folder {text!r} isn't writable")
+
     return real
 
 
 def _in_trash(parts: tuple[str, ...]) -> bool:
     if any(part in TRASH_NAMES or part.startswith(".Trash-") for part in parts):
         return True
-    return any(parts[index:index + len(HOME_TRASH)] == HOME_TRASH for index in range(len(parts)))
+
+    return any(parts[index : index + len(HOME_TRASH)] == HOME_TRASH for index in range(len(parts)))
 
 
 def xds_folder(uri: str | bytes, hostname: str | None = None) -> Path:
+    """Return the validated parent folder of an XDS file:// drop URI.
+
+    Pass hostname in tests to override socket.gethostname() when checking that
+    the URI targets the local machine.
+    """
     if isinstance(uri, bytes):
         try:
             uri = uri.decode("utf-8")
         except UnicodeDecodeError as error:
             raise DropFolderError(f"drop URI {uri!r} isn't UTF-8") from error
+
     uri = uri.strip().rstrip("\0")
     parts = urllib.parse.urlsplit(uri)
     if parts.scheme != "file" or parts.query or parts.fragment:
         raise DropFolderError(f"drop URI {uri!r} isn't a file URI")
+
     host = parts.netloc.lower()
     if host not in ("", "localhost", (hostname or socket.gethostname()).lower()):
         raise DropFolderError(f"drop URI {uri!r} is on another machine")
+
     path = urllib.parse.unquote(parts.path)
     if not path.startswith("/") or path.endswith("/"):
         raise DropFolderError(f"drop URI {uri!r} doesn't name a file")
+
     return drop_folder(os.path.dirname(path))
 
 
 def linux_protocol(x11: bool, desktop: str, can_render: bool) -> str | None:
-    # Nautilus 43 and later don't take XDS
+    """Pick the drag-out protocol ("xds" or "uris") for a Linux desktop."""
+    # Nautilus 43 and later don't accept XDS.
     gnome = "GNOME" in desktop.upper().split(":")
     if x11 and not (gnome and can_render):
         return "xds"
+
     return "uris" if can_render else None
 
 
 def file_name(label: str) -> str:
+    """Sanitize a drag label into a safe file name."""
     name = _UNSAFE_NAME.sub(" ", label).strip(" .")
     return name[:120] or "Export"
 
 
 class PendingDrop:
-    def __init__(self, folder: Path, answer: Callable[[bool], None],
-                 on_gui: Callable[[Callable[[], None]], None]) -> None:
+    """An accepted folder drop waiting for the app to finish writing files."""
+
+    def __init__(
+        self, folder: Path, answer: Callable[[bool], None], on_gui: Callable[[Callable[[], None]], None]
+    ) -> None:
         self.folder = folder
         self._answer = answer
         self._on_gui = on_gui
@@ -110,9 +139,11 @@ class PendingDrop:
         return self._done
 
     def finish(self, ok: bool) -> bool:
+        """Report once on the GUI thread whether the drop succeeded."""
         with self._lock:
             if self._done:
                 return False
+
             self._done = True
 
         def answer() -> None:
@@ -126,6 +157,8 @@ class PendingDrop:
 
 
 class PendingDrops:
+    """Open PendingDrop items tracked so shutdown can cancel unfinished ones."""
+
     def __init__(self) -> None:
         self._drops: list[PendingDrop] = []
         self._lock = threading.Lock()
@@ -138,11 +171,14 @@ class PendingDrops:
     def cancel_all(self) -> None:
         with self._lock:
             drops, self._drops = self._drops, []
+
         for drop in drops:
             drop.finish(False)
 
 
 class DragOutSession:
+    """One active drag-out gesture and its throttled page progress events."""
+
     def __init__(self, owner: "Window", drag: "DragOut", clock: Callable[[], float] = time.monotonic) -> None:
         self.owner = owner
         self.drag = drag
@@ -153,16 +189,20 @@ class DragOutSession:
         self._ended = False
 
     def moved(self, point: Point | None) -> None:
+        """Emit a throttled drag-move event with page coordinates, or None."""
         if self._ended:
             return
+
         if point is None:
             if not self._unknown:
                 self._unknown = True
                 self.owner.content.emit(DRAG_MOVED, None)
             return
+
         now = self._clock()
         if not self._unknown and now - self._sent_at < MOVE_INTERVAL:
             return
+
         self._unknown = False
         self._sent_at = now
         self.owner.content.emit(DRAG_MOVED, _point(point))
@@ -170,9 +210,11 @@ class DragOutSession:
     def ended(self, point: Point | None, taken: bool) -> None:
         if self._ended:
             return
+
         self._ended = True
-        self.owner.content.emit(DRAG_ENDED, {"point": _point(point) if point is not None else None,
-                                             "taken": bool(taken)})
+        self.owner.content.emit(
+            DRAG_ENDED, {"point": _point(point) if point is not None else None, "taken": bool(taken)}
+        )
 
     def folder_dropped(self, folder: Path, drop: PendingDrop) -> None:
         try:
@@ -187,6 +229,8 @@ def _point(point: Point) -> dict[str, float]:
 
 
 class RenderedFolders:
+    """Temporary per-drag folders where rendered files live until swept."""
+
     def __init__(self, root: Path | None = None, keep: float = KEEP_SECONDS) -> None:
         self._root = root or Path(tempfile.gettempdir()) / f"gui-lib-drags-{_user()}"
         self._keep = keep
@@ -205,6 +249,7 @@ class RenderedFolders:
             folders = list(self._root.iterdir())
         except OSError:
             return
+
         for folder in folders:
             try:
                 if folder.is_dir() and not folder.is_symlink() and now - folder.stat().st_mtime >= keep:
@@ -214,8 +259,11 @@ class RenderedFolders:
 
 
 class Rendering:
-    def __init__(self, render: Callable[[Path], Sequence[Path]], folder: Path,
-                 done: Callable[["Rendering"], None] | None = None) -> None:
+    """Background worker that renders a drag's files into a temporary folder."""
+
+    def __init__(
+        self, render: Callable[[Path], Sequence[Path]], folder: Path, done: Callable[["Rendering"], None] | None = None
+    ) -> None:
         self.folder = folder
         self._render = render
         self._done = done
@@ -250,6 +298,7 @@ def _user() -> str:
 
 
 def rendered_paths(paths: Sequence[Path], folder: Path) -> list[Path] | None:
+    """Check that every rendered file sits in folder, or return None."""
     real = Path(os.path.realpath(folder))
     found = []
     for path in paths:
@@ -257,14 +306,21 @@ def rendered_paths(paths: Sequence[Path], folder: Path) -> list[Path] | None:
         if resolved.parent != real or not resolved.exists():
             logger.warning("a render returned %s, which isn't in %s", path, folder)
             return None
+
         found.append(resolved)
+
     return found or None
 
 
-def call_on(on_gui: Callable[[Callable[[], None]], None], function: Callable[[], Any],
-            fallback: Any = None) -> Any:
+def call_on(on_gui: Callable[[Callable[[], None]], None], function: Callable[[], Any], fallback: Any = None) -> Any:
+    """Run function on the GUI thread via on_gui and wait for its return value.
+
+    Calls function directly when already on the main thread, and returns
+    fallback if function raises.
+    """
     if threading.current_thread() is threading.main_thread():
         on_gui = _now
+
     done = threading.Event()
     result = [fallback]
 

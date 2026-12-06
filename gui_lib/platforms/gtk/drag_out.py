@@ -39,12 +39,16 @@ XDS_TYPE = "text/plain"
 URI_LIST = "text/uri-list"
 INFO_XDS = 1
 INFO_URIS = 2
-# The XDS answers
+
+# XDS response codes for a saved file and a failed save.
 SAVED = b"S"
 FAILED = b"E"
-# How often the pointer is read on X11. Wayland doesn't say where it is outside the app's windows
+
+# Poll the X11 pointer every 33 ms. Wayland hides its position outside the
+# app's windows.
 POLL_MS = 33
-# XDS URIs are a path, never this long
+
+# Reject implausibly long XDS paths before reading the window property.
 MAX_URI = 16384
 
 _active: "GtkDragOut | None" = None
@@ -64,8 +68,11 @@ def is_x11() -> bool:
 
 
 class GtkDragOut(DragOutSession):
-    def __init__(self, backend: "GtkWindowBackend", drag: "DragOut", protocol: str,
-                 properties: "X11Properties | None" = None) -> None:
+    """One drag of sounds out of a window, over XDS or as a URI list."""
+
+    def __init__(
+        self, backend: "GtkWindowBackend", drag: "DragOut", protocol: str, properties: "X11Properties | None" = None
+    ) -> None:
         super().__init__(backend._owner, drag)
         self.backend = backend
         self.protocol = protocol
@@ -78,7 +85,9 @@ class GtkDragOut(DragOutSession):
         self._icon: Any = None
         self._saved = False
         self._delivered = False
-        # Dropped on one of the app's windows, at this point on the source's page if known
+
+        # Internal drops use page coordinates when the source window is the
+        # target. Other targets provide only the screen position.
         self._inside = False
         self._inside_at: Point | None = None
         self._where: Point | None = None
@@ -87,26 +96,32 @@ class GtkDragOut(DragOutSession):
             self._rendering = Rendering(drag.render, _rendered.new()).start()
 
     def begin(self, event: Any) -> bool:
+        """Start the drag from the press event, on the GTK thread.
+
+        Returns:
+            Whether GTK started the drag.
+        """
         targets = Gtk.TargetList.new([])
         if self.protocol == "xds":
             targets.add(Gdk.Atom.intern(XDS, False), 0, INFO_XDS)
         else:
             targets.add(Gdk.Atom.intern(URI_LIST, False), 0, INFO_URIS)
-        for signal, handler in (("drag-begin", self._began), ("drag-data-get", self._data_get),
-                                ("drag-failed", self._failed), ("drag-end", self._end)):
+        for signal, handler in (
+            ("drag-begin", self._began),
+            ("drag-data-get", self._data_get),
+            ("drag-failed", self._failed),
+            ("drag-end", self._end),
+        ):
             self._handlers.append(self.widget.connect(signal, handler))
         context = self.widget.drag_begin_with_coordinates(targets, Gdk.DragAction.COPY, 1, event, -1, -1)
         if context is None:
             self._disconnect()
             return False
+
         if is_x11():
             self._polling = True
             self._poll = GLib.timeout_add(POLL_MS, self._read_pointer)
         return True
-
-    #
-    # The drag's own signals, on the window it started from
-    #
 
     def _began(self, widget: Any, context: Any) -> None:
         self._icon = label_icon(self.drag.label)
@@ -129,16 +144,24 @@ class GtkDragOut(DragOutSession):
                 self._delivered = bool(data.set_uris([path.as_uri() for path in paths]))
 
     def xds_answer(self) -> bytes:
+        """Take the folder the file manager named, and return XDS's answer.
+
+        The answer is SAVED once the app has the folder. It's FAILED when
+        the file manager named no folder that the app may write to.
+        """
         uri = self._properties.get(self._xid, XDS) if self._properties is not None and self._xid else None
         try:
             if not uri:
                 raise DropFolderError("the file manager set no XDS URI")
+
             folder = xds_folder(uri)
         except DropFolderError as error:
             logger.warning("refused a drop: %s", error)
             return FAILED
+
         self._saved = True
-        # XDS has heard back already
+
+        # XDS has heard back already, so the drop needs no answer.
         drop = PendingDrop(folder, lambda ok: None, on_gui)
         self.backend._drops.add(drop)
         self.backend._come_forward()
@@ -146,7 +169,8 @@ class GtkDragOut(DragOutSession):
         return SAVED
 
     def _failed(self, widget: Any, context: Any, result: Any) -> bool:
-        # The page flies its own ghost back instead of GTK's
+        # Returning True stops GTK's fly-back animation. The page flies its
+        # own ghost back instead.
         return True
 
     def _end(self, widget: Any, context: Any) -> None:
@@ -184,6 +208,7 @@ class GtkDragOut(DragOutSession):
         seat = display.get_default_seat() if display is not None else None
         if seat is None:
             return True
+
         _, x, y = seat.get_pointer().get_position()
         origin = page_origin(self.backend)
         if origin is not None:
@@ -191,9 +216,10 @@ class GtkDragOut(DragOutSession):
         return True
 
     def over(self, backend: "GtkWindowBackend", x: float, y: float) -> None:
-        """Over one of the app's windows, at x, y on its page"""
+        """Follow the drag over an app window, at x, y on that window's page."""
         if self._polling:
             return
+
         self._report(self._in_source(backend, x, y))
 
     def left(self) -> None:
@@ -208,9 +234,11 @@ class GtkDragOut(DragOutSession):
     def _in_source(self, backend: "GtkWindowBackend", x: float, y: float) -> Point | None:
         if backend is self.backend:
             return x, y
+
         there, here = page_origin(backend), page_origin(self.backend)
         if there is None or here is None:
             return None
+
         return there[0] + x - here[0], there[1] + y - here[1]
 
     def _report(self, point: Point | None) -> None:
@@ -223,6 +251,7 @@ def page_origin(backend: "GtkWindowBackend") -> Point | None:
     window = webview.get_window() if webview is not None else None
     if window is None:
         return None
+
     *_, x, y = window.get_origin()
     return x, y
 
@@ -241,23 +270,36 @@ def label_icon(label: str) -> Any:
 
 
 def begin(backend: "GtkWindowBackend", drag: "DragOut", desktop: str | None = None) -> bool:
+    """Start dragging out of the window from the page's last press.
+
+    Pass desktop to stand in for XDG_CURRENT_DESKTOP. It decides the
+    protocol along with X11 or Wayland.
+
+    Returns:
+        False when a drag runs already, the button is up or no protocol
+        fits. Nothing is dragged then.
+    """
     global _active
     event, webview = backend._press_event, backend._webview
     if _active is not None or event is None or webview is None or not button_down(webview):
         return False
+
     x11 = is_x11()
     desktop = os.environ.get("XDG_CURRENT_DESKTOP", "") if desktop is None else desktop
     protocol = linux_protocol(x11, desktop, drag.render is not None)
     if protocol is None:
         return False
+
     properties = None
     if protocol == "xds":
         properties = X11Properties.shared()
         if properties is None:
             return False
+
     session = GtkDragOut(backend, drag, protocol, properties)
     if not session.begin(event):
         return False
+
     _active = session
     return True
 
@@ -268,6 +310,7 @@ def button_down(webview: Any) -> bool:
     seat = display.get_default_seat() if display is not None else None
     if window is None or seat is None:
         return False
+
     *_, mask = window.get_device_position(seat.get_pointer())
     return bool(mask & Gdk.ModifierType.BUTTON1_MASK)
 
@@ -276,17 +319,21 @@ def own(context: Any) -> "GtkDragOut | None":
     session = _active
     if session is None or Gtk.drag_get_source_widget(context) != session.widget:
         return None
+
     return session
 
 
 #
-# The app's windows, as drop targets. Connected before WebKit's handlers, which they keep out
+# The app's windows, as drop targets. These are connected before WebKit's
+# handlers and keep those out.
 #
+
 
 def motion(backend: "GtkWindowBackend", context: Any, x: int, y: int, time: int) -> bool:
     session = own(context)
     if session is None:
         return False
+
     Gdk.drag_status(context, 0, time)
     session.over(backend, x, y)
     return True
@@ -296,6 +343,7 @@ def drop(backend: "GtkWindowBackend", context: Any, x: int, y: int, time: int) -
     session = own(context)
     if session is None:
         return False
+
     session.dropped_on(backend, x, y)
     Gtk.drag_finish(context, False, False, time)
     return True
@@ -308,6 +356,8 @@ def leave(context: Any) -> None:
 
 
 class X11Properties:
+    """Xlib's window properties, for the XDS file name and folder."""
+
     _shared: "X11Properties | None" = None
     _tried = False
 
@@ -333,12 +383,30 @@ class X11Properties:
         x.XOpenDisplay.argtypes = [ctypes.c_char_p]
         x.XInternAtom.restype = ctypes.c_ulong
         x.XInternAtom.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
-        x.XChangeProperty.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_int,
-                                      ctypes.c_int, ctypes.c_char_p, ctypes.c_int]
-        x.XGetWindowProperty.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_long, ctypes.c_long,
-                                         ctypes.c_int, ctypes.c_ulong, ctypes.POINTER(ctypes.c_ulong),
-                                         ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_ulong),
-                                         ctypes.POINTER(ctypes.c_ulong), ctypes.POINTER(ctypes.c_void_p)]
+        x.XChangeProperty.argtypes = [
+            ctypes.c_void_p,
+            ctypes.c_ulong,
+            ctypes.c_ulong,
+            ctypes.c_ulong,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_char_p,
+            ctypes.c_int,
+        ]
+        x.XGetWindowProperty.argtypes = [
+            ctypes.c_void_p,
+            ctypes.c_ulong,
+            ctypes.c_ulong,
+            ctypes.c_long,
+            ctypes.c_long,
+            ctypes.c_int,
+            ctypes.c_ulong,
+            ctypes.POINTER(ctypes.c_ulong),
+            ctypes.POINTER(ctypes.c_int),
+            ctypes.POINTER(ctypes.c_ulong),
+            ctypes.POINTER(ctypes.c_ulong),
+            ctypes.POINTER(ctypes.c_void_p),
+        ]
         x.XDeleteProperty.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_ulong]
         x.XFree.argtypes = [ctypes.c_void_p]
         x.XFlush.argtypes = [ctypes.c_void_p]
@@ -351,19 +419,33 @@ class X11Properties:
         return self._atoms[name]
 
     def set(self, xid: int, name: str, kind: str, value: bytes) -> None:
-        # 8-bit items, PropModeReplace
+        # The 8 is the item size in bits and the 0 is PropModeReplace.
         self._x.XChangeProperty(self._display, xid, self._atom(name), self._atom(kind), 8, 0, value, len(value))
         self._x.XFlush(self._display)
 
     def get(self, xid: int, name: str) -> bytes | None:
+        """Return a window's 8-bit property, or None when it's missing."""
         kind, size, count, rest = ctypes.c_ulong(), ctypes.c_int(), ctypes.c_ulong(), ctypes.c_ulong()
         data = ctypes.c_void_p()
-        # Any type. The length counts 32-bit units
-        status = self._x.XGetWindowProperty(self._display, xid, self._atom(name), 0, MAX_URI // 4, False, 0,
-                                            ctypes.byref(kind), ctypes.byref(size), ctypes.byref(count),
-                                            ctypes.byref(rest), ctypes.byref(data))
+
+        # Ask for any property type. The length counts 32-bit units.
+        status = self._x.XGetWindowProperty(
+            self._display,
+            xid,
+            self._atom(name),
+            0,
+            MAX_URI // 4,
+            False,
+            0,
+            ctypes.byref(kind),
+            ctypes.byref(size),
+            ctypes.byref(count),
+            ctypes.byref(rest),
+            ctypes.byref(data),
+        )
         if status != 0 or not data.value:
             return None
+
         try:
             return ctypes.string_at(data.value, count.value) if size.value == 8 else None
         finally:

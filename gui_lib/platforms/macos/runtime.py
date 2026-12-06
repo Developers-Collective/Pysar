@@ -17,27 +17,49 @@ logger = logging.getLogger(__name__)
 RELAUNCHED = "GUI_LIB_RELAUNCHED"
 NO_RELAUNCH = "GUI_LIB_NO_RELAUNCH"
 
-# Bump when the bundle's recipe changes, so cached ones are made again
+# Bump when the bundle's recipe changes, so cached bundles are made again.
 RECIPE = 2
 
 FAT_MAGIC = 0xCAFEBABE
-FAT_HEADER = struct.Struct(">II")      # magic, number of architectures (big endian)
-FAT_ARCH = struct.Struct(">5I")        # cputype, cpusubtype, offset of the image, size, align
+
+# Big-endian magic and architecture count.
+FAT_HEADER = struct.Struct(">II")
+
+# The fields: cputype, cpusubtype, the image's offset, size and align.
+FAT_ARCH = struct.Struct(">5I")
+
 MH_MAGIC_64 = 0xFEEDFACF
-MACH_HEADER = struct.Struct("<8I")     # magic, cputype, cpusubtype, filetype, ncmds, sizeofcmds, flags, reserved
-LOAD_COMMAND = struct.Struct("<II")    # cmd, cmdsize: how every load command starts
+
+# The fields: magic, cputype, cpusubtype, filetype, ncmds, sizeofcmds,
+# flags and reserved.
+MACH_HEADER = struct.Struct("<8I")
+
+# How every load command starts: cmd and cmdsize.
+LOAD_COMMAND = struct.Struct("<II")
+
 VERSION = struct.Struct("<I")
 
-# The load commands that hold the SDK version, and where in them it is
+# The load commands that hold the SDK version, and the byte offset of the
+# version in each.
 LC_VERSION_MIN_MACOSX = 0x24
 LC_BUILD_VERSION = 0x32
 SDK_OFFSETS = {
-    LC_BUILD_VERSION: 16,       # cmd, cmdsize, platform, minos, sdk, ntools
-    LC_VERSION_MIN_MACOSX: 12,  # cmd, cmdsize, version, sdk (older executables, like Python's x86_64 image)
+    # The fields: cmd, cmdsize, platform, minos, sdk and ntools.
+    LC_BUILD_VERSION: 16,
+    # The fields: cmd, cmdsize, version and sdk. Older executables have this
+    # one, like Python's x86_64 image.
+    LC_VERSION_MIN_MACOSX: 12,
 }
 
 
 def relaunch_if_needed(name: str, icon: Path | None = None) -> None:
+    """Run the app again from a bundle stamped with the system's SDK, if needed.
+
+    This returns when no relaunch is needed or possible. That's the case
+    before macOS 26 or in a frozen app, for example. It's also the case
+    under a debugger and once relaunched. Otherwise this replaces the
+    process and never returns.
+    """
     if os.environ.get(RELAUNCHED) or os.environ.get(NO_RELAUNCH) or getattr(sys, "frozen", False):
         return
 
@@ -81,8 +103,8 @@ def _bundle(stub: Path, name: str, icon: Path | None, system: tuple[int, int]) -
     if bundle.is_dir() and stamp.is_file() and stamp.read_text() == key:
         return bundle
 
-    # Made next to the cached bundle and swapped in once it's done, so a failure
-    # halfway leaves neither a broken bundle nor its leftovers behind
+    # The bundle is made next to the cached one and swapped in once it's done.
+    # A failure halfway leaves neither a broken bundle nor leftovers behind.
     folder.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".bundle-", dir=folder) as temporary:
         staging = Path(temporary) / f"{name}.app"
@@ -90,7 +112,8 @@ def _bundle(stub: Path, name: str, icon: Path | None, system: tuple[int, int]) -
         _brand(staging, name, slug, icon)
         _stamp_sdk(staging / "Contents" / "MacOS" / "Python", system)
 
-        # Changing the executable broke Python's signature, and arm64 won't run it unsigned
+        # Patching invalidates Python's signature. arm64 requires a signature
+        # to run the executable, so sign the modified bundle again.
         subprocess.run(["codesign", "--force", "--sign", "-", str(staging)], check=True, capture_output=True)
 
         if bundle.exists():
@@ -106,12 +129,15 @@ def _recipe_key(stub: Path, name: str, icon: Path | None, system: tuple[int, int
     icon_changed = icon.stat().st_mtime_ns if icon is not None and icon.is_file() else None
     ingredients = (
         RECIPE,
-        # A Python update replaces the stub
-        str(source), source.stat().st_mtime_ns, source.stat().st_size,
+        # A Python update replaces the stub.
+        str(source),
+        source.stat().st_mtime_ns,
+        source.stat().st_size,
         name,
-        # A macOS update brings a newer look, which the stamp has to ask for
+        # A macOS update brings a newer look. The stamp has to ask for it.
         system,
-        str(icon), icon_changed,
+        str(icon),
+        icon_changed,
     )
     return hashlib.sha256(repr(ingredients).encode()).hexdigest()
 
@@ -127,7 +153,7 @@ def _brand(bundle: Path, name: str, slug: str, icon: Path | None) -> None:
     info.pop("CFBundleDocumentTypes", None)
 
     # The Dock shows the icon from the start, before pywebview sets it.
-    # Without it the app still gets the new look
+    # Without it the app still gets the new look.
     if icon is not None and icon.is_file():
         from .app_config import write_icns
 
@@ -150,7 +176,7 @@ def _stamp_sdk(executable: Path, sdk: tuple[int, int]) -> None:
         if magic != MH_MAGIC_64:
             raise ValueError(f"{executable} isn't a 64-bit Mach-O executable")
 
-        # Walk the load commands, each of which says how long it is
+        # Walk the load commands. Each one says how long it is.
         offset = start + MACH_HEADER.size
         for _ in range(command_count):
             command, size = LOAD_COMMAND.unpack_from(data, offset)
@@ -161,6 +187,7 @@ def _stamp_sdk(executable: Path, sdk: tuple[int, int]) -> None:
 
     if not stamped:
         raise ValueError(f"{executable} doesn't say which SDK it was built against")
+
     executable.write_bytes(bytes(data))
 
 
@@ -174,7 +201,7 @@ def _images(data: bytes) -> list[int]:
 
 
 def _packed_version(version: tuple[int, int]) -> int:
-    """A macOS version (major, minor) the way Mach-O stores it (as 0xMMMMmmpp)"""
+    """Pack a macOS version (major, minor) like Mach-O does, as 0xMMMMmmpp."""
     major, minor = version
     return major << 16 | minor << 8
 
@@ -186,6 +213,7 @@ def _program_sdk() -> tuple[int, int]:
         value = libsystem.dyld_get_program_sdk_version()
     except (OSError, AttributeError):
         return 0, 0
+
     return value >> 16, value >> 8 & 0xFF
 
 

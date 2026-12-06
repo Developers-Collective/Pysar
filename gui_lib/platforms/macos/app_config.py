@@ -6,12 +6,22 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-# make the dock Icon adjusted to all other dock icons because it's too big
+# Scale the Dock icon's content down to match other Dock icons. At full size
+# it looks too big beside them.
 ICON_CONTENT_SCALE = 0.82
+
+# NSBitmapImageRep's initializer for a bitmap of given pixels. The selector's
+# name is longer than a line.
+INIT_BITMAP = (
+    "initWithBitmapDataPlanes_pixelsWide_pixelsHigh_bitsPerSample_"
+    "samplesPerPixel_hasAlpha_isPlanar_colorSpaceName_bytesPerRow_bitsPerPixel_"
+)
+
 ICNS_IMAGES = ((b"ic07", 128), (b"ic08", 256), (b"ic09", 512), (b"ic10", 1024), (b"ic13", 256), (b"ic14", 512))
 
 
 def apply_name(name: str) -> None:
+    """Name the app in the menu bar and the Dock, before NSApp starts."""
     try:
         from Foundation import NSBundle
 
@@ -25,6 +35,10 @@ def apply_name(name: str) -> None:
 
 
 def dock_icon(icon: Path | None) -> Path | None:
+    """Return a padded copy of icon for the Dock, cached in the temp folder.
+
+    The icon itself comes back when there's no icon file or padding fails.
+    """
     if icon is None or not icon.is_file():
         return icon
 
@@ -40,17 +54,21 @@ def dock_icon(icon: Path | None) -> Path | None:
             return cached
     except Exception:
         logger.debug("couldn't pad the Dock icon", exc_info=True)
+
     return icon
 
 
 def write_icns(icon: Path, target: Path) -> None:
+    """Write the padded icon in every size an .icns file holds to target."""
     image, _, _ = _load(icon)
     chunks = b""
     for kind, size in ICNS_IMAGES:
         png = _padded_png(image, size, size)
         if png is None:
             raise ValueError(f"couldn't draw {icon} at {size}px")
+
         chunks += kind + struct.pack(">I", len(png) + 8) + png
+
     target.write_bytes(b"icns" + struct.pack(">I", len(chunks) + 8) + chunks)
 
 
@@ -61,17 +79,18 @@ def _load(icon: Path) -> tuple[Any, int, int]:
     source = NSBitmapImageRep.imageRepWithData_(image.TIFFRepresentation()) if image is not None else None
     if source is None:
         raise ValueError(f"{icon} isn't an image")
+
     return image, int(source.pixelsWide()), int(source.pixelsHigh())
 
 
 def _padded_png(image: Any, width: int, height: int) -> bytes | None:
     from AppKit import NSBitmapImageFileTypePNG, NSBitmapImageRep, NSCalibratedRGBColorSpace, NSGraphicsContext
 
-    # Drawn into a bitmap of exactly these pixels. Drawing into an NSImage would follow
-    # the screen's scale and make a 1024px logo 2048px on Retina so bigger than an app
-    # icon may be
-    bitmap = NSBitmapImageRep.alloc().initWithBitmapDataPlanes_pixelsWide_pixelsHigh_bitsPerSample_samplesPerPixel_hasAlpha_isPlanar_colorSpaceName_bytesPerRow_bitsPerPixel_(
-        None, width, height, 8, 4, True, False, NSCalibratedRGBColorSpace, 0, 0)
+    # Drawn into a bitmap of exactly these pixels. Drawing into an NSImage would
+    # follow the screen's scale and make a 1024px logo 2048px on Retina. That's
+    # bigger than an app icon may be.
+    init = getattr(NSBitmapImageRep.alloc(), INIT_BITMAP)
+    bitmap = init(None, width, height, 8, 4, True, False, NSCalibratedRGBColorSpace, 0, 0)
     NSGraphicsContext.saveGraphicsState()
     try:
         NSGraphicsContext.setCurrentContext_(NSGraphicsContext.graphicsContextWithBitmapImageRep_(bitmap))

@@ -1,5 +1,3 @@
-"""Events a window raises, for any number of handlers"""
-
 import logging
 import threading
 from collections.abc import Callable
@@ -11,7 +9,10 @@ Handler = Callable[..., Any]
 
 
 class Event:
-    """Handlers run in the order they connected. A failing handler won't block or stop any others."""
+    """A named list of callbacks invoked in connection order.
+
+    A failing handler logs its traceback and doesn't block or stop later ones.
+    """
 
     def __init__(self, name: str) -> None:
         self._name = name
@@ -19,7 +20,7 @@ class Event:
         self._lock = threading.Lock()
 
     def connect(self, handler: Handler) -> Callable[[], None]:
-        """Adds a handler. The returned function disconnects it. """
+        """Add handler and return a function that disconnects it."""
         with self._lock:
             self._handlers.append(handler)
         return lambda: self.disconnect(handler)
@@ -30,9 +31,10 @@ class Event:
                 self._handlers.remove(handler)
 
     def emit(self, *args: Any) -> list[Any]:
-        """Call every handler and return what each returned. None for one that raised an Error."""
+        """Call every handler and return each result, or None if it raised."""
         with self._lock:
             handlers = list(self._handlers)
+
         results = []
         for handler in handlers:
             try:
@@ -40,4 +42,5 @@ class Event:
             except Exception:  # I know this is bad but idc
                 logger.exception("a %s handler failed", self._name)
                 results.append(None)
+
         return results

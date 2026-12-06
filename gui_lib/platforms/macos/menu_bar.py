@@ -31,8 +31,14 @@ ROLES = {
     "fullscreen": "toggleFullScreen:",
 }
 
-ROLE_TITLES = {"undo": "Undo", "redo": "Redo", "cut": "Cut", "copy": "Copy", "paste": "Paste",
-               "selectAll": "Select All"}
+ROLE_TITLES = {
+    "undo": "Undo",
+    "redo": "Redo",
+    "cut": "Cut",
+    "copy": "Copy",
+    "paste": "Paste",
+    "selectAll": "Select All",
+}
 
 MENU_ROLES = {"services": "setServicesMenu_", "window": "setWindowsMenu_", "help": "setHelpMenu_"}
 MODIFIERS = {
@@ -51,10 +57,16 @@ _observer: Any = None
 
 
 class GuiLibMenuTarget(AppKit.NSObject):
+    """The target of every menu item with an action.
+
+    It runs the items and says which are enabled.
+    """
+
     def run_(self, sender: Any) -> None:
         item = sender.representedObject()
         if not isinstance(item, MenuItem) or item.action is None:
             return
+
         if item.role in ROLES and _roles_turn(item):
             AppKit.NSApp.sendAction_to_from_(ROLES[item.role], None, sender)
             return
@@ -70,16 +82,25 @@ class GuiLibMenuTarget(AppKit.NSObject):
 
     @objc.typedSelector(b"Z@:@")
     def validateMenuItem_(self, menu_item: Any) -> bool:
+        """Return whether a menu item is enabled, and give it its title.
+
+        While a text field has the item's role, the item takes the role's
+        title. It's enabled when something there takes the role's action.
+        While a panel runs modally, the app's own items are disabled.
+        """
         item = menu_item.representedObject()
         if not isinstance(item, MenuItem):
             return True
+
         if item.role in ROLES and item.action is not None:
             roles = _roles_turn(item)
             menu_item.setTitle_(ROLE_TITLES.get(item.role, item.title) if roles else item.title)
             if roles:
                 return _taken(ROLES[item.role], menu_item)
+
         if AppKit.NSApp.modalWindow() is not None:
             return False
+
         return item.is_enabled()
 
 
@@ -145,6 +166,7 @@ def _menu_item(item: MenuItem) -> Any:
 def _key_equivalent(shortcut: str | None) -> tuple[str, int]:
     if not shortcut:
         return "", 0
+
     *modifiers, key = shortcut.split("+")
     mask = 0
     for modifier in modifiers:
@@ -157,12 +179,13 @@ def _watch_key_windows() -> None:
     if _observer is not None:
         return
 
-    # After pywebview's own handler, which may have set its menu meanwhile
+    # After pywebview's own handler. That one may have set its menu meanwhile.
     def became_key(notification: Any) -> None:
         AppHelper.callAfter(_restore)
 
     _observer = Foundation.NSNotificationCenter.defaultCenter().addObserverForName_object_queue_usingBlock_(
-        AppKit.NSWindowDidBecomeKeyNotification, None, Foundation.NSOperationQueue.mainQueue(), became_key)
+        AppKit.NSWindowDidBecomeKeyNotification, None, Foundation.NSOperationQueue.mainQueue(), became_key
+    )
 
 
 def _restore() -> None:
@@ -177,9 +200,11 @@ def _roles_turn(item: MenuItem) -> bool:
     window = AppKit.NSApp.keyWindow()
     if window is None:
         return False
+
     backend = backend_of(window)
     if backend is None:
         return True
+
     owner = backend._owner
     return owner.text_focused or (item.role == "copy" and owner.text_selected)
 

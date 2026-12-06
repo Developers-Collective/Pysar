@@ -1,5 +1,6 @@
 import threading
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -19,31 +20,59 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class WindowState:
+    """Current geometry, focus and appearance flags of a Window."""
+
     maximized: bool = False
     minimized: bool = False
     fullscreen: bool = False
     focused: bool = True
-    dark: bool = False  # dark mode
+    dark: bool = False
 
 
 class Window:
+    """A single desktop window hosting a web page."""
+
     def __init__(self, application: "Application", options: WindowOptions) -> None:
         self.application = application
         self.options = options
         self.theme = options.theme
         self.backdrop = options.backdrop
-        self.state = WindowState()
+
+        # Painted behind the page (0xRRGGBB). Changed later with
+        # set_background_color().
+        self.background_color = options.background_color
+
+        # Set dark from the start so the first state update isn't a false
+        # switch to light.
+        dark = self.theme is Theme.DARK or (self.theme is Theme.SYSTEM and application.system_prefers_dark())
+        self.state = WindowState(dark=dark)
         self.state_changed = Event("state_changed")
         self.closing = Event("closing")
         self.closed = Event("closed")
         self.files_dropped = Event("files_dropped")
+
+        # asking hears (window, True) when a file dialog or message box starts
+        # to wait for the user and (window, False) once it's answered, both on
+        # the thread that asked. files_chosen hears (window, paths) for the
+        # files picked in an open dialog or dropped on a page's drop target.
+        self.asking = Event("asking")
+        self.files_chosen = Event("files_chosen")
         self.text_focused = False
         self.text_selected = False
         self.edited = False
         self.quitting = False
         self._state_lock = threading.Lock()
         self._close_authorized = threading.Event()
+
+        # Open dialogs of this window (options.dialog_for). They close first.
+        self._dialogs: list[Window] = []
         self._backend = create_backend(application.platform, self, options)
+        owner = options.dialog_for
+        if owner is not None:
+            with owner._state_lock:
+                owner._dialogs.append(self)
+            self.closed.connect(owner._forget_dialog)
+
         self.content = Content(self._backend, self)
         self._expose_window_methods()
 
@@ -57,9 +86,10 @@ class Window:
 
     @property
     def chrome(self) -> ChromeMode:
-        """The title bar the window gets"""
+        """Return whether the window uses a custom or native title bar."""
         if self.options.chrome is not ChromeMode.NATIVE and self._backend.supports_custom_chrome:
             return ChromeMode.CUSTOM
+
         return ChromeMode.NATIVE
 
     def open(self) -> None:
@@ -72,15 +102,19 @@ class Window:
         self._backend.hide()
 
     def set_title(self, title: str) -> None:
-        """What the system calls the window (its taskbar, Mission Control, the Window menu),
-        from any thread without waiting, also before it opens or shows"""
+        """Set the window title shown by the OS, from any thread.
+
+        Works without waiting and may be called before the window opens.
+        """
         self._backend.set_title(title)
 
     def frame(self) -> tuple[int, int, int, int]:
-        """Where the window is and how big: x and y of its top left from the top left of the
-        main screen, width and height, in the system's logical pixels (the page's CSS pixels
-        at its zoom of 1). WindowOptions takes the same, to put another window there.
-        Not from the GUI thread before the window shows, which it waits for"""
+        """Return (x, y, width, height) in logical pixels from the main screen.
+
+        Matches CSS pixels at zoom 1 and the coordinates WindowOptions accepts
+        to place another window. Do not call from the GUI thread before the
+        window has been shown, because frame() waits for the first show.
+        """
         return self._backend.frame()
 
     def minimize(self) -> None:
@@ -96,45 +130,84 @@ class Window:
         self.theme = theme
         self._backend.set_theme(theme)
 
+    def set_background_color(self, color: int) -> None:
+        """Paint behind the page in color (0xRRGGBB), from any thread.
+
+        Shows before the page draws and while it catches up with a resize.
+        Pages that switch between light and dark update this color to match.
+        """
+        if color != self.background_color:
+            self.background_color = color
+            self._backend.set_background_color(color)
+
     def backdrops(self) -> tuple[Backdrop, ...]:
         return self._backend.backdrops()
 
     def set_backdrop(self, backdrop: Backdrop) -> None:
         if backdrop not in self.backdrops():
             backdrop = Backdrop.NONE
+
         self.backdrop = backdrop
         self._backend.set_backdrop(backdrop)
 
     def close(self, force: bool = False) -> None:
         if not force and not self._may_close():
             return
+
         self._close_authorized.set()
         self._backend.close()
 
-    def open_dialog(self, file_types: Sequence[FileType] = (), *, multiple: bool = False,
-                    directory: Path | None = None) -> list[Path] | None:
-        return self._backend.file_dialog(file_types, multiple=multiple, directory=directory)
+    def open_dialog(
+        self, file_types: Sequence[FileType] = (), *, multiple: bool = False, directory: Path | None = None
+    ) -> list[Path] | None:
+        with self._asking_user():
+            chosen = self._backend.file_dialog(file_types, multiple=multiple, directory=directory)
+        if chosen:
+            self.files_chosen.emit(self, list(chosen))
 
-    def save_dialog(self, file_types: Sequence[FileType] = (), *, name: str = "",
-                    directory: Path | None = None) -> Path | None:
-        chosen = self._backend.file_dialog(file_types, save=True, name=name, directory=directory)
+        return chosen
+
+    def save_dialog(
+        self, file_types: Sequence[FileType] = (), *, name: str = "", directory: Path | None = None
+    ) -> Path | None:
+        with self._asking_user():
+            chosen = self._backend.file_dialog(file_types, save=True, name=name, directory=directory)
         return chosen[0] if chosen else None
 
     def folder_dialog(self, *, directory: Path | None = None) -> Path | None:
-        chosen = self._backend.file_dialog((), folder=True, directory=directory)
+        with self._asking_user():
+            chosen = self._backend.file_dialog((), folder=True, directory=directory)
         return chosen[0] if chosen else None
 
-    def message_box(self, message: str, detail: str = "", buttons: Sequence[str] = ("OK",), *,
-                    default: int = 0, cancel: int | None = None, warning: bool = False,
-                    destructive: int | None = None) -> int:
+    def message_box(
+        self,
+        message: str,
+        detail: str = "",
+        buttons: Sequence[str] = ("OK",),
+        *,
+        default: int = 0,
+        cancel: int | None = None,
+        warning: bool = False,
+        destructive: int | None = None,
+    ) -> int:
         box = MessageBox(message, detail, tuple(buttons), default, cancel, warning, destructive)
-        return self._backend.message_box(box)
+        with self._asking_user():
+            return self._backend.message_box(box)
+
+    @contextmanager
+    def _asking_user(self) -> Iterator[None]:
+        self.asking.emit(self, True)
+        try:
+            yield
+        finally:
+            self.asking.emit(self, False)
 
     def drag_out(self, drag: DragOut) -> bool:
-        """Hand the page's drag to the system for a file manager to take, from any thread.
+        """Hand a page drag to the OS file manager, from any thread.
 
-        Only while the mouse button that started it is down. Returns whether the system drag
-        began. The page hears of it from then on (see platforms/drag_out.py).
+        Must be called while the mouse button that started the drag is still
+        down. Returns whether the system drag began. Once started, progress is
+        sent to the page as events (see platforms/drag_out.py).
         """
         return self._backend.begin_drag_out(drag)
 
@@ -153,6 +226,7 @@ class Window:
             state = replace(self.state, **changes)
             if state == self.state:
                 return
+
             self.state = state
 
         self.state_changed.emit(self, state)
@@ -164,14 +238,38 @@ class Window:
     def _handle_closing(self, quitting: bool = False) -> bool:
         if self._close_authorized.is_set():
             self._close_authorized.clear()
+            self._close_dialogs()
             return True
-        return self._may_close(quitting)
+
+        if not self._may_close(quitting):
+            return False
+
+        self._close_dialogs()
+        return True
+
+    def _close_dialogs(self) -> None:
+        """Close this window's dialogs while they are still open.
+
+        The OS destroys owned windows together with their owner and skips their
+        closing and closed events. The toolkit would then wait on a vanished
+        dialog and never quit. Closing them first lets each shut down cleanly.
+        """
+        with self._state_lock:
+            dialogs = list(self._dialogs)
+
+        for dialog in dialogs:
+            dialog.close(force=True)
+
+    def _forget_dialog(self, dialog: "Window") -> None:
+        with self._state_lock:
+            if dialog in self._dialogs:
+                self._dialogs.remove(dialog)
 
     def _handle_closed(self) -> None:
         self.closed.emit(self)
 
     def _may_close(self, quitting: bool = False) -> bool:
-        # The handlers run right away so they see it while they decide
+        # Handlers run synchronously and read self.quitting while deciding.
         self.quitting = quitting
         try:
             return all(result is not False for result in self.closing.emit(self))
@@ -181,10 +279,14 @@ class Window:
     def _chrome_info(self) -> dict[str, Any]:
         details = self._backend.chrome_details()
         if self.options.dialog_for is not None:
-            # A dialog's page draws only the close button, on the side the desktop puts it
+            # A dialog's page draws only the close button, on the side the
+            # desktop puts it.
             layout = details.get("captionButtons", {"left": [], "right": ["close"]})
-            details = {**details, "captionButtons": {side: [name for name in names if name == "close"]
-                                                     for side, names in layout.items()}}
+            details = {
+                **details,
+                "captionButtons": {side: [name for name in names if name == "close"] for side, names in layout.items()},
+            }
+
         return {
             "platform": self.platform.value,
             "chrome": self.chrome.value,
@@ -212,12 +314,15 @@ class Window:
         expose("window.toggleMaximize", self.toggle_maximize)
         expose("window.toggleFullscreen", self.toggle_fullscreen)
         expose("window.close", self.close)
-        # {theme: "system" | "light" | "dark"}, for the page's settings
+
+        # {theme: "system" | "light" | "dark"}, for the page's settings.
         expose("window.setTheme", lambda theme: self.set_theme(Theme(theme)))
-        # {backdrop: "none" | "clear"}, one of window.chrome's backdrops
+
+        # {backdrop: "none" | "clear"}, one of window.chrome's backdrops.
         expose("window.setBackdrop", lambda backdrop: self.set_backdrop(Backdrop(backdrop)))
         expose("window.menu", lambda: page_items(self.application.page_menu()))
         expose("window.menuAction", lambda id: self.application.run_menu_item(id))
         expose("window.textFocus", self._set_text_focus)
-        # Asked once per drag of files, see platforms/file_drags.py
+
+        # Queried once per file drag (see platforms/file_drags.py).
         expose("window.draggedFiles", self._backend.dragged_names)
