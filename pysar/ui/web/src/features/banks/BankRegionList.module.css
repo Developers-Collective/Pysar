@@ -1,0 +1,167 @@
+/*
+ * The picked program's regions as a table under the keys. It takes the
+ * stage's remaining height and scrolls by itself, under a sticky row of
+ * column titles. Rows have no vertical rules, like the wave list's.
+ */
+
+.section {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--shell-divider);
+}
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 36px;
+  padding: 4px 8px 4px 14px;
+}
+.title {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+/* The bar's buttons wrap under the title in a narrow stage. */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.count {
+  margin-left: 6px;
+  color: var(--shell-search-muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.table {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.columns,
+.regionRow {
+  display: grid;
+  grid-template-columns: var(--region-columns);
+  align-items: center;
+}
+.columns > span,
+.regionRow > span {
+  min-width: 0;
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.columns {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 26px;
+  border-bottom: 1px solid var(--shell-divider);
+  background: var(--content-header);
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+.columns > span:first-child,
+.regionRow > span:first-child {
+  padding-left: 14px;
+}
+
+.regionRow {
+  position: relative;
+  width: 100%;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid rgb(var(--ink-rgb) / 3%);
+  background: transparent;
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-md);
+  text-align: left;
+  cursor: default;
+  user-select: none;
+}
+.regionRow:hover {
+  background: rgb(var(--ink-rgb) / 3%);
+}
+.regionRow[aria-selected="true"] {
+  border-color: transparent;
+  background: rgb(var(--accent-rgb) / 12%);
+}
+/* The selection outline is a gradient, and no border takes a gradient. The
+   ring is a gradient fill with its middle masked out. Its padding is the
+   ring's width. */
+.regionRow[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  background: var(--shell-selection-outline);
+  mask:
+    linear-gradient(var(--opaque-mask) 0 0) content-box,
+    linear-gradient(var(--opaque-mask) 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.regionRow:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+/* A region that none of the bank's sequences play */
+.regionRow[data-unused] {
+  color: var(--shell-search-muted);
+}
+
+/* Where dropped WAVs would go: on a row, or as new keys after the last */
+.regionRow[data-drop] {
+  background: rgb(var(--accent-rgb) / 22%);
+}
+.table[data-drop] {
+  outline: 2px solid rgb(var(--accent-rgb) / 60%);
+  outline-offset: -2px;
+  background: rgb(var(--accent-rgb) / 5%);
+}
+.table[data-drop-end] .regionRow:last-child {
+  box-shadow: inset 0 -2px 0 rgb(var(--accent-rgb));
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+}
+.muted {
+  color: var(--shell-search-muted);
+}
+.end {
+  text-align: right;
+}
+.wave {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.waveName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wave svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--shell-search-muted);
+}
+.empty {
+  margin: 12px 14px;
+  color: var(--shell-search-muted);
+}

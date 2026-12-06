@@ -1,0 +1,119 @@
+/*
+ * The list of Replace waves: a flat recessed frame with one line per wave
+ * that a sequence sound plays.
+ */
+
+.waves {
+  max-height: 340px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-sm);
+  background: var(--field-sunken);
+  list-style: none;
+}
+
+.wave {
+  display: grid;
+  grid-template-columns: 24px minmax(84px, 0.8fr) minmax(120px, 1.7fr) 54px 46px auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 8px 0 6px;
+  border-bottom: 1px solid var(--shell-divider);
+}
+
+.wave:last-child {
+  border-bottom: 0;
+}
+
+.wave[data-busy] {
+  background: rgb(var(--accent-rgb) / 10%);
+}
+
+.wave > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.play {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-search-muted);
+  cursor: pointer;
+}
+
+.play:hover:not(:disabled) {
+  background: rgb(var(--shell-tint-rgb) / 8%);
+  color: var(--shell-foreground);
+}
+
+.play:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+.play:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.play svg {
+  width: 12px;
+  height: 12px;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.name > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.name svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--shell-search-muted);
+}
+
+.from,
+.length,
+.mark,
+.quiet {
+  color: var(--shell-search-muted);
+}
+
+.from,
+.mark {
+  font-size: var(--text-sm);
+}
+
+.length {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.mark svg {
+  width: 12px;
+  height: 12px;
+  color: rgb(var(--accent-rgb));
+}
+
+.quiet {
+  margin: 0;
+}

@@ -1,0 +1,593 @@
+/*
+ * Two panes edge to edge in the workspace, like the archive's views. Opening
+ * on the left, recents on the right, a hairline between them. The panes fit
+ * the page and only the recents scroll. On a narrow or very low page the
+ * panes stack and the page scrolls as a whole. Container queries measure the
+ * page because sidebars and notices occupy window space.
+ */
+
+/* The page fills the room left by workspace notices. */
+.page {
+  container: start / size;
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.panes {
+  display: grid;
+  grid-template-columns: clamp(224px, 34cqw, 340px) minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* The left pane: the app's name, the actions and the Learn links. */
+.start {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 22px 24px 16px;
+  overflow: hidden;
+  border-right: 1px solid var(--shell-divider);
+}
+
+/*
+ * The logo, name and actions sit in the middle of the room above the links.
+ * Xcode's Welcome window does the same.
+ */
+.identity {
+  display: grid;
+  grid-template-areas: "logo" "title" "version";
+  justify-items: center;
+  gap: 2px;
+  margin-top: auto;
+  text-align: center;
+}
+
+.logo {
+  grid-area: logo;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 10px;
+  border-radius: 16px;
+  box-shadow: 0 10px 28px rgb(var(--shadow-rgb) / calc(35% * var(--shade)));
+}
+
+.title {
+  grid-area: title;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.title[data-pending="true"] {
+  visibility: hidden;
+}
+
+.version {
+  grid-area: version;
+  margin: 0;
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: grid;
+  gap: 2px;
+  margin: 26px 0 auto;
+}
+
+.action {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--shell-foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.action:hover {
+  background: rgb(var(--ink-rgb) / 6%);
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+.actionIcon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  background: rgb(var(--shell-tint-rgb) / 9%);
+  color: var(--shell-foreground);
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 6%);
+}
+
+.action[data-primary] .actionIcon {
+  background: linear-gradient(180deg, rgb(var(--primary-rgb) / 95%), rgb(var(--primary-rgb) / 75%));
+  color: var(--on-primary);
+}
+
+.actionIcon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.actionLabel {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actionAside {
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 16px;
+  padding: 12px 10px 0;
+  border-top: 1px solid rgb(var(--shell-tint-rgb) / 8%);
+}
+
+.links a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--radius-xs);
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+  text-decoration: none;
+}
+
+.links a:hover {
+  color: var(--shell-foreground);
+}
+
+.links a:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+.links svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* The right pane: the recent archives. */
+.recent {
+  container: recents / inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 22px 16px 14px;
+}
+
+.recentHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 30px;
+  padding: 0 8px 10px;
+}
+
+/* The Recent heading and its count share one baseline. */
+.recentHead h2 {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.count {
+  color: var(--shell-search-muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.filter {
+  display: flex;
+  flex: 0 1 200px;
+  align-items: center;
+  gap: 6px;
+  min-width: 120px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--shell-search-border);
+  border-radius: var(--radius-sm);
+  background: var(--shell-search);
+  color: var(--shell-search-muted);
+}
+
+.filter:focus-within {
+  border-color: var(--shell-search-focus);
+}
+
+.filter svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.filter input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-md);
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+/* The right padding keeps the remove button off the text. */
+.open {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 7px 38px 7px 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--shell-foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.open:hover,
+.row:hover .open {
+  background: rgb(var(--ink-rgb) / 5%);
+}
+
+.open:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+.badge {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.badge > span {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.badge > span > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lines {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+/*
+ * One line: the name, then the game in the room that's left. The game wraps
+ * out of sight when less than 96px is left.
+ */
+.first {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  height: 18px;
+  min-width: 0;
+  overflow: hidden;
+  line-height: 18px;
+}
+
+.name {
+  flex: 0 1 auto;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game {
+  flex: 1 0 96px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * FolderPath shortens the path in the middle. The ellipsis is for a last folder
+ * that is too long on its own.
+ */
+.folder {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row[data-missing] .name,
+.row[data-missing] .badge {
+  opacity: 0.55;
+}
+
+.flag {
+  flex: none;
+  padding: 0 7px;
+  border-radius: var(--radius-xs);
+  background: rgb(var(--accent-rgb) / 16%);
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 19px;
+  white-space: nowrap;
+}
+
+.flag[data-kind="missing"] {
+  background: rgb(var(--warning-rgb) / 14%);
+  color: rgb(var(--warning-rgb));
+}
+
+.remove {
+  position: absolute;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-search-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.row:hover .remove,
+.row:focus-within .remove {
+  opacity: 1;
+}
+
+.remove:hover {
+  background: rgb(var(--ink-rgb) / 8%);
+  color: var(--shell-foreground);
+}
+
+.remove:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+.empty {
+  display: grid;
+  flex: 1;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+  text-align: center;
+}
+
+.empty svg {
+  width: 30px;
+  height: 30px;
+  margin-bottom: 8px;
+  opacity: 0.7;
+}
+
+.empty p {
+  margin: 0;
+}
+
+.empty strong {
+  color: var(--shell-foreground);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.none {
+  flex: 1;
+  margin: 0;
+  padding: 16px 8px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+}
+
+/* A narrow list: the badges and the text move closer. */
+@container recents (width < 420px) {
+  .open {
+    gap: 8px;
+    padding-left: 4px;
+  }
+}
+
+/* A low page: the logo goes beside the name and the spacing tightens. */
+@container start (height < 520px) {
+  .start {
+    padding: 16px 20px 14px;
+  }
+
+  .identity {
+    grid-template-areas: "logo title" "logo version";
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 0;
+    padding: 0 6px;
+    text-align: left;
+  }
+
+  .logo {
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    border-radius: var(--radius-md);
+    box-shadow: 0 6px 16px rgb(var(--shadow-rgb) / calc(30% * var(--shade)));
+  }
+
+  .title {
+    align-self: end;
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 16px;
+    line-height: 20px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .version {
+    align-self: start;
+    font-size: var(--text-sm);
+  }
+
+  .actions {
+    margin-top: 14px;
+  }
+
+  .recent {
+    padding-top: 16px;
+  }
+}
+
+/* Lower still: the actions get smaller. */
+@container start (height < 400px) {
+  .actions {
+    gap: 2px;
+    margin-top: 10px;
+  }
+
+  .action {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 5px 10px;
+  }
+
+  .actionIcon {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-md);
+  }
+
+  .actionIcon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .links {
+    padding-top: 10px;
+  }
+
+  .recentHead {
+    padding-bottom: 6px;
+  }
+
+  .open {
+    min-height: 46px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+}
+
+/*
+ * Narrow, or too low for two panes: one column that scrolls with the page.
+ * Opening first, then the recents.
+ */
+@container start (width < 600px) or (height < 280px) {
+  /*
+   * Not stretched to the page: the panes take their content's height and the
+   * page scrolls.
+   */
+  .panes {
+    grid-template-columns: minmax(0, 1fr);
+    align-self: start;
+    overflow: visible;
+  }
+
+  .start {
+    padding: 14px 14px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--shell-divider);
+  }
+
+  .links {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+
+  .recent {
+    padding: 14px 8px 12px;
+  }
+
+  .list {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .remove {
+    transition: none;
+  }
+}

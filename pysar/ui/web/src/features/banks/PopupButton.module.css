@@ -1,0 +1,61 @@
+/*
+ * The pop-up buttons of the Banks view's Details, as tall and flat as the
+ * number fields. A button shows the picked value and opens the choices. The
+ * doubled class outranks Details' style for the buttons of a settings form.
+ */
+.button.button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 27px;
+  padding: 0 7px 0 8px;
+  box-sizing: border-box;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 12%);
+  border-radius: var(--radius-sm);
+  background: rgb(var(--shell-tint-rgb) / 5%);
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-md);
+  text-align: left;
+  cursor: default;
+}
+.button.button:hover:not(:disabled),
+.button.button[aria-expanded="true"] {
+  border-color: rgb(var(--shell-tint-rgb) / 24%);
+  background: rgb(var(--shell-tint-rgb) / 5%);
+}
+.button.button:focus-visible {
+  outline: 1px solid var(--shell-search-focus);
+  outline-offset: -1px;
+  border-color: var(--shell-search-focus);
+}
+.button.button:disabled {
+  opacity: 0.55;
+}
+.button svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.button > svg {
+  color: var(--shell-search-muted);
+}
+.value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Facts about the value at the end, like a wave's length */
+.meta {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}

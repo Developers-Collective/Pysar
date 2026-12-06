@@ -1,0 +1,252 @@
+/*
+ * The Version control view's edits and changed sounds. Made edits get filled
+ * dots, and the current edit gets an accent ring. Undone edits get hollow,
+ * dimmed dots.
+ */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 720px);
+  justify-content: center;
+  align-items: start;
+  gap: 28px 32px;
+}
+@container (min-width: 1060px) {
+  .layout[data-changed] {
+    grid-template-columns:
+      minmax(0, 720px)
+      minmax(260px, 340px);
+  }
+}
+.timelineColumn,
+.changed {
+  min-width: 0;
+}
+
+/* The versions, with the edits below them. */
+.timelineColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.edits {
+  min-width: 0;
+}
+
+.timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  --dot: 8px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 32px;
+  border-radius: var(--radius-sm);
+}
+.step:hover {
+  background: rgb(var(--ink-rgb) / 3%);
+}
+
+/*
+ * The line through the dots joins the rows, from the first row's dot down to
+ * the base row's dot.
+ */
+.step::before {
+  content: "";
+  position: absolute;
+  left: 17.5px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgb(var(--shell-tint-rgb) / 18%);
+}
+.step:first-child::before {
+  top: 50%;
+}
+.step[data-base]::before {
+  bottom: 50%;
+}
+.step:only-child::before {
+  display: none;
+}
+.step[data-state="undone"]::before {
+  background: repeating-linear-gradient(to bottom, rgb(var(--shell-tint-rgb) / 18%) 0 2px, transparent 2px 4px);
+}
+
+.dot {
+  position: absolute;
+  left: calc(18px - var(--dot) / 2);
+  top: calc(50% - var(--dot) / 2);
+  width: var(--dot);
+  height: var(--dot);
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--shell-search-muted);
+  pointer-events: none;
+}
+.step[data-state="undone"] .dot {
+  border: 1.4px solid rgb(var(--shell-tint-rgb) / 45%);
+  background: var(--shell-background);
+}
+.step[data-state="current"] {
+  background: rgb(var(--accent-rgb) / 10%);
+}
+.step[data-state="current"] .dot {
+  --dot: 12px;
+  border: 2px solid rgb(var(--accent-rgb));
+  background: var(--shell-background);
+  box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 18%);
+}
+.step[data-base] .dot {
+  border-radius: 2.5px;
+}
+
+.stepButton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px 0 36px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-md);
+  text-align: left;
+  cursor: pointer;
+}
+.stepButton:focus-visible {
+  position: relative;
+  outline: none;
+}
+
+/*
+ * The selection outline is a gradient, and no shadow takes a gradient. The
+ * ring is a gradient fill with its middle masked out. Its padding is the
+ * ring's width.
+ */
+.stepButton:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: var(--shell-selection-outline);
+  mask:
+    linear-gradient(var(--opaque-mask) 0 0) content-box,
+    linear-gradient(var(--opaque-mask) 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.stepButton[aria-current] {
+  font-weight: 600;
+  cursor: default;
+}
+.stepButton[aria-disabled] {
+  cursor: progress;
+}
+.label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What the edit set, after its name. It shrinks first in a narrow row. */
+.detail {
+  flex: 0 10 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.step[data-state="undone"] .label {
+  color: var(--shell-search-muted);
+  opacity: 0.7;
+}
+.step[data-state="undone"]:hover .label {
+  opacity: 1;
+}
+.step[data-base] .label {
+  color: var(--shell-search-muted);
+}
+.undone {
+  flex: none;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-style: italic;
+  font-weight: 400;
+}
+
+/*
+ * Row end: the jump hint on hover or focus, and the current and saved markers.
+ */
+.marks {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  margin-left: auto;
+  font-weight: 400;
+}
+.hint {
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.step:hover .hint,
+.stepButton:focus-visible .hint {
+  opacity: 1;
+}
+.current {
+  border-color: rgb(var(--accent-rgb) / 40%);
+  background: rgb(var(--accent-rgb) / 12%);
+  color: var(--accent-text);
+}
+.saved {
+  border-color: color-mix(in srgb, var(--shell-good) 35%, transparent);
+  color: var(--shell-good);
+}
+
+/* The sounds changed since the last save, in rows like the sound list's. */
+.changed .sound {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 10px;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 12px;
+}
+.soundName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.added {
+  border-color: rgb(var(--accent-rgb) / 35%);
+  color: var(--accent-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint {
+    transition: none;
+  }
+}

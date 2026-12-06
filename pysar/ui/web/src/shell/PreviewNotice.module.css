@@ -1,0 +1,26 @@
+.notice {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid rgb(var(--warning-rgb) / 35%);
+  background: rgb(var(--warning-rgb) / 12%);
+  color: var(--shell-foreground);
+}
+
+.notice svg {
+  flex: none;
+  color: rgb(var(--warning-rgb));
+}
+
+.notice strong {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.notice span {
+  font-size: var(--text-md);
+}

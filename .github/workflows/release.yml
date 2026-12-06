@@ -12,7 +12,7 @@ on:
           - build
           - release
       tag:
-        description: "Release tag (required only for release mode, for example: v1.1.1)"
+        description: "Release tag (required only for release mode, for example: v2.0b1)"
         required: false
         type: string
 
@@ -20,8 +20,8 @@ permissions:
   contents: read
 
 env:
-  PYTHON_VERSION: "3.12"
-  NODE_VERSION: "20"
+  PYTHON_VERSION: "3.13"
+  NODE_VERSION: "24"
   BUILD_LABEL: ${{ inputs.mode == 'release' && inputs.tag || github.sha }}
 
 jobs:
@@ -40,7 +40,7 @@ jobs:
           architecture: x64
           cache: pip
 
-      - name: Set up GUI compiler
+      - name: Set up Node
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -60,26 +60,29 @@ jobs:
           if tag != expected:
               raise SystemExit(f"Release tag {tag!r} does not match package version {expected!r}")
 
+      - name: Check out the backend
+        uses: actions/checkout@v7
+        with:
+          repository: Ogu-99/pysar_backend
+          path: pysar_backend
+
       - name: Install build dependencies
+        shell: bash
         run: |
           python -m pip install --upgrade pip
+          # pysar-core isn't on PyPI. Build its wheel from the backend repository
+          python -m pip wheel --no-deps -w wheels ./pysar_backend
+          python -m pip install wheels/pysar_core-*.whl
           python -m pip install ".[build]"
 
-      - name: Precompile packaged GUI
-        run: node scripts/prepare_packaged_gui.mjs build/packaged_gui
+      - name: Build the UI
+        working-directory: pysar/ui/web
+        run: |
+          npm ci
+          npm run build
 
       - name: Build Pysar
-        run: >-
-          pyinstaller
-          --noconfirm
-          --clean
-          --windowed
-          --onefile
-          --name Pysar
-          --icon resources/logo/pysar.ico
-          --add-data "build/packaged_gui;pysar/gui"
-          --add-data "resources;resources"
-          pysar.py
+        run: pyinstaller --noconfirm --clean pysar.spec
 
       - name: Check Windows bundle
         shell: pwsh
@@ -133,7 +136,7 @@ jobs:
           architecture: x64
           cache: pip
 
-      - name: Set up GUI compiler
+      - name: Set up Node
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -153,33 +156,37 @@ jobs:
           if tag != expected:
               raise SystemExit(f"Release tag {tag!r} does not match package version {expected!r}")
 
+      - name: Check out the backend
+        uses: actions/checkout@v7
+        with:
+          repository: Ogu-99/pysar_backend
+          path: pysar_backend
+
       - name: Install build dependencies
+        shell: bash
         run: |
           python -m pip install --upgrade pip
+          # pysar-core isn't on PyPI. Build its wheel from the backend repository
+          python -m pip wheel --no-deps -w wheels ./pysar_backend
+          python -m pip install wheels/pysar_core-*.whl
           python -m pip install ".[build]"
 
-      - name: Precompile packaged GUI
-        run: node scripts/prepare_packaged_gui.mjs build/packaged_gui
+      - name: Build the UI
+        working-directory: pysar/ui/web
+        run: |
+          npm ci
+          npm run build
 
       - name: Build Pysar
-        run: >-
-          pyinstaller
-          --noconfirm
-          --clean
-          --windowed
-          --onefile
-          --name Pysar
-          --add-data "build/packaged_gui:pysar/gui"
-          --add-data "resources:resources"
-          pysar.py
+        run: pyinstaller --noconfirm --clean pysar.spec
 
       - name: Check Linux bundle
-        run: test -x dist/Pysar
+        run: test -x dist/Pysar/Pysar
 
       - name: Package Linux bundle
         run: |
-          mkdir -p dist/Pysar-Linux-x64
-          mv dist/Pysar dist/Pysar-Linux-x64/Pysar
+          python scripts/prepare_linux_bundle.py dist/Pysar
+          mv dist/Pysar dist/Pysar-Linux-x64
           cp LICENSE dist/Pysar-Linux-x64/LICENSE
           cp -R third_party_licenses dist/Pysar-Linux-x64/third_party_licenses
           tar -czf "Pysar-${{ env.BUILD_LABEL }}-Linux-x64.tar.gz" -C dist/Pysar-Linux-x64 .
@@ -191,12 +198,107 @@ jobs:
           path: Pysar-*-Linux-x64.tar.gz
           if-no-files-found: error
 
+  build-macos:
+    name: Build macOS ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-26
+            arch: arm64
+            binary_arch: arm64
+          - runner: macos-15-intel
+            arch: x64
+            binary_arch: x86_64
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "14.0"
+      ARCH: ${{ matrix.arch }}
+      BINARY_ARCH: ${{ matrix.binary_arch }}
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          architecture: ${{ matrix.arch }}
+          cache: pip
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Check release tag and package version
+        if: inputs.mode == 'release'
+        shell: python
+        run: |
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["GITHUB_WORKSPACE"])
+          import pysar
+
+          tag = os.environ["BUILD_LABEL"]
+          expected = f"v{pysar.__version__}"
+          if tag != expected:
+              raise SystemExit(f"Release tag {tag!r} does not match package version {expected!r}")
+
+      - name: Check out the backend
+        uses: actions/checkout@v7
+        with:
+          repository: Ogu-99/pysar_backend
+          path: pysar_backend
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip wheel --no-deps -w wheels ./pysar_backend
+          python -m pip install wheels/pysar_core-*.whl
+          python -m pip install ".[build]"
+
+      - name: Build the UI
+        working-directory: pysar/ui/web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build Pysar
+        run: pyinstaller --noconfirm --clean pysar.spec
+
+      - name: Check macOS bundle
+        run: |
+          test -x dist/Pysar.app/Contents/MacOS/Pysar
+          plutil -lint dist/Pysar.app/Contents/Info.plist
+          lipo -verify_arch "$BINARY_ARCH" dist/Pysar.app/Contents/MacOS/Pysar
+          codesign --verify --deep --strict --verbose=2 dist/Pysar.app
+
+      - name: Package macOS app
+        run: |
+          bundle="dist/Pysar-macOS-$ARCH"
+          mkdir -p "$bundle"
+          ditto dist/Pysar.app "$bundle/Pysar.app"
+          cp LICENSE "$bundle/LICENSE"
+          cp -R third_party_licenses "$bundle/third_party_licenses"
+          ditto -c -k --sequesterRsrc --keepParent "$bundle" "Pysar-$BUILD_LABEL-macOS-$ARCH.zip"
+
+      - name: Upload macOS archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.mode == 'release' && 'release-macos' || 'build-macos' }}-${{ matrix.arch }}
+          path: Pysar-*-macOS-${{ matrix.arch }}.zip
+          if-no-files-found: error
+
   publish:
     if: inputs.mode == 'release'
     name: Publish GitHub release
     needs:
       - build-windows
       - build-linux
+      - build-macos
     runs-on: ubuntu-22.04
     permissions:
       contents: write

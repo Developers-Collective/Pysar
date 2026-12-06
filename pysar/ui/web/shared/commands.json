@@ -1,0 +1,853 @@
+{
+  "about": {
+    "purpose": "Shared command labels, shortcuts and menu order for Python and React.",
+    "keys": "Native menu shortcuts. At most one per command on each platform.",
+    "windowKeys": "Shortcuts handled at window level.",
+    "localKeys": "Shortcuts handled by a view or editor.",
+    "Mod": "Command on macOS. Ctrl on Windows and Linux.",
+    "prefixes": "mac:, windows: and linux: select a platform. other: excludes macOS.",
+    "runs": "Set to host for commands handled by Python. Omit for page commands.",
+    "menuHints": "Without a native shortcut, Windows and Linux menus show a window or local shortcut.",
+    "macOS": "Native menus cannot display a shortcut without also handling it.",
+    "viewShortcuts": "Use Mod+Shift+A for Waves and Mod+Shift+Y for Players to avoid shortcut conflicts.",
+    "tabShortcuts": "Mod+1 through Mod+8 select tabs by position. Mod+9 selects the last tab.",
+    "filterShortcuts": "Alt+1 through Alt+8 toggle sound filters."
+  },
+  "menus": ["File", "Edit", "View", "Go", "Sound", "Playback", "Window", "Help"],
+  "appMenu": "Pysar",
+  "groups": ["Sound list", "Playback", "Search", "View", "Window", "File", "Edit", "Sequence editor", "Help"],
+  "soundMenu": {
+    "one": [
+      "sound.play",
+      "sound.details",
+      "-",
+      "sound.openEditor",
+      "sound.replace",
+      "sound.replaceWaves",
+      "sound.changeKind",
+      "-",
+      "file.exportSounds",
+      "edit.copy",
+      "sound.duplicate",
+      "-",
+      "sound.rename",
+      "sound.delete",
+      "-",
+      "sound.findUsages",
+      "file.newSound"
+    ],
+    "several": ["file.exportSounds", "-", "edit.copy", "sound.duplicate", "-", "sound.delete", "-", "file.newSound"]
+  },
+  "commands": [
+    {
+      "id": "list.move",
+      "title": "Previous or next sound",
+      "group": "Sound list",
+      "localKeys": ["↑", "↓"],
+      "palette": false
+    },
+    {
+      "id": "list.page",
+      "title": "A page up or down",
+      "group": "Sound list",
+      "localKeys": ["Page Up", "Page Down"],
+      "palette": false
+    },
+    {
+      "id": "list.ends",
+      "title": "First or last sound",
+      "group": "Sound list",
+      "localKeys": ["Home", "End"],
+      "palette": false
+    },
+    {
+      "id": "list.extend",
+      "title": "Select several",
+      "group": "Sound list",
+      "localKeys": ["Shift+↑", "Shift+↓"],
+      "palette": false
+    },
+    {
+      "id": "edit.selectAll",
+      "title": "Select all",
+      "group": "Sound list",
+      "menu": "Edit",
+      "keys": ["Mod+A"]
+    },
+    {
+      "id": "sound.details",
+      "title": "Details",
+      "does": "Open or close Details",
+      "group": "Sound list",
+      "localKeys": ["Enter"],
+      "palette": false,
+      "aliases": ["inspector"]
+    },
+    {
+      "id": "list.collapse",
+      "title": "Back to one sound, close Details or clear the selection",
+      "group": "Sound list",
+      "localKeys": ["Esc"],
+      "palette": false
+    },
+    {
+      "id": "sound.openEditor",
+      "title": "Open in the sequence editor",
+      "group": "Sound list",
+      "menu": "Sound",
+      "localKeys": ["Mod+Enter"]
+    },
+    {
+      "id": "sound.play",
+      "title": "Play",
+      "group": "Sound list",
+      "localKeys": ["Space"],
+      "palette": false,
+      "sheet": false
+    },
+    {
+      "id": "sound.rename",
+      "title": "Rename…",
+      "group": "Sound list",
+      "menu": "Sound",
+      "localKeys": ["F2"]
+    },
+    {
+      "id": "sound.delete",
+      "title": "Delete…",
+      "group": "Sound list",
+      "menu": "Sound",
+      "localKeys": ["Del"],
+      "aliases": ["remove"]
+    },
+    {
+      "id": "sound.duplicate",
+      "title": "Duplicate",
+      "group": "Sound list",
+      "menu": "Sound",
+      "keys": ["Mod+D"],
+      "aliases": ["copy"]
+    },
+    {
+      "id": "sound.replace",
+      "title": "Replace audio…",
+      "variants": ["Replace notes…"],
+      "group": "Sound list",
+      "menu": "Sound",
+      "keys": ["Mod+R"],
+      "aliases": ["import"]
+    },
+    {
+      "id": "sound.replaceWaves",
+      "title": "Replace waves…",
+      "does": "Replace the waves a sequence plays",
+      "group": "Sound list",
+      "menu": "Sound",
+      "aliases": ["samples", "voice clips"]
+    },
+    {
+      "id": "edit.copy",
+      "title": "Copy",
+      "does": "Copy sounds",
+      "group": "Sound list",
+      "menu": "Edit",
+      "keys": ["Mod+C"]
+    },
+    {
+      "id": "edit.paste",
+      "title": "Paste",
+      "does": "Paste sounds, also into another archive",
+      "group": "Sound list",
+      "menu": "Edit",
+      "keys": ["Mod+V"]
+    },
+    {
+      "id": "sound.changeKind",
+      "title": "Convert…",
+      "does": "Make a sound a wave sound or a stream",
+      "group": "Sound list",
+      "menu": "Sound",
+      "aliases": ["change type"]
+    },
+    {
+      "id": "sound.findUsages",
+      "title": "Find usages",
+      "group": "Sound list",
+      "menu": "Sound",
+      "localKeys": ["Shift+F12"]
+    },
+    {
+      "id": "sound.menu",
+      "title": "The sound's menu",
+      "group": "Sound list",
+      "localKeys": ["Shift+F10"],
+      "palette": false
+    },
+    {
+      "id": "playback.toggle",
+      "title": "Play",
+      "variants": ["Pause"],
+      "does": "Play or pause",
+      "group": "Playback",
+      "menu": "Playback",
+      "localKeys": ["Space"]
+    },
+    {
+      "id": "playback.fromStart",
+      "title": "Play from the start",
+      "group": "Playback",
+      "menu": "Playback",
+      "localKeys": ["Shift+Space"]
+    },
+    {
+      "id": "playback.stop",
+      "title": "Stop",
+      "group": "Playback",
+      "menu": "Playback",
+      "localKeys": ["S"]
+    },
+    {
+      "id": "playback.seek",
+      "title": "Back or ahead 5 seconds",
+      "group": "Playback",
+      "localKeys": ["←", "→"],
+      "palette": false
+    },
+    {
+      "id": "playback.seekFine",
+      "title": "Back or ahead 1 second",
+      "group": "Playback",
+      "localKeys": ["Shift+←", "Shift+→"],
+      "palette": false
+    },
+    {
+      "id": "playback.restart",
+      "title": "Back to the start",
+      "group": "Playback",
+      "localKeys": ["0"],
+      "palette": false
+    },
+    {
+      "id": "playback.previous",
+      "title": "Previous sound",
+      "does": "Play the previous sound",
+      "group": "Playback",
+      "menu": "Playback",
+      "localKeys": ["Mod+←"]
+    },
+    {
+      "id": "playback.next",
+      "title": "Next sound",
+      "does": "Play the next sound",
+      "group": "Playback",
+      "menu": "Playback",
+      "localKeys": ["Mod+→"]
+    },
+    {
+      "id": "playback.loop",
+      "title": "Turn on loop",
+      "variants": ["Turn off loop"],
+      "does": "Loop on or off",
+      "group": "Playback",
+      "menu": "Playback",
+      "localKeys": ["L"],
+      "aliases": ["repeat"]
+    },
+    {
+      "id": "playback.autoplay",
+      "title": "Turn on autoplay",
+      "variants": ["Turn off autoplay"],
+      "does": "Autoplay on or off",
+      "group": "Playback",
+      "menu": "Playback",
+      "localKeys": ["A"]
+    },
+    {
+      "id": "playback.media",
+      "title": "Play or pause, previous and next",
+      "group": "Playback",
+      "windowKeys": ["Media keys"],
+      "palette": false
+    },
+    {
+      "id": "edit.find",
+      "title": "Find…",
+      "does": "Search the archive",
+      "group": "Search",
+      "menu": "Edit",
+      "keys": ["Mod+F"],
+      "windowKeys": ["Mod+K", "/"],
+      "inFields": true,
+      "aliases": ["search"]
+    },
+    {
+      "id": "edit.commands",
+      "title": "Commands…",
+      "does": "Find a command",
+      "group": "Search",
+      "menu": "Edit",
+      "keys": ["Mod+Shift+P"],
+      "palette": false
+    },
+    {
+      "id": "search.leave",
+      "title": "In the search: back to the list",
+      "group": "Search",
+      "localKeys": ["Enter", "Esc"],
+      "palette": false
+    },
+    {
+      "id": "view.sounds",
+      "title": "Sounds",
+      "group": "View",
+      "menu": "View",
+      "keys": ["Mod+Shift+L"]
+    },
+    {
+      "id": "view.events",
+      "title": "Events",
+      "group": "View",
+      "menu": "View",
+      "keys": ["Mod+Shift+E"]
+    },
+    {
+      "id": "view.banks",
+      "title": "Banks",
+      "group": "View",
+      "menu": "View",
+      "keys": ["Mod+Shift+B"]
+    },
+    {
+      "id": "view.waves",
+      "title": "Waves",
+      "group": "View",
+      "menu": "View",
+      "keys": ["Mod+Shift+A"]
+    },
+    {
+      "id": "view.groups",
+      "title": "Groups",
+      "group": "View",
+      "menu": "View",
+      "keys": ["Mod+Shift+G"]
+    },
+    {
+      "id": "view.players",
+      "title": "Players",
+      "variants": ["Mix", "Categories"],
+      "group": "View",
+      "menu": "View",
+      "keys": ["Mod+Shift+Y"]
+    },
+    {
+      "id": "view.history",
+      "title": "Version control",
+      "group": "View",
+      "menu": "View",
+      "keys": ["Mod+Shift+H"],
+      "aliases": ["history", "versions"]
+    },
+    {
+      "id": "view.problems",
+      "title": "Problems",
+      "group": "View",
+      "menu": "View",
+      "keys": ["Mod+Shift+M"]
+    },
+    {
+      "id": "view.sidebar",
+      "title": "Show sidebar",
+      "variants": ["Hide sidebar"],
+      "does": "Show or hide the sidebar",
+      "group": "View",
+      "menu": "View",
+      "keys": ["mac:Ctrl+Mod+S", "other:Ctrl+B"],
+      "runs": "host"
+    },
+    {
+      "id": "view.details",
+      "title": "Show details",
+      "variants": ["Hide details"],
+      "does": "Show or hide Details",
+      "group": "View",
+      "menu": "View",
+      "keys": ["Mod+I"],
+      "aliases": ["inspector"]
+    },
+    {
+      "id": "view.statusBar",
+      "title": "Show status bar",
+      "variants": ["Hide status bar"],
+      "does": "Show or hide the status bar",
+      "group": "View",
+      "menu": "View"
+    },
+    {
+      "id": "view.back",
+      "title": "Back",
+      "group": "View",
+      "menu": "Go",
+      "windowKeys": ["Alt+←"]
+    },
+    {
+      "id": "view.forward",
+      "title": "Forward",
+      "group": "View",
+      "menu": "Go",
+      "windowKeys": ["Alt+→"]
+    },
+    {
+      "id": "view.reveal",
+      "title": "Reveal selected sound",
+      "group": "View",
+      "menu": "Go",
+      "keys": ["Mod+J"]
+    },
+    {
+      "id": "view.fullScreen",
+      "title": "Full screen",
+      "macTitle": "Enter full screen",
+      "group": "View",
+      "menu": "View",
+      "keys": ["mac:Ctrl+Mod+F", "other:F11"],
+      "runs": "host"
+    },
+    {
+      "id": "view.devtools",
+      "title": "Developer tools",
+      "group": "View",
+      "menu": "View",
+      "keys": ["mac:Mod+Alt+I", "other:Ctrl+Shift+I"],
+      "runs": "host",
+      "debug": true,
+      "palette": false,
+      "sheet": false
+    },
+    {
+      "id": "view.previousTab",
+      "title": "Previous tab",
+      "macTitle": "Show previous tab",
+      "group": "Window",
+      "menu": "Window",
+      "keys": ["mac:Mod+Shift+[", "other:Ctrl+Shift+Tab"],
+      "localKeys": ["mac:Ctrl+Shift+Tab"],
+      "runs": "host"
+    },
+    {
+      "id": "view.nextTab",
+      "title": "Next tab",
+      "macTitle": "Show next tab",
+      "group": "Window",
+      "menu": "Window",
+      "keys": ["mac:Mod+Shift+]", "other:Ctrl+Tab"],
+      "localKeys": ["mac:Ctrl+Tab"],
+      "runs": "host"
+    },
+    {
+      "id": "view.tab",
+      "title": "Go to a tab, 9 the last",
+      "group": "Window",
+      "windowKeys": ["Mod+1…9"],
+      "palette": false
+    },
+    {
+      "id": "window.moveTab",
+      "title": "Move tab to new window",
+      "group": "Window",
+      "menu": "Window",
+      "keys": ["Mod+Shift+N"],
+      "runs": "host"
+    },
+    {
+      "id": "window.minimize",
+      "title": "Minimize",
+      "group": "Window",
+      "menu": "Window",
+      "keys": ["mac:Mod+M"],
+      "runs": "host"
+    },
+    {
+      "id": "window.maximize",
+      "title": "Maximize",
+      "macTitle": "Zoom",
+      "variants": ["Restore"],
+      "group": "Window",
+      "menu": "Window",
+      "runs": "host"
+    },
+    {
+      "id": "window.front",
+      "title": "Bring all to front",
+      "group": "Window",
+      "menu": "Window",
+      "platforms": ["mac"],
+      "runs": "host",
+      "palette": false
+    },
+    {
+      "id": "file.new",
+      "title": "New",
+      "group": "File",
+      "menu": "File",
+      "runs": "host",
+      "palette": false
+    },
+    {
+      "id": "file.newSound",
+      "title": "New sound…",
+      "variants": ["Sound…"],
+      "group": "File",
+      "menu": "File",
+      "keys": ["Mod+N"]
+    },
+    {
+      "id": "file.newArchive",
+      "title": "New archive…",
+      "variants": ["Archive…"],
+      "does": "Make an empty archive for a console",
+      "group": "File",
+      "menu": "File",
+      "aliases": ["create", "from scratch", "brsar", "bcsar", "bfsar", "sdat"]
+    },
+    {
+      "id": "file.newStreamFile",
+      "title": "New stream file…",
+      "variants": ["Stream file…"],
+      "does": "Make a stream file from a WAV, FLAC, Ogg or MP3 file",
+      "group": "File",
+      "menu": "File",
+      "aliases": ["convert", "brstm", "bcstm", "bfstm", "strm", "opus", "bwav", "ast"]
+    },
+    {
+      "id": "file.newWaveFile",
+      "title": "New wave file…",
+      "variants": ["Wave file…"],
+      "does": "Make a wave file from a WAV, FLAC, Ogg or MP3 file",
+      "group": "File",
+      "menu": "File",
+      "aliases": ["convert", "brwav", "bcwav", "bfwav", "swav", "wav"]
+    },
+    {
+      "id": "file.open",
+      "title": "Open…",
+      "group": "File",
+      "menu": "File",
+      "keys": ["Mod+O"],
+      "runs": "host"
+    },
+    {
+      "id": "file.openFolder",
+      "title": "Open folder…",
+      "group": "File",
+      "menu": "File",
+      "keys": ["Mod+Shift+O"],
+      "runs": "host"
+    },
+    {
+      "id": "file.openRecent",
+      "title": "Open recent",
+      "group": "File",
+      "menu": "File",
+      "runs": "host",
+      "palette": false
+    },
+    {
+      "id": "file.clearRecents",
+      "title": "Clear recent list",
+      "group": "File",
+      "menu": "File",
+      "runs": "host",
+      "palette": false
+    },
+    {
+      "id": "file.restoreSession",
+      "title": "Restore previous session",
+      "group": "File",
+      "menu": "File",
+      "runs": "host"
+    },
+    {
+      "id": "file.save",
+      "title": "Save",
+      "group": "File",
+      "menu": "File",
+      "keys": ["Mod+S"],
+      "runs": "host"
+    },
+    {
+      "id": "file.saveAs",
+      "title": "Save as…",
+      "group": "File",
+      "menu": "File",
+      "keys": ["Mod+Shift+S"],
+      "runs": "host"
+    },
+    {
+      "id": "file.exportSounds",
+      "title": "Export sounds…",
+      "group": "File",
+      "menu": "File",
+      "keys": ["Mod+E"]
+    },
+    {
+      "id": "file.addToArchive",
+      "title": "Add to archive…",
+      "does": "Add the open sound file to an archive as a new sound",
+      "group": "File",
+      "menu": "File"
+    },
+    {
+      "id": "file.applyPatch",
+      "title": "Apply patch…",
+      "group": "File",
+      "menu": "File"
+    },
+    {
+      "id": "file.exportPatch",
+      "title": "Export patch…",
+      "group": "File",
+      "menu": "File"
+    },
+    {
+      "id": "file.checkArchive",
+      "title": "Check archive",
+      "does": "Find damage and repair it",
+      "group": "File",
+      "menu": "File",
+      "aliases": ["repair", "diagnose", "fix", "damage"]
+    },
+    {
+      "id": "file.closeTab",
+      "title": "Close tab",
+      "group": "File",
+      "menu": "File",
+      "keys": ["Mod+W"],
+      "runs": "host"
+    },
+    {
+      "id": "file.closeWindow",
+      "title": "Close window",
+      "group": "File",
+      "menu": "File",
+      "keys": ["mac:Mod+Shift+W"],
+      "platforms": ["mac"],
+      "runs": "host"
+    },
+    {
+      "id": "app.settings",
+      "title": "Settings…",
+      "group": "File",
+      "menu": "File",
+      "macMenu": "Pysar",
+      "keys": ["Mod+,"],
+      "runs": "host",
+      "aliases": ["preferences", "options"]
+    },
+    {
+      "id": "app.quit",
+      "title": "Quit",
+      "macTitle": "Quit Pysar",
+      "group": "File",
+      "menu": "File",
+      "macMenu": "Pysar",
+      "keys": ["Mod+Q"],
+      "runs": "host",
+      "aliases": ["exit"]
+    },
+    {
+      "id": "app.services",
+      "title": "Services",
+      "group": "Window",
+      "menu": "Pysar",
+      "platforms": ["mac"],
+      "runs": "host",
+      "palette": false
+    },
+    {
+      "id": "app.hide",
+      "title": "Hide Pysar",
+      "group": "Window",
+      "menu": "Pysar",
+      "keys": ["mac:Mod+H"],
+      "platforms": ["mac"],
+      "runs": "host",
+      "palette": false,
+      "sheet": false
+    },
+    {
+      "id": "app.hideOthers",
+      "title": "Hide others",
+      "group": "Window",
+      "menu": "Pysar",
+      "keys": ["mac:Mod+Alt+H"],
+      "platforms": ["mac"],
+      "runs": "host",
+      "palette": false,
+      "sheet": false
+    },
+    {
+      "id": "app.showAll",
+      "title": "Show all",
+      "group": "Window",
+      "menu": "Pysar",
+      "platforms": ["mac"],
+      "runs": "host",
+      "palette": false
+    },
+    {
+      "id": "edit.undo",
+      "title": "Undo",
+      "named": true,
+      "group": "Edit",
+      "menu": "Edit",
+      "keys": ["Mod+Z"],
+      "runs": "host"
+    },
+    {
+      "id": "edit.redo",
+      "title": "Redo",
+      "named": true,
+      "group": "Edit",
+      "menu": "Edit",
+      "keys": ["windows:Ctrl+Y", "mac:Mod+Shift+Z", "linux:Mod+Shift+Z"],
+      "runs": "host"
+    },
+    {
+      "id": "edit.cut",
+      "title": "Cut",
+      "group": "Edit",
+      "menu": "Edit",
+      "keys": ["Mod+X"],
+      "palette": false,
+      "sheet": false
+    },
+    {
+      "id": "editor.find",
+      "title": "Find and replace…",
+      "group": "Sequence editor",
+      "localKeys": ["Mod+F"],
+      "palette": false
+    },
+    {
+      "id": "editor.label",
+      "title": "Go to a label…",
+      "group": "Sequence editor",
+      "localKeys": ["Mod+P"],
+      "palette": false
+    },
+    {
+      "id": "editor.undo",
+      "title": "Undo an MML edit",
+      "group": "Sequence editor",
+      "localKeys": ["Mod+Z"],
+      "palette": false
+    },
+    {
+      "id": "editor.redo",
+      "title": "Redo an MML edit",
+      "group": "Sequence editor",
+      "localKeys": ["windows:Ctrl+Y", "mac:Mod+Shift+Z", "linux:Mod+Shift+Z"],
+      "palette": false
+    },
+    {
+      "id": "editor.playFrom",
+      "title": "Play from the line",
+      "group": "Sequence editor",
+      "localKeys": ["Mod+Enter"],
+      "palette": false
+    },
+    {
+      "id": "editor.noteUp",
+      "title": "Notes a semitone up",
+      "group": "Sequence editor",
+      "localKeys": ["Mod+Alt+↑"],
+      "palette": false
+    },
+    {
+      "id": "editor.noteDown",
+      "title": "Notes a semitone down",
+      "group": "Sequence editor",
+      "localKeys": ["Mod+Alt+↓"],
+      "palette": false
+    },
+    {
+      "id": "editor.octaveUp",
+      "title": "Notes an octave up",
+      "group": "Sequence editor",
+      "localKeys": ["Mod+Alt+Shift+↑"],
+      "palette": false
+    },
+    {
+      "id": "editor.octaveDown",
+      "title": "Notes an octave down",
+      "group": "Sequence editor",
+      "localKeys": ["Mod+Alt+Shift+↓"],
+      "palette": false
+    },
+    {
+      "id": "details.apply",
+      "title": "Apply the changes in Details",
+      "group": "Sound list",
+      "localKeys": ["Mod+Enter"],
+      "palette": false
+    },
+    {
+      "id": "help.shortcuts",
+      "title": "Keyboard shortcuts",
+      "does": "These shortcuts",
+      "group": "Help",
+      "menu": "Help",
+      "keys": ["Mod+/"],
+      "windowKeys": ["?"],
+      "aliases": ["keys", "hotkeys"]
+    },
+    {
+      "id": "help.documentation",
+      "title": "Documentation",
+      "group": "Help",
+      "menu": "Help",
+      "runs": "host",
+      "aliases": ["docs", "manual", "help"]
+    },
+    {
+      "id": "help.whatsNew",
+      "title": "What's new",
+      "group": "Help",
+      "menu": "Help",
+      "aliases": ["releases", "changelog"]
+    },
+    {
+      "id": "help.source",
+      "title": "View source",
+      "group": "Help",
+      "menu": "Help",
+      "runs": "host",
+      "aliases": ["github"]
+    },
+    {
+      "id": "help.report",
+      "title": "Report a problem…",
+      "does": "Save Pysar's log and recent actions to send the developer",
+      "group": "Help",
+      "menu": "Help",
+      "aliases": ["bug", "crash", "feedback", "issue"]
+    },
+    {
+      "id": "help.updates",
+      "title": "Check for updates…",
+      "group": "Help",
+      "menu": "Help",
+      "macMenu": "Pysar",
+      "runs": "host"
+    },
+    {
+      "id": "help.about",
+      "title": "About Pysar",
+      "group": "Help",
+      "menu": "Help",
+      "macMenu": "Pysar",
+      "runs": "host",
+      "aliases": ["version", "credits"]
+    }
+  ]
+}

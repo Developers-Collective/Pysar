@@ -54,3 +54,8 @@ ENV/
 
 # Jupyter
 .ipynb_checkpoints/
+
+# Local game files and SDKs (never commit)
+.nintendo/
+
+node_modules/

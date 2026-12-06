@@ -1,0 +1,384 @@
+/*
+ * The Banks view's Details: the picked region, program and bank in tabs.
+ * These styles add to those of ui/details/Details.module.css. Sections have a
+ * bold heading over a hairline, without boxes.
+ */
+
+/*
+ * The sidebar doesn't scroll a SidebarTakeover's content. The tabs stay put
+ * and the panel under them scrolls.
+ */
+.inspector {
+  --kind: var(--kind-wave-rgb);
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The previous bank's details, dimmed while the picked bank loads */
+.inspector[data-stale] {
+  opacity: 0.5;
+  transition: opacity 120ms ease 150ms;
+}
+.panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 2px 14px 20px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.message {
+  margin: 14px;
+  color: var(--shell-search-muted);
+}
+.muted {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* A muted aside after a value, like the regions after a key range */
+.after {
+  margin-left: 8px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.warning {
+  color: rgb(var(--warning-rgb));
+  font-size: var(--text-sm);
+}
+
+/* Region, Program and Bank as a segmented control on a sunken track */
+.tabs {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  height: 26px;
+  margin: 10px 14px 4px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--field-sunken);
+}
+.tab {
+  min-width: 0;
+  padding: 0 8px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tab:hover:not(:disabled) {
+  color: var(--shell-foreground);
+}
+.tab[aria-selected="true"] {
+  border-color: var(--button-border);
+  background: var(--button-bg);
+  box-shadow: var(--button-shadow);
+  color: var(--shell-foreground);
+}
+.tab:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.tab:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* A tab's title row: the heading, then its buttons at the end */
+.tabHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 8px;
+}
+.tabHead > h3 {
+  min-width: 0;
+  margin: 0;
+}
+.headActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+/* The facts under the title, set apart by space */
+.subtitle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.usage[data-unplayed] {
+  color: rgb(var(--warning-rgb));
+}
+
+/* A quiet icon button in a title row, like the trash can or menu button. */
+.iconButton {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.iconButton:hover,
+.iconButton[aria-expanded="true"] {
+  background: rgb(var(--shell-tint-rgb) / 8%);
+  color: var(--shell-foreground);
+}
+.iconButton:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.iconButton svg {
+  width: 15px;
+  height: 15px;
+}
+
+/*
+ * A row on the label column, like "Wave". Its label and box line up with
+ * the number rows of the region form in WaveView.module.css.
+ */
+.field {
+  display: grid;
+  grid-template-columns: var(--label-column, 100px) minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 10px;
+  min-height: 27px;
+  padding: 3px 0;
+}
+.field > span {
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * A pop-up button of short choices keeps one width for all of them, not the
+ * row's. The button in the selector outranks the pop-up's own min-width.
+ */
+.field > button.fit {
+  justify-self: start;
+  min-width: 132px;
+}
+
+/* The buttons under a field start where the field does */
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0 calc(var(--label-column, 100px) + 10px);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+}
+
+/* A JAudio program's envelope is the program's, with a button that opens it */
+.programEnvelope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  min-height: 30px;
+}
+
+/* The bank's buttons under its name */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+/* Program # with its pencil, and the form that takes their place */
+.number {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pencil {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: -2px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.pencil svg {
+  width: 13px;
+  height: 13px;
+}
+.pencil:hover {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+.pencil:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 1px;
+}
+.numberForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.numberForm input {
+  box-sizing: border-box;
+  width: 60px;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 12%);
+  border-radius: var(--radius-sm);
+  background: rgb(var(--shell-tint-rgb) / 5%);
+  color: var(--shell-foreground);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.numberForm input:hover {
+  border-color: rgb(var(--shell-tint-rgb) / 24%);
+}
+.numberForm input:focus {
+  outline: 1px solid var(--shell-search-focus);
+  outline-offset: -1px;
+  border-color: var(--shell-search-focus);
+}
+.numberForm input[aria-invalid] {
+  border-color: rgb(var(--warning-rgb) / 70%);
+}
+
+/* IDs in monospace, and the bank file's format like ".sbnk" */
+.id {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.format {
+  padding: 0 5px;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 18%);
+  border-radius: var(--radius-xs);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+
+/*
+ * The sounds that play a program or use the bank, one row each with the
+ * sound's ID, kind and name. The rows' text lines up with the section's
+ * heading.
+ */
+.users {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 -2px;
+  padding: 0;
+  list-style: none;
+}
+.user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 26px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-foreground);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.user:hover:not(:disabled) {
+  background: var(--shell-search-hover);
+}
+.user:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.user:disabled {
+  cursor: default;
+}
+.user .id {
+  flex: none;
+  min-width: 44px;
+  text-align: right;
+}
+
+/*
+ * The kind pill's place in a row whose name has no sound. Keep its width in
+ * sync with .type in panel.module.css.
+ */
+.noKind {
+  flex: none;
+  width: 39px;
+}
+.userName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.slot {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.empty {
+  margin: 0 4px;
+  color: var(--muted);
+}
+.link {
+  margin: 6px 0 0 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.link:hover {
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inspector[data-stale] {
+    transition: none;
+  }
+}

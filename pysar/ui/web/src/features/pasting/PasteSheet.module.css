@@ -1,0 +1,655 @@
+/*
+ * The paste sheet's own parts. The stage holds the stack, the flow arrow and
+ * the drop well. Only a drag shows it. Then come the parts that sound rows
+ * and result rows share, and the bulk selection bar, the retry panel and the
+ * Options section.
+ *
+ * The sound table has SoundTable.module.css. Shared modal styles live in
+ * ui/sheet/Sheet.module.css.
+ */
+
+.stage {
+  --platform: var(--shell-tint-rgb);
+  --foot: 26px;
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  height: clamp(178px, 32vh, 220px);
+  margin: 2px 20px 12px;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 8%);
+  border-radius: var(--radius-lg);
+  background: rgb(var(--shadow-rgb) / calc(22% * var(--shade)));
+  box-shadow: inset 0 1px 12px rgb(var(--shadow-rgb) / calc(22% * var(--shade)));
+  isolation: isolate;
+}
+
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(circle, rgb(var(--shell-tint-rgb) / 17%) 0.8px, transparent 1.3px) 0 0 / 14px 14px;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 50%, var(--sheet-mask-ink) 25%, transparent 80%);
+  mask-image: radial-gradient(ellipse at 50% 50%, var(--sheet-mask-ink) 25%, transparent 80%);
+  pointer-events: none;
+}
+
+.stackCell,
+.flowCell,
+.wellCell {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 100%;
+  padding-bottom: var(--foot);
+}
+
+.stackCell {
+  z-index: 2;
+}
+
+.flowCell {
+  transition: opacity 0.25s ease;
+}
+
+[data-phase="done"] .flowCell,
+[data-phase="error"] .flowCell {
+  opacity: 0;
+}
+
+/* Slide the drop well into the center column once pasting finishes. */
+.wellCell {
+  transition: translate 0.65s var(--ease-out);
+}
+
+[data-phase="done"] .wellCell {
+  translate: -100% 0;
+}
+
+/* Absolute caption keeps the dashed line centered between stack and well. */
+.flow {
+  position: relative;
+  width: 100%;
+  padding: 0 10px 0 6px;
+  color: var(--shell-search-muted);
+  transition: opacity 0.25s ease;
+}
+
+.flow[data-quiet] {
+  opacity: 0.45;
+}
+
+.flowLine {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 12px;
+}
+
+.flowDashes {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  height: 12px;
+  overflow: visible;
+}
+
+.chevrons {
+  flex: none;
+  width: 26px;
+  height: 12px;
+  overflow: visible;
+}
+
+.dashes {
+  fill: none;
+  stroke: rgb(var(--sheet-accent));
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 5 7;
+  opacity: 0.7;
+  animation: flow 1.1s linear infinite;
+  transition:
+    opacity 0.25s ease,
+    stroke-width 0.25s ease;
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+.chevron {
+  fill: none;
+  stroke: rgb(var(--sheet-accent));
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.2;
+  animation: chevron 1.4s ease-in-out infinite;
+}
+
+@keyframes chevron {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+
+.stage[data-proximity="near"] .dashes {
+  opacity: 1;
+}
+
+.stage[data-proximity="over"] .dashes {
+  opacity: 1;
+  stroke-width: 2.6;
+}
+
+[data-phase="running"] .dashes {
+  opacity: 1;
+  animation-duration: 0.45s;
+}
+
+[data-phase="running"] .chevron {
+  animation-duration: 0.7s;
+}
+
+[data-phase="planning"] .dashes,
+.flow[data-quiet] .dashes,
+.flow[data-quiet] .chevron {
+  animation-play-state: paused;
+}
+
+.flowText {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.flowCaption {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--shell-foreground);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  opacity: 0.85;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The source and target platforms of a port, under the flow caption. */
+.transform {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.transform > [data-platform] {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: rgb(var(--platform));
+  font-weight: 600;
+}
+
+.transform svg {
+  width: 11px;
+  height: 11px;
+}
+
+/* The kind icon of a sound row, a result row and a pending row. */
+.rowIcon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 0.5px;
+  color: rgb(var(--kind));
+}
+
+[data-failed] > .rowIcon {
+  opacity: 0.6;
+}
+
+.rowNote {
+  display: flex;
+  grid-column: 2 / -1;
+  gap: 6px;
+  margin: 3px 0 1px;
+  color: rgb(var(--warning-rgb));
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.rowNote > svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 1.5px;
+}
+
+.rowNote[data-tone="blocked"] {
+  color: var(--shell-search-muted);
+}
+
+.rowNote[data-tone="render"] {
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+
+.rowNote[data-tone="render"] > svg {
+  color: rgb(var(--sheet-accent));
+}
+
+.rowNote[data-tone="loop"] {
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.rowNote[data-tone="loop"] > svg {
+  color: rgb(var(--kind-strm-rgb));
+}
+
+/* Selectable text so Edit > Copy and the copy shortcut can copy it. */
+.selectable {
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: text;
+}
+
+/* Marks a sound that went in. */
+.tick {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: rgb(var(--sheet-accent));
+  animation: tick 0.32s var(--ease-out) backwards;
+}
+
+@keyframes tick {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+.moreText {
+  margin: 0;
+  padding: 0 12px 7px 37px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+
+.retry {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 9px;
+  padding: 11px 12px 12px;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 10%);
+  border-radius: var(--radius-md);
+  background: rgb(var(--shell-tint-rgb) / 4%);
+  animation: retryIn 0.3s ease-out 0.1s backwards;
+}
+
+@keyframes retryIn {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+[data-phase="done"] .retry {
+  animation-delay: 0.55s;
+}
+
+.retry[data-stuck] {
+  border-color: rgb(var(--sheet-accent) / 30%);
+  background: rgb(var(--sheet-accent) / 7%);
+}
+
+.retryHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.retryHead > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: rgb(var(--sheet-accent));
+}
+
+.retryActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-left: 22px;
+}
+
+.retryActions > button:focus-visible {
+  outline-offset: 1px;
+}
+
+.retryActions > [data-primary] {
+  min-width: 0;
+}
+
+.retryActions > [data-kind="SEQ"] {
+  --kind: var(--kind-seq-rgb);
+}
+
+.retryActions > [data-kind="WAVE"] {
+  --kind: var(--kind-wave-rgb);
+}
+
+.retryActions > [data-kind="STRM"] {
+  --kind: var(--kind-strm-rgb);
+}
+
+.retryIcon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-left: -3px;
+  color: rgb(var(--kind, var(--shell-tint-rgb)));
+}
+
+.retryActions > [data-primary] > .retryIcon {
+  color: currentColor;
+}
+
+.bulk {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 6px 6px 6px 10px;
+  border-bottom: 1px solid rgb(var(--sheet-accent) / 24%);
+  background: rgb(var(--sheet-accent) / 10%);
+  font-size: var(--text-sm);
+  animation: bulkIn 0.18s ease-out;
+}
+
+@keyframes bulkIn {
+  from {
+    opacity: 0;
+    translate: 0 -3px;
+  }
+}
+
+.bulkField {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--shell-search-muted);
+  white-space: nowrap;
+}
+
+.bulkCount {
+  color: rgb(var(--sheet-accent));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bulk select {
+  width: auto;
+  max-width: 150px;
+}
+
+.bulk input[type="text"] {
+  width: 132px;
+  margin-top: 0;
+}
+
+.bulk > p {
+  flex-basis: 100%;
+  margin: 0 0 1px;
+}
+
+.bulkNote {
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+}
+
+.clear {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--shell-search-muted);
+  cursor: pointer;
+}
+
+.clear:hover {
+  background: rgb(var(--ink-rgb) / 7%);
+  color: var(--shell-foreground);
+}
+
+.clear:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 0;
+}
+
+.clear svg {
+  width: 12px;
+  height: 12px;
+}
+
+.options {
+  flex: none;
+}
+
+.disclosure {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.disclosure:hover {
+  background: rgb(var(--ink-rgb) / 4%);
+}
+
+.disclosure:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}
+
+.disclosure svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--shell-search-muted);
+  transition: rotate 0.18s ease;
+}
+
+.disclosure[aria-expanded="true"] svg {
+  rotate: 90deg;
+}
+
+/* What the closed Options section says of its choices. */
+.summary {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The options line up on the label column of the other sheets' forms. */
+.optionsBody {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+  padding: 6px 0 8px;
+  animation: optionsIn 0.22s ease-out;
+}
+
+@keyframes optionsIn {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+.fieldLabel {
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+  text-align: right;
+}
+
+.popup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 180px;
+  padding: 0 6px 0 8px;
+  cursor: pointer;
+}
+
+.popup > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.popup > svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--shell-search-muted);
+}
+
+.readyNote {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: rgb(var(--warning-rgb));
+}
+
+.readyNote svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+/* The footer's hint that Undo takes the paste back. */
+.undo {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  animation: undoIn 0.3s ease 0.6s backwards;
+}
+
+@keyframes undoIn {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A narrow sheet keeps the kit's 16px inset and stacks labels over options. */
+@container (width < 440px) {
+  .stage {
+    margin-inline: 16px;
+  }
+
+  .transform {
+    display: none;
+  }
+
+  .optionsBody {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .fieldLabel {
+    padding-top: 6px;
+    text-align: left;
+  }
+
+  .retryActions {
+    padding-left: 0;
+  }
+}
+
+@media (max-height: 520px) {
+  .stage {
+    --foot: 22px;
+    height: 150px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wellCell {
+    transition: none;
+  }
+
+  .dashes,
+  .chevron,
+  .tick,
+  .bulk,
+  .optionsBody {
+    animation: none;
+  }
+
+  .chevron {
+    opacity: 0.6;
+  }
+
+  .retry,
+  [data-phase="done"] .retry {
+    animation: none;
+  }
+}

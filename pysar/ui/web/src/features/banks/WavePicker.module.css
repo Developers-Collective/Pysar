@@ -1,0 +1,158 @@
+/*
+ * The Wave picker's popover: a recessed filter over the waves grouped by wave
+ * archive. Only the list scrolls, under group names that stay at its top.
+ * Each wave is one line like a menu item, with a check on the current one.
+ */
+
+/* Narrower than a popover card, like the menu of a pop-up button */
+.popover {
+  width: min(288px, calc(100vw - 16px));
+  max-height: min(320px, calc(100vh - 12px));
+  padding: 6px;
+  gap: 6px;
+  overflow: hidden;
+}
+
+/* Keep this recessed filter in sync with ui/panel/ViewFilter.module.css. */
+.filter {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 8px 0 9px;
+  box-sizing: border-box;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-sm);
+  background: rgb(var(--ink-rgb) / 4%);
+  color: var(--shell-search-muted);
+}
+.filter:focus-within {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}
+.filter svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+.filter input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-md);
+  appearance: none;
+  user-select: text;
+}
+.filter input::placeholder {
+  color: var(--shell-search-muted);
+  opacity: 1;
+}
+.filter input::-webkit-search-cancel-button,
+.filter input::-webkit-search-decoration {
+  -webkit-appearance: none;
+}
+
+/*
+ * The scroll padding keeps a wave that the arrow keys move to from hiding
+ * under its group's name. The names start where the waves' names do.
+ */
+.list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: 22px;
+  scrollbar-width: thin;
+}
+.group {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 4px 8px 3px 28px;
+  overflow: hidden;
+  background: var(--shell-popup);
+  color: var(--shell-search-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px 0 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+.option:hover {
+  background: var(--shell-search-hover);
+}
+.option:focus {
+  outline: none;
+  background: rgb(var(--accent-rgb) / 22%);
+}
+.option:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--shell-search-focus);
+}
+
+/* The check mark's column, as in a pop-up button's menu */
+.check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  color: var(--accent-text);
+}
+.check svg {
+  width: 12px;
+  height: 12px;
+}
+.name {
+  min-width: 0;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.meta {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.meta svg {
+  width: 12px;
+  height: 12px;
+}
+.tag {
+  padding: 0 5px;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 18%);
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xs);
+  line-height: 15px;
+}
+.empty {
+  margin: 4px 8px 6px;
+  color: var(--shell-search-muted);
+}

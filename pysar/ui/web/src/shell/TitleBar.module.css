@@ -1,0 +1,111 @@
+.titlebar {
+  --caption-width: 0px;
+  position: relative;
+  -webkit-app-region: drag;
+}
+
+.content {
+  /* Reserve room for the overlaid settings and caption buttons. */
+  --end-reserve: calc(var(--caption-width) + var(--corner-width, 30px) + 6px);
+  display: grid;
+
+  /*
+   * Equal sides keep the search field centered while the menus fit beside
+   * it. The field can shrink to 160px.
+   */
+  grid-template-columns:
+    minmax(var(--menus-min, min-content), 1fr)
+    minmax(160px, min(420px, 100% - 2 * var(--end-reserve) - 24px))
+    minmax(var(--end-reserve), 1fr);
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding-inline: 6px;
+}
+
+/*
+ * Custom chrome draws the traffic lights over the page. gui_lib measures their
+ * width because macOS versions differ. Until then, the page assumes 78px. The
+ * corner buttons get equal room on the right and more if needed.
+ */
+:global([data-platform="macos"][data-chrome="custom"]) .content {
+  --end-reserve: max(0px, var(--corner-width, 30px) + 12px - var(--window-controls-left, 78px));
+  padding-inline: var(--window-controls-left, 78px);
+}
+
+.menus {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+}
+
+/*
+ * The menu bar keeps every title while the search field has room to give. The
+ * field first moves off center and then shrinks to 160px. Menus that still do
+ * not fit move into More. Reserve at least enough space for the app icon and
+ * the hamburger button that replaces the titles at narrow widths.
+ *
+ * 26px is the app icon with its margin and gap. 184px is the narrowest search
+ * field with both column gaps.
+ */
+:global(:root:not([data-platform="macos"])) .content {
+  --menus-min: max(56px, min(var(--menus-width, 0px) + 26px, 100% - var(--end-reserve) - 184px));
+}
+
+.appIcon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: 4px;
+}
+
+/*
+ * Settings and its neighboring buttons sit left of the caption buttons. macOS
+ * has no caption buttons on the right.
+ */
+.corner {
+  position: absolute;
+  top: 5px;
+  right: calc(var(--caption-width) + 6px);
+  display: flex;
+  gap: 2px;
+}
+
+.menuButton {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--shell-search-muted);
+  -webkit-app-region: no-drag;
+}
+
+.menuButton:hover,
+.menuButton[aria-expanded="true"] {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+
+.menuButton:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+/*
+ * Custom chrome outside macOS: the page draws caption buttons and keeps the
+ * title bar content clear of them.
+ */
+:global([data-chrome="custom"]:not([data-platform="macos"])) .titlebar {
+  --caption-left: var(--caption-left-room, 0px);
+  --caption-width: var(--caption-right-room, 0px);
+}
+
+:global([data-chrome="custom"]:not([data-platform="macos"])) .content {
+  padding-inline-start: calc(var(--caption-left) + 6px);
+}

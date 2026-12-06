@@ -1,0 +1,97 @@
+/*
+ * The picked item's name and ID over a view's stage, with a pencil button
+ * that renames the item. The rename form replaces the title on its line, and
+ * a rename error wraps onto the line below.
+ */
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.title h2 {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.title h2[data-unnamed] {
+  color: var(--shell-search-muted);
+}
+.id {
+  flex: none;
+  color: var(--shell-search-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.pencil {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-search-muted);
+  cursor: pointer;
+}
+.pencil svg {
+  width: 14px;
+  height: 14px;
+}
+.pencil:hover:not(:disabled) {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+.pencil:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}
+.pencil:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.rename {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.field {
+  flex: 0 1 260px;
+  min-width: 120px;
+  height: 26px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-sm);
+  background: var(--field-sunken);
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-md);
+  user-select: text;
+}
+.field:focus {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}
+.field[aria-invalid="true"] {
+  border-color: rgb(var(--error-rgb) / 55%);
+}
+.renameError {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--error-text);
+  font-size: var(--text-sm);
+}

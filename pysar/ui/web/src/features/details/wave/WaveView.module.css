@@ -1,0 +1,350 @@
+/*
+ * Styles of a wave sound's Details panel. The panel reuses the stream panel's
+ * parts and their StreamView.module.css classes, here in the wave color.
+ */
+
+/*
+ * The "section" in this selector makes it outrank StreamView's own --kind.
+ * The wave color then wins whichever stylesheet loads first.
+ */
+section.inspector {
+  --kind: var(--kind-wave-rgb);
+}
+
+/*
+ * A row in Details' label column, as in Xcode's inspectors: the muted label
+ * right-aligned on the left, then the number field with its readout after
+ * it. A row with a slider puts the slider beside the label and the number
+ * at the end, with the readout under the slider.
+ *
+ * The head is a <label> so a click on the name focuses the field. It takes
+ * no box of its own, so its parts can sit in the row's grid.
+ */
+.row {
+  display: grid;
+  grid-template-columns: var(--label-column, 100px) 72px minmax(0, 1fr);
+  grid-template-areas: "label input readout";
+  align-items: center;
+  gap: 2px 10px;
+  min-height: 27px;
+  padding: 3px 0;
+}
+.row:has(> .rail) {
+  grid-template-columns: var(--label-column, 100px) minmax(0, 1fr) 72px;
+  grid-template-areas: "label rail input" ". readout readout";
+}
+.head {
+  display: contents;
+}
+.label {
+  grid-area: label;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.readout {
+  grid-area: readout;
+  min-width: 0;
+  color: rgb(var(--shell-tint-rgb) / 78%);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  /* Break between words, not inside "+1.65 semitones" */
+  overflow-wrap: break-word;
+}
+.readout[data-warn] {
+  color: rgb(var(--warning-rgb));
+}
+.box {
+  grid-area: input;
+  display: flex;
+  min-width: 0;
+}
+.head input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 27px;
+  padding: 3px 4px 3px 6px;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 12%);
+  border-radius: var(--radius-sm);
+  background: rgb(var(--shell-tint-rgb) / 5%);
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.head input:hover:not(:disabled) {
+  border-color: rgb(var(--shell-tint-rgb) / 24%);
+}
+.head input:focus {
+  outline: 1px solid var(--shell-search-focus);
+  border-color: var(--shell-search-focus);
+}
+.head input:disabled {
+  opacity: 0.55;
+}
+.head input[aria-invalid] {
+  border-color: rgb(var(--warning-rgb) / 70%);
+}
+
+/* A row whose value is the default or has no effect is shown muted */
+.row[data-idle] .label,
+.row[data-idle] .readout,
+.row[data-idle] .head input {
+  color: var(--muted);
+}
+
+.row[data-changed] .label::after,
+.changed::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 0 1px 6px;
+  border-radius: 50%;
+  background: var(--shell-dirty);
+  vertical-align: middle;
+}
+
+/* The slider track fills from the default's mark (or the start) to the value */
+
+.rail {
+  grid-area: rail;
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 16px;
+}
+.rail input {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.rail input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--shell-tint-rgb) / 14%) var(--low),
+    rgb(var(--kind)) var(--low),
+    rgb(var(--kind)) var(--high),
+    rgb(var(--shell-tint-rgb) / 14%) var(--high)
+  );
+}
+.rail input::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--knob);
+  box-shadow: 0 1px 2px rgb(var(--shadow-rgb) / calc(50% * var(--shade)));
+  -webkit-appearance: none;
+  appearance: none;
+}
+.rail input:focus {
+  outline: none;
+}
+.rail input:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.rail input:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+/* The default's mark, aligned with the thumb's center at the default */
+.rail::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: var(--mark);
+  width: 1px;
+  background: rgb(var(--shell-tint-rgb) / 32%);
+}
+.row[data-idle] .rail input::-webkit-slider-runnable-track {
+  background: rgb(var(--shell-tint-rgb) / 14%);
+}
+
+.title {
+  font-weight: inherit;
+}
+
+.choice {
+  display: grid;
+  gap: 4px;
+  padding: 2px 0 7px;
+  font-size: var(--text-sm);
+}
+.choice select {
+  width: 100%;
+  min-width: 0;
+  height: 27px;
+  padding: 3px 6px;
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-md);
+}
+.choice select:focus {
+  outline: 1px solid var(--shell-search-focus);
+  border-color: var(--shell-search-focus);
+}
+.check {
+  padding: 4px 0 2px;
+}
+.check > label {
+  margin-top: 4px;
+  font-size: var(--text-sm);
+}
+
+/* Hovering or focusing an envelope row highlights its part of the shape */
+
+.sketch {
+  display: block;
+  width: 100%;
+  height: 46px;
+  margin: 0 0 6px;
+  overflow: visible;
+}
+.sketch .area {
+  fill: rgb(var(--kind) / 9%);
+}
+.sketch .part {
+  fill: none;
+  stroke: rgb(var(--kind) / 70%);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.sketch .stop {
+  stroke: rgb(var(--shell-tint-rgb) / 30%);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+}
+.envelope:has([data-part="attack"]:is(:hover, :focus-within)) .part[data-part="attack"],
+.envelope:has([data-part="hold"]:is(:hover, :focus-within)) .part[data-part="hold"],
+.envelope:has([data-part="decay"]:is(:hover, :focus-within)) .part[data-part="decay"],
+.envelope:has([data-part="sustain"]:is(:hover, :focus-within)) .part[data-part="held"],
+.envelope:has([data-part="release"]:is(:hover, :focus-within)) .part[data-part="release"] {
+  stroke: rgb(var(--kind));
+  stroke-width: 2.5;
+}
+.envelope .row[data-part]:hover .label {
+  color: rgb(var(--kind));
+}
+
+/*
+ * A wave that doesn't loop gets a line where its samples end. The part of the
+ * envelope that the end cuts off is dotted. The play length sits below.
+ */
+.sketchBox {
+  position: relative;
+  margin: 0 0 6px;
+  padding-bottom: 13px;
+}
+.sketchBox .sketch {
+  margin: 0;
+}
+.sketch .end {
+  stroke: rgb(var(--shell-tint-rgb) / 42%);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.sketch .ghost {
+  fill: none;
+  stroke: rgb(var(--kind) / 38%);
+  stroke-width: 1.25;
+  stroke-dasharray: 1.5 2.5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+/*
+ * The label sits at the end line and shifts left by the same fraction of its
+ * own width. The label then stays inside the sketch at any width.
+ */
+.ends {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--at) * 100%);
+  transform: translateX(calc(var(--at) * -100%));
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cut {
+  color: var(--muted);
+}
+
+.more {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.more > details {
+  margin: 0;
+  border-top: 1px solid var(--hairline);
+}
+.more > details:first-child {
+  margin-top: 0;
+  border-top: 0;
+}
+.more > details[open] {
+  padding-bottom: 8px;
+}
+/* Pull the changed dot closer to the section name */
+.more summary.changed::after {
+  margin-left: -2px;
+}
+
+/* Shared fields in folded sections line up with the rows above. */
+.more details > label:has(> input[type="number"]),
+.more details > label:has(> select) {
+  column-gap: 10px;
+  min-height: 29px;
+  margin: 0;
+  padding: 5px 0;
+  font-size: var(--text-sm);
+}
+.more details > label :is(input, select) {
+  font-size: var(--text-md);
+}
+
+.problem {
+  margin: 6px 0 2px;
+  color: var(--error-text);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+/* A narrow panel leaves the slider too little room beside the number. The
+   number then sits beside the label and the slider takes the line below. */
+@container stream (width < 280px) {
+  .row:has(> .rail) {
+    grid-template-columns: var(--label-column, 100px) 72px minmax(0, 1fr);
+    grid-template-areas: "label input readout" ". rail rail";
+  }
+}
+
+@container stream (width < 200px) {
+  .more details > label:has(> input[type="number"]),
+  .more details > label:has(> select) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  .more details > label:has(> input[type="number"]) input {
+    text-align: left;
+  }
+}

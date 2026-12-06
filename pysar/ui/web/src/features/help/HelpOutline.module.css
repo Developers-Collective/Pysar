@@ -1,0 +1,65 @@
+/*
+ * The outline of a page's sections on a 1px track. The section being read
+ * shows in the accent's text color, with the selection outline on the track.
+ * Subsections hang one step further in.
+ */
+
+.outline {
+  font-size: var(--text-md);
+}
+
+.title {
+  margin: 0 0 8px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.outline ol {
+  margin: 0;
+  padding: 0;
+  border-left: 1px solid var(--shell-divider);
+  list-style: none;
+}
+
+.outline button {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 4px 0 4px 12px;
+  border: 0;
+  background: none;
+  color: var(--shell-search-muted);
+  font: inherit;
+  line-height: 1.35;
+  text-align: start;
+}
+
+.outline [data-level="3"] button {
+  padding-left: 24px;
+}
+
+.outline button:hover {
+  color: var(--shell-foreground);
+}
+
+.outline button[aria-current="location"] {
+  color: var(--accent-text);
+}
+
+.outline button[aria-current="location"]::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: -1px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--shell-selection-outline);
+}
+
+.outline button:focus-visible {
+  border-radius: var(--radius-xs);
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}

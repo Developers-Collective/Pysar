@@ -1,0 +1,50 @@
+.controls {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  -webkit-app-region: no-drag;
+}
+
+.button {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 1px solid rgb(var(--window-button-ink-rgb) / calc(14% * var(--shade)));
+  border-radius: 50%;
+  background: var(--window-button-idle);
+  color: rgb(var(--window-button-ink-rgb) / calc(65% * var(--shade)));
+}
+
+.close {
+  background: var(--window-button-close);
+}
+
+.fullscreen {
+  background: var(--window-button-fullscreen);
+}
+
+.controls[data-focused="false"] .button {
+  background: var(--window-button-idle);
+}
+
+.button svg {
+  width: 12px;
+  height: 12px;
+  opacity: 0;
+}
+
+.controls:hover .button svg,
+.button:focus-visible svg {
+  opacity: 1;
+}
+
+.button:enabled:active {
+  filter: brightness(0.8);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 2px;
+}

@@ -1,0 +1,234 @@
+/*
+ * The forms of the sheets that ask for choices: export, new sound, new stream
+ * file and replace. Sections have a muted heading and a hairline between
+ * them. Rows line up on one label column like Details, with the label muted
+ * and right-aligned and its control right beside it.
+ */
+
+.body {
+  gap: 14px;
+}
+
+.group {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.group + .group {
+  padding-top: 14px;
+  border-top: 1px solid var(--shell-divider);
+}
+
+.heading {
+  margin: 0;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 4px;
+  min-height: 28px;
+}
+
+.label {
+  min-width: 0;
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* A format row's label: the kind's icon in the kind's color, then its name. */
+.kindLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.kindLabel svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: rgb(var(--kind));
+}
+.kindLabel[data-kind="SEQ"] {
+  --kind: var(--kind-seq-rgb);
+}
+.kindLabel[data-kind="WAVE"] {
+  --kind: var(--kind-wave-rgb);
+}
+.kindLabel[data-kind="STRM"] {
+  --kind: var(--kind-strm-rgb);
+}
+
+/* Selects and segmented choices take one width. */
+.control {
+  width: min(240px, 100%);
+}
+
+select.control {
+  height: 28px;
+}
+
+.choice {
+  display: grid;
+  padding: 2px;
+}
+.choice > button {
+  height: 22px;
+  padding: 0 8px;
+}
+
+/* A number field is only as wide as a few digits and their unit. */
+.field {
+  display: flex;
+  align-items: center;
+  width: 80px;
+  height: 28px;
+  padding: 0 10px 0 0;
+  border: 1px solid var(--shell-search-border);
+  border-radius: var(--radius-sm);
+  background: rgb(var(--ink-rgb) / 5%);
+}
+
+.field:focus-within {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+.field input {
+  flex: 1 1 auto;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0 0 9px;
+  border: 0;
+  background: none;
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.unit {
+  flex: none;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+
+/* A checkbox with its own label, in the control column. */
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  cursor: default;
+}
+
+.check input {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: rgb(var(--sheet-accent));
+}
+
+.check input:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 2px;
+}
+
+/*
+ * A chosen folder or file, like a path picker in Xcode: a recessed read-only
+ * box with its icon and name, then the button that changes it. The folder it
+ * is in, or the file's facts, sit muted on a line of their own under the
+ * name. Both lines truncate, and the tooltips hold the full text.
+ */
+.place {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Fields and buttons are 28px tall. A stored path may wrap to a second line. */
+.placeBox {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--shell-search-border);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+}
+
+.placeBox > svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--shell-search-muted);
+}
+.placeBox[data-kind="SEQ"] > svg {
+  color: rgb(var(--kind-seq-rgb));
+}
+.placeBox[data-kind="WAVE"] > svg {
+  color: rgb(var(--kind-wave-rgb));
+}
+.placeBox[data-kind="STRM"] > svg {
+  color: rgb(var(--kind-strm-rgb));
+}
+
+.folderName,
+.none {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.none {
+  color: var(--shell-search-muted);
+}
+
+/*
+ * The line under a place's name. Its 32px indent is the box's border and
+ * padding, the icon and the gap, so it starts under the name.
+ */
+.detail {
+  grid-column: 2;
+  min-width: 0;
+  padding-left: 32px;
+  overflow: hidden;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The Choose button beside a place's box. */
+.choose {
+  composes: button from "../Button.module.css";
+  flex: none;
+}
+
+.conflicts {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+.conflicts li {
+  overflow-wrap: anywhere;
+}

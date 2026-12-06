@@ -1,0 +1,84 @@
+/*
+ * Command rows share the search suggestion popover's frame. Each row is one
+ * line: the title, other places to find the command and its shortcut. A
+ * disabled command says why beside its title.
+ */
+
+.popover {
+  width: max(100%, 460px);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 10px;
+  min-height: 28px;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.row[data-active] {
+  background: rgb(var(--accent-rgb) / 16%);
+}
+
+.row[data-state="disabled"] {
+  cursor: default;
+}
+
+.row[data-state="disabled"] .title {
+  opacity: 0.5;
+}
+
+.text {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.title,
+.reason {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.title {
+  flex: none;
+  max-width: 100%;
+  font-weight: 550;
+}
+
+.reason {
+  flex: 1;
+  min-width: 0;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+
+.places {
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.shortcut {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-xs);
+  background: rgb(var(--shell-tint-rgb) / 7%);
+  color: var(--shell-search-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: 17px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .places {
+    display: none;
+  }
+}

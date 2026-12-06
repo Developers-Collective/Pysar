@@ -1,0 +1,15 @@
+/* Layout and transparency tokens use the colors defined in themes/. */
+
+:root {
+  --sidebar-duration: 260ms;
+  --sidebar-easing: cubic-bezier(0.2, 0, 0, 1);
+
+  /* The content opacity setting. The window's top, popups and dialogs stay
+     opaque. */
+  --content-alpha: 1;
+  --content-background: color-mix(in srgb, var(--shell-background) calc(var(--content-alpha) * 100%), transparent);
+
+  /* Sticky list headers stay at least 70% opaque so rows scrolling beneath
+     them don't show through. */
+  --content-header: color-mix(in srgb, var(--shell-header) calc(max(var(--content-alpha), 0.7) * 100%), transparent);
+}

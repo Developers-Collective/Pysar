@@ -1,0 +1,245 @@
+/*
+ * The New sound sheet. It builds on the sheet kit and the form layout of the
+ * export sheet. The batch form lists its files in the kit's recessed table.
+ */
+
+/* The sound list's type pill (SoundList.module.css .kind) */
+.pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 39px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--radius-xs);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.055em;
+  line-height: 1;
+}
+
+.pill[data-type="SEQ"] {
+  color: rgb(var(--kind-seq-rgb));
+  background: rgb(var(--kind-seq-rgb) / 12%);
+}
+.pill[data-type="WAVE"] {
+  color: rgb(var(--kind-wave-rgb));
+  background: rgb(var(--kind-wave-rgb) / 12%);
+}
+.pill[data-type="STRM"] {
+  color: rgb(var(--kind-strm-rgb));
+  background: rgb(var(--kind-strm-rgb) / 12%);
+}
+
+/* Names and paths are data */
+.data {
+  font-family: var(--font-mono);
+}
+
+/* A live warning about a row's value sits under its control. */
+.row > .fieldProblem,
+.row > .fileProblem {
+  grid-column: 2;
+}
+
+/* Why a chosen file can't be added, under its name like the file's facts */
+.fileProblem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  padding-left: 32px;
+}
+
+/* The controls fill the control column: they hold names. */
+.control {
+  width: 100%;
+  height: 28px;
+}
+input.control {
+  padding: 0 9px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+input.control:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+input.control[aria-invalid] {
+  border-color: rgb(var(--warning-rgb) / 60%);
+}
+
+.fieldProblem {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  color: rgb(var(--warning-rgb));
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.fieldProblem svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 1px;
+}
+
+.stored {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 28px;
+}
+
+/* A stored path wraps inside its box rather than hide the file's name. */
+.storedPath {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 5px 0;
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.consequence {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+
+.consequence svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: rgb(var(--sheet-accent));
+}
+
+/*
+ * The batch form. Each row has a kind pill, a name field and a remove
+ * button. The file's facts sit under the name.
+ */
+.batch {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.batchRow {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 3px 10px;
+  padding: 7px 7px 7px 12px;
+}
+
+.batchRow + .batchRow,
+.refusedRow + .refusedRow {
+  border-top: 1px solid rgb(var(--shell-tint-rgb) / 7%);
+}
+
+.pillButton {
+  font-family: inherit;
+  cursor: pointer;
+}
+.pillButton:hover:not(:disabled) {
+  filter: brightness(1.25);
+}
+.pillButton:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 1px;
+}
+.pillButton:disabled {
+  cursor: default;
+}
+
+.batchName {
+  width: 100%;
+  height: 26px;
+  padding: 0 8px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.batchName[aria-invalid] {
+  border-color: rgb(var(--warning-rgb) / 60%);
+}
+
+.remove {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-search-muted);
+  cursor: pointer;
+}
+
+.remove:hover:not(:disabled) {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+.remove:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.remove:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.remove svg {
+  width: 12px;
+  height: 12px;
+}
+
+.batchFile {
+  grid-column: 2 / -1;
+  overflow: hidden;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.batchProblem {
+  grid-column: 2 / -1;
+}
+
+.refusedRow {
+  display: grid;
+  grid-template-columns: 14px minmax(0, auto) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: var(--text-sm);
+}
+
+.refusedRow > svg {
+  width: 14px;
+  height: 14px;
+  align-self: center;
+  color: var(--shell-search-muted);
+}
+.refusedName {
+  overflow-wrap: anywhere;
+}
+.refusedReason {
+  color: var(--shell-search-muted);
+  overflow-wrap: anywhere;
+}
+/* An unreadable file's technical text, under its reason */
+.refusedDetails {
+  grid-column: 2 / -1;
+}

@@ -1,0 +1,187 @@
+/*
+ * The picked group's stage: its title over a bar of what its bytes hold, then
+ * a table of its files or load entries that fills the rest. Only the table
+ * scrolls. The tables have their own styles.
+ */
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px 16px 0;
+}
+
+/* The last group's stage dims while the picked group's details load. */
+.stage[aria-busy="true"] > :not(dialog) {
+  opacity: 0.6;
+  transition: opacity 0.2s 0.15s;
+}
+
+.head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-height: 28px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/*
+ * What the group's bytes hold, like a storage bar. Each kind keeps the color
+ * of its sounds where it has one. Banks and other data stay neutral.
+ */
+.breakdown {
+  flex: none;
+  margin-top: 12px;
+}
+.meter {
+  display: flex;
+  gap: 1px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--field-sunken);
+}
+.segment {
+  flex: 0 1 0;
+  min-width: 3px;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: var(--text-sm);
+  list-style: none;
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.legendSize {
+  color: var(--shell-search-muted);
+  font-variant-numeric: tabular-nums;
+}
+.segment[data-category="waves"],
+.dot[data-category="waves"] {
+  background: rgb(var(--kind-wave-rgb));
+}
+.segment[data-category="sequences"],
+.dot[data-category="sequences"] {
+  background: rgb(var(--kind-seq-rgb));
+}
+.segment[data-category="streams"],
+.dot[data-category="streams"] {
+  background: rgb(var(--kind-strm-rgb));
+}
+.segment[data-category="banks"],
+.dot[data-category="banks"] {
+  background: rgb(var(--shell-tint-rgb) / 45%);
+}
+.segment[data-category="other"],
+.dot[data-category="other"] {
+  background: rgb(var(--shell-tint-rgb) / 24%);
+}
+
+/* The result of the last edit. */
+.note {
+  flex: none;
+  margin: 12px 0 0;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  line-height: 1.5;
+}
+.note {
+  background: rgb(var(--shell-tint-rgb) / 6%);
+}
+.note[data-error] {
+  background: rgb(var(--warning-rgb) / 10%);
+  color: rgb(var(--warning-rgb));
+}
+
+/* The heading or the tab bar over the table. */
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  margin: 16px 0 8px;
+}
+.barTitle {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.count,
+.tabCount {
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: rgb(var(--shell-tint-rgb) / 7%);
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-md);
+  cursor: default;
+}
+.tab:hover:not([aria-selected="true"]) {
+  background: rgb(var(--shell-tint-rgb) / 6%);
+}
+.tab[aria-selected="true"] {
+  background: var(--button-bg);
+  box-shadow: var(--button-shadow);
+}
+.tab:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+/* The table runs to the stage's edges and scrolls on its own. */
+.tableArea {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0 -16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage[aria-busy="true"] > * {
+    transition: none;
+  }
+}

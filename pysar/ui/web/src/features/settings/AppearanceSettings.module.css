@@ -1,0 +1,175 @@
+/*
+ * The color theme picker: a grid of cards, each a miniature Pysar window in
+ * the theme's colors over a one-line footer with the theme's name. Below it,
+ * the custom theme's colors and the content opacity's slider.
+ */
+
+.themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 10px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-md);
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.card:hover {
+  border-color: var(--button-border-hover);
+}
+
+.card:has(input:checked) {
+  border-color: var(--shell-search-focus);
+  box-shadow: inset 0 0 0 1px var(--shell-search-focus);
+}
+
+.card:has(input:focus-visible) {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+.card input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px 0 10px;
+  border-top: 1px solid var(--shell-divider);
+  font-size: var(--text-md);
+  white-space: nowrap;
+}
+
+.name > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card:has(input:checked) .name {
+  font-weight: 600;
+}
+
+.check {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: rgb(var(--accent-rgb));
+}
+
+/* The custom theme's three colors in a row under the cards. */
+.stops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 12px;
+}
+
+.stop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+}
+
+.stop code {
+  color: var(--shell-foreground);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.swatch {
+  flex: none;
+  width: 28px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  cursor: pointer;
+  appearance: none;
+}
+
+.swatch::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.swatch::-webkit-color-swatch {
+  border: 1px solid rgb(var(--ink-rgb) / 18%);
+  border-radius: var(--radius-xs);
+}
+
+.swatch:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 2px;
+}
+
+/* The content opacity's slider, filled with the primary color. */
+.slider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(220px, 100%);
+}
+
+.slider output {
+  flex: none;
+  width: 36px;
+  color: var(--shell-search-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.slider input {
+  flex: 1;
+  min-width: 0;
+  height: 4px;
+  margin: 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgb(var(--primary-rgb)) var(--value), rgb(var(--ink-rgb) / 14%) var(--value));
+  cursor: pointer;
+  appearance: none;
+}
+
+.slider input::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--knob);
+  box-shadow: 0 1px 4px rgb(var(--shadow-rgb) / calc(45% * var(--shade)));
+  appearance: none;
+}
+
+.slider input:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.slider input:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}

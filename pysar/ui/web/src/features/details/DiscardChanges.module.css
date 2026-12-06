@@ -1,0 +1,136 @@
+/*
+ * Discard changes in the inspector header. The confirmation goes in the line
+ * below the header.
+ */
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-right: 2px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.mark::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--shell-dirty);
+}
+
+.discard {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-search-muted);
+  cursor: pointer;
+}
+
+.discard:hover,
+.discard[data-asking] {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+
+.discard:active {
+  background: rgb(var(--ink-rgb) / 13%);
+}
+
+.discard:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 2px;
+}
+
+.discard svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.question {
+  container-type: inline-size;
+  margin-top: 2px;
+  padding: 8px 9px 9px;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 12%);
+  border-radius: var(--radius-md);
+  background: rgb(var(--shell-tint-rgb) / 4%);
+}
+
+/*
+ * Names break after underscores (breakable()). Only a word that is too long
+ * for the line breaks at any letter.
+ */
+.question p {
+  margin: 0 0 4px;
+  color: var(--shell-search-muted);
+  overflow-wrap: break-word;
+}
+
+.question p strong {
+  color: var(--shell-foreground);
+  font-weight: 600;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.cancel {
+  composes: button sm from "../../ui/Button.module.css";
+}
+
+/* A destructive confirmation takes the danger fill. */
+.confirm {
+  composes: danger sm from "../../ui/Button.module.css";
+}
+
+@container (width < 180px) {
+  .choices button {
+    flex: 1 1 100%;
+  }
+}
+
+.choices button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.error {
+  margin: 0;
+  color: var(--error-text);
+}
+
+/* The error's sentence, above the disclosure with its details */
+.error > p {
+  margin: 0;
+}
+
+.done {
+  margin: 0;
+  color: var(--shell-search-muted);
+  overflow-wrap: break-word;
+}

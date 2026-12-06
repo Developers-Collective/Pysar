@@ -1,0 +1,457 @@
+/*
+ * Shared split list-and-details layout for Groups, Players and Alto views.
+ * The two panes run edge to edge in the workspace with hairlines between
+ * them. On narrow containers the detail pane stacks beneath the list.
+ */
+
+.split {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(320px, 1fr);
+  min-height: 0;
+  border-top: 1px solid var(--shell-divider);
+}
+.split[data-wide] {
+  grid-template-columns: minmax(0, 1.1fr) minmax(400px, 1fr);
+}
+@container (max-width: 760px) {
+  .split {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .list {
+    flex: none;
+    max-height: 44vh;
+  }
+  .details {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+.filter {
+  width: 190px;
+  max-width: 40vw;
+  height: 26px;
+  padding: 0 9px;
+  box-sizing: border-box;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-sm);
+  color: var(--shell-foreground);
+  background: rgb(var(--ink-rgb) / 4%);
+  font: inherit;
+  font-size: var(--text-md);
+}
+.filter::placeholder {
+  color: var(--shell-search-muted);
+}
+.filter:focus {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}
+
+/* A table like the sound list's, with sticky headings and 30px rows. */
+.list {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-bottom: calc(6px + var(--player-clearance, 0px));
+  scroll-padding-bottom: var(--player-clearance, 0px);
+  container-type: inline-size;
+}
+.row {
+  display: grid;
+  grid-template-columns: var(--columns);
+  align-items: center;
+  min-height: 30px;
+  font-size: var(--text-md);
+}
+.row > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px;
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: nowrap;
+  border-right: 1px solid var(--column-rule);
+}
+.row > span:last-child {
+  border-right-color: transparent;
+}
+.row > [data-align="end"] {
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+.columns {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  min-height: 28px;
+  color: var(--shell-search-muted);
+  background: var(--content-header);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--shell-divider);
+  font-size: var(--text-sm);
+}
+.columns > span {
+  border-right-color: var(--shell-divider);
+}
+.item {
+  position: relative;
+  border-bottom: 1px solid rgb(var(--ink-rgb) / 3%);
+  outline: none;
+  cursor: default;
+  user-select: none;
+}
+.item:hover {
+  background: rgb(var(--ink-rgb) / 3%);
+}
+.item[aria-selected="true"] {
+  background: rgb(var(--accent-rgb) / 8%);
+}
+.item[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgb(var(--accent-rgb) / 30%);
+  pointer-events: none;
+}
+
+/*
+ * The selection outline is a gradient, and a border can't take a gradient.
+ * The ring is a gradient fill with its middle masked out. Its padding sets
+ * the ring's width.
+ */
+.item:focus-visible::after,
+.item[aria-selected="true"]:focus::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border: 0;
+  background: var(--shell-selection-outline);
+  mask:
+    linear-gradient(var(--opaque-mask) 0 0) content-box,
+    linear-gradient(var(--opaque-mask) 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.muted {
+  color: var(--shell-search-muted);
+}
+.unnamed {
+  color: var(--shell-search-muted);
+  font-style: italic;
+}
+.cellText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nothing {
+  margin: 16px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+}
+
+/* Drop optional columns first when the list container narrows. */
+@container (max-width: 430px) {
+  .row {
+    grid-template-columns: var(--columns-narrow);
+  }
+  .row > [data-optional] {
+    display: none;
+  }
+}
+
+.details {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  box-sizing: border-box;
+  padding: 16px 18px calc(22px + var(--player-clearance, 0px));
+  border-left: 1px solid var(--shell-divider);
+  font-size: var(--text-md);
+  container-type: inline-size;
+}
+
+/*
+ * When the details stack under the list, their hairline moves from the side
+ * to the top. Only the details then reach down to the floating player, so the
+ * list drops its room for the player.
+ */
+@container (max-width: 760px) {
+  .list {
+    padding-bottom: 6px;
+    scroll-padding-bottom: 0;
+  }
+  .details {
+    border-top: 1px solid var(--shell-divider);
+    border-left: 0;
+  }
+}
+.details[aria-busy="true"] .detailsBody {
+  opacity: 0.6;
+  transition: opacity 0.2s 0.15s;
+}
+.detailsHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.detailsName {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.detailsId {
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+}
+.headActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.rename {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 18%);
+  border-radius: var(--radius-sm);
+  color: var(--shell-foreground);
+  background: var(--field);
+  font: inherit;
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+}
+.input:focus {
+  outline: 1px solid var(--shell-search-focus);
+  outline-offset: -1px;
+  border-color: var(--shell-search-focus);
+}
+.input[aria-invalid="true"] {
+  border-color: rgb(var(--warning-rgb) / 70%);
+}
+.note {
+  margin: 8px 0 0;
+  color: var(--shell-search-muted);
+  line-height: 1.5;
+}
+.status {
+  margin: 10px 0 0;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: rgb(var(--shell-tint-rgb) / 6%);
+  color: var(--shell-foreground);
+  line-height: 1.5;
+}
+.status[data-error] {
+  background: rgb(var(--warning-rgb) / 10%);
+  color: rgb(var(--warning-rgb));
+}
+
+.status > p {
+  margin: 0;
+}
+
+/* Muted label on the left and right-aligned value. Long values wrap below. */
+.facts {
+  display: grid;
+  margin: 14px 0 0;
+}
+.facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 4px 0;
+}
+.facts dt {
+  color: var(--shell-search-muted);
+}
+.facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 8px;
+  min-width: 0;
+  margin: 0 0 0 auto;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.facts dd [data-tone="warning"] {
+  color: rgb(var(--warning-rgb));
+}
+.facts dd [data-tone="good"] {
+  color: var(--shell-good);
+}
+.aside {
+  color: var(--shell-search-muted);
+}
+.facts dd > svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--shell-search-muted);
+}
+.editButton {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-search-muted);
+  cursor: pointer;
+}
+.editButton svg {
+  width: 13px;
+  height: 13px;
+}
+.editButton:hover {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+.editButton:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}
+.editButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+  background: transparent;
+}
+
+.section {
+  margin-top: 22px;
+}
+.section > p {
+  margin: 0 4px;
+}
+
+/* Plain tables, like a group's files. */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--text-md);
+}
+.table th {
+  padding: 0 8px 6px;
+  border-bottom: 1px solid var(--shell-divider);
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.table td {
+  height: 28px;
+  padding: 3px 8px;
+  border-bottom: 1px solid rgb(var(--ink-rgb) / 4%);
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.table tr:last-child td {
+  border-bottom-color: transparent;
+}
+.table tbody tr:hover td {
+  background: rgb(var(--ink-rgb) / 2.5%);
+}
+.table [data-align="end"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.kindText {
+  color: var(--shell-search-muted);
+}
+.tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 18%);
+  border-radius: var(--radius-xs);
+  color: var(--shell-search-muted);
+  font-size: var(--text-xs);
+  line-height: 15px;
+  vertical-align: 1px;
+}
+
+/* A sound's row in a list. It extends the views' shared rowButton. */
+.soundRow {
+  gap: 10px;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 10px;
+  box-sizing: border-box;
+}
+.soundRow .soundId {
+  flex: none;
+  width: 44px;
+  color: var(--shell-search-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.soundRow .soundText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.more {
+  margin: 6px 4px 0;
+  color: var(--shell-search-muted);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  cursor: pointer;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.link:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+  border-radius: 3px;
+}

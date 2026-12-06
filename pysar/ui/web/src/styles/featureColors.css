@@ -1,0 +1,44 @@
+/* Fixed feature colors shared by the light and dark appearances. */
+:root {
+  --sheet-mask-ink: #000;
+  --surface-glint-rgb: 255 255 255;
+  --about-logo-dark: #222;
+  --about-logo-light: #414141;
+  --player-meter-placeholder: rgb(235 224 247 / 35%);
+  --opaque-mask: #fff;
+  --score-tooltip-surface: rgb(24 18 36);
+  --sequence-preview-shadow: rgb(14 12 22 / 85%);
+  --event-field: rgb(127 127 127 / 0.08);
+  --event-field-border: rgb(127 127 127 / 0.25);
+  --event-button: rgb(127 127 127 / 0.12);
+  --event-button-border: rgb(127 127 127 / 0.22);
+  --event-transport: rgb(92 155 255 / 0.2);
+  --event-row-border: rgb(127 127 127 / 0.15);
+  --piano-white-fill: linear-gradient(#e2dceb, #f1edf6 82%, #cdc4d8);
+  --piano-black-fill: linear-gradient(#2e2836, #16131c 85%, #3a3243);
+  --piano-white-hover: linear-gradient(#d9cdea, #e9def6);
+  --piano-black-hover: linear-gradient(#463a55, #241d2e);
+  --piano-white-live: linear-gradient(#e7aa7f, #ffd4ae);
+  --piano-black-live: linear-gradient(#c98a68, #80543f);
+  --piano-black-live-shade: linear-gradient(#0002, #0005);
+  --piano-white-border: #2c2734;
+  --piano-white-ink: #6c5f79;
+  --piano-black-border: #07060a;
+  --piano-black-ink: #a99bbb;
+  --piano-live-border: #ffffff40;
+  --piano-pressed-ink: #fff;
+  --piano-hint: #9c8cab;
+  --piano-live-ink: #312539;
+  --piano-live-hint: #423447;
+  --piano-pressed-shadow: rgb(20 10 30 / 30%);
+  --piano-live-shadow: rgb(60 30 20 / 25%);
+  --navigator-call: rgb(223 181 143 / 72%);
+  --navigator-track: rgb(148 200 176 / 78%);
+  --navigator-branch: rgb(173 145 212 / 80%);
+  --navigator-call-light: rgb(150 88 30);
+  --navigator-track-light: rgb(30 112 78);
+  --navigator-branch-light: rgb(104 70 160);
+  --window-close-pressed: #c42b1ce6;
+  --window-close-hover: #c42b1c;
+  --window-close-ink: #fff;
+}

@@ -1,85 +1,101 @@
-"""Best-effort Discord Rich Presence integration for Pysar."""
-
 from __future__ import annotations
 
 import threading
 import time
+from typing import TYPE_CHECKING
 
+if TYPE_CHECKING:
+    from pypresence import Presence
 
 DISCORD_APPLICATION_ID = "1536026395833270282"
-_DEFAULT_SMALL_IMAGE = "project"
-_RECONNECT_DELAY_SECONDS = 10.0
-_SMALL_IMAGES = frozenset({
-    "project",
-    "stream",
-    "wave_sound",
-    "sequence",
-    "bank",
-    "group",
-    "player",
-    "wave_archive",
-    "file",
-})
+DEFAULT_IMAGE = "project"
+IMAGES = frozenset({"project", "stream", "wave_sound", "sequence", "bank", "group", "player", "wave_archive", "file"})
+RECONNECT_SECONDS = 10.0
 
 
 class DiscordPresence:
-    """Publish the current Pysar tab icon without affecting editor startup."""
+    """Manage Pysar's activity in the local Discord client.
 
-    def __init__(self) -> None:
+    Connection attempts run on a background thread because Discord's socket
+    may block. Once connected, activity updates run on the calling thread.
+    Calls are protected by a lock and may come from different threads.
+
+    A missing or disconnected client does not prevent Pysar from running.
+    The latest activity is retained for the next connection attempt.
+    """
+
+    def __init__(self, *, enabled: bool = True) -> None:
         self._lock = threading.Lock()
-        self._rpc = None
-        self._small_image = _DEFAULT_SMALL_IMAGE
-        self._published_image: str | None = None
+        self._rpc: Presence | None = None
+        self._activity = (DEFAULT_IMAGE, "")
+        self._published: tuple[str, str] | None = None
+        self._enabled = enabled
         self._closed = False
         self._connecting = False
-        self._last_connection_attempt = float("-inf")
+        self._last_attempt = float("-inf")
 
     def start(self) -> None:
-        """Connect in the background so a missing Discord client is harmless."""
+        """Start connecting in the background if activity sharing is enabled."""
         with self._lock:
-            self._start_connection_locked()
+            self._connect_later()
 
-    def _start_connection_locked(self) -> None:
-        if self._closed or self._rpc is not None or self._connecting:
-            return
-        now = time.monotonic()
-        if now - self._last_connection_attempt < _RECONNECT_DELAY_SECONDS:
-            return
-        self._connecting = True
-        self._last_connection_attempt = now
-        threading.Thread(
-            target=self._connect,
-            daemon=True,
-            name="pysar-discord-rpc",
-        ).start()
+    def set_activity(self, image: str | None, state: str) -> None:
+        """Update the activity's image and state text.
 
-    def set_small_image(self, image: str | None) -> None:
-        """Set the image key that corresponds to the active application tab."""
-        image_key = self._normalise_image(image)
+        An unknown image uses DEFAULT_IMAGE. If Discord is disconnected, keep
+        the activity and request a new connection attempt.
+        """
+        activity = (image if image in IMAGES else DEFAULT_IMAGE, state)
         with self._lock:
-            self._small_image = image_key
+            self._activity = activity
             if self._rpc is None:
-                self._start_connection_locked()
+                self._connect_later()
             else:
-                self._publish_locked()
+                self._publish()
+
+    def set_enabled(self, enabled: bool) -> None:
+        """Enable or disable activity sharing with Discord.
+
+        Disabling sharing clears the displayed activity and disconnects the
+        client. The last activity is retained and published when sharing is
+        enabled again.
+        """
+        with self._lock:
+            self._enabled = enabled
+            if enabled:
+                # Enabling sharing explicitly starts a new attempt without
+                # waiting for the delay from a previous failed connection.
+                self._last_attempt = float("-inf")
+                self._connect_later()
+                return
+
+            rpc, self._rpc, self._published = self._rpc, None, None
+
+        _disconnect(rpc)
 
     def close(self) -> None:
         with self._lock:
             self._closed = True
-            rpc = self._rpc
-            self._rpc = None
-            self._published_image = None
+            rpc, self._rpc, self._published = self._rpc, None, None
 
-        if rpc is None:
+        _disconnect(rpc)
+
+    def _connect_later(self) -> None:
+        """Start a connection attempt once the retry delay has passed.
+
+        Do nothing if a connection exists or an attempt is already active. The
+        caller must hold the presence lock.
+        """
+        if self._closed or not self._enabled or self._rpc is not None or self._connecting:
             return
-        try:
-            rpc.clear()
-        except Exception:
-            pass
-        try:
-            rpc.close()
-        except Exception:
-            pass
+
+        now = time.monotonic()
+        if now - self._last_attempt < RECONNECT_SECONDS:
+            return
+
+        self._connecting = True
+        self._last_attempt = now
+        threading.Thread(target=self._connect, daemon=True, name="pysar-discord-rpc").start()
 
     def _connect(self) -> None:
         try:
@@ -94,37 +110,56 @@ class DiscordPresence:
 
         with self._lock:
             self._connecting = False
-            if self._closed:
+
+            # Sharing may have been disabled while the connection was opening.
+            if self._closed or not self._enabled:
                 try:
                     rpc.close()
                 except Exception:
                     pass
                 return
-            self._rpc = rpc
-            self._publish_locked(force=True)
 
-    def _publish_locked(self, *, force: bool = False) -> None:
-        if self._rpc is None or (not force and self._published_image == self._small_image):
+            self._rpc = rpc
+            self._publish(force=True)
+
+    def _publish(self, *, force: bool = False) -> None:
+        """Publish the current activity if it changed or force is True.
+
+        The caller must hold the presence lock. A failed update closes the
+        connection so a later activity change can request a new one.
+        """
+        if self._rpc is None or (not force and self._published == self._activity):
             return
+
+        image, state = self._activity
         try:
             self._rpc.update(
                 details="Pysar",
-                state="Editing brsar archive",
+                state=state or None,
                 large_image="pysar",
                 large_text="Pysar",
-                small_image=self._small_image,
+                small_image=image,
             )
         except Exception:
             try:
                 self._rpc.close()
             except Exception:
                 pass
-            self._rpc = None
-            self._published_image = None
+            self._rpc, self._published = None, None
             return
-        self._published_image = self._small_image
 
-    @staticmethod
-    def _normalise_image(image: str | None) -> str:
-        image_key = str(image or "").rsplit("/", 1)[-1].rsplit(".", 1)[0].lower()
-        return image_key if image_key in _SMALL_IMAGES else _DEFAULT_SMALL_IMAGE
+        self._published = self._activity
+
+
+def _disconnect(rpc: Presence | None) -> None:
+    """Clear the activity and close the connection, if there is one."""
+    if rpc is None:
+        return
+
+    # Discord may have already closed. Both cleanup steps must be attempted
+    # even if the connection no longer responds.
+    for step in (rpc.clear, rpc.close):
+        try:
+            step()
+        except Exception:
+            pass

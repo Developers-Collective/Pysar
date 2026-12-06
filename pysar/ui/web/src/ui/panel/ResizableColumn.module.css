@@ -1,0 +1,29 @@
+/*
+ * A view's column with a resize handle on its right edge. The component sets
+ * --column-min. The bounds sit in :where() with no specificity so a view's
+ * narrow layout can override them. Keep the 360px maximum in sync with
+ * MAX_WIDTH in ResizableColumn.tsx.
+ */
+:where(.column) {
+  position: relative;
+  display: flex;
+  min-width: var(--column-min);
+  max-width: 360px;
+  min-height: 0;
+}
+
+/* The handle sits over the hairline and above the neighbour's headings. */
+.column > .edge {
+  display: var(--column-edge, block);
+  inset-block: 0;
+  right: -5px;
+  z-index: 3;
+}
+.column[data-resizing] > .edge::after {
+  opacity: 0.7;
+}
+
+/* The pointer keeps the resize cursor anywhere in the window during a drag. */
+html:has(.column[data-resizing]) * {
+  cursor: col-resize !important;
+}

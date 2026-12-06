@@ -1,0 +1,406 @@
+/*
+ * The drag ghost and the drop outline. The ghost moves only by transform and
+ * lets the pointer through.
+ *
+ * data-accent picks the color of the sound type that most of the dragged
+ * sounds have, as an RGB triplet. Text on the accent is a dark shade of its
+ * hue because the theme's type colors are light. Where relative oklch colors
+ * work, the text turns a light shade on dark accents.
+ */
+.ghost,
+.zone {
+  --drag-accent: var(--accent-rgb);
+  --drag-on-accent: color-mix(in srgb, rgb(var(--drag-accent)) var(--on-fill-tint), var(--on-fill));
+}
+
+:is(.ghost, .zone)[data-accent="SEQ"] {
+  --drag-accent: var(--kind-seq-rgb);
+}
+:is(.ghost, .zone)[data-accent="WAVE"] {
+  --drag-accent: var(--kind-wave-rgb);
+}
+:is(.ghost, .zone)[data-accent="STRM"] {
+  --drag-accent: var(--kind-strm-rgb);
+}
+
+@supports (color: oklch(from red l c h)) {
+  .ghost {
+    --drag-on-accent: oklch(from rgb(var(--drag-accent)) clamp(0.24, (0.62 - l) * 1000, 0.97) min(c, 0.04) h);
+  }
+}
+
+.ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  pointer-events: none;
+  will-change: transform;
+  transition: opacity 120ms ease;
+}
+
+/* Outside the window, the window under the pointer shows its own ghost. */
+.ghost[data-outside] {
+  opacity: 0;
+}
+
+/*
+ * A drag from another window gets about 30 points a second from the host.
+ * The ghost glides between those points.
+ */
+.ghost[data-smooth] {
+  transition:
+    opacity 120ms ease,
+    transform 50ms linear;
+}
+
+/* transform-origin is the top card's icon center (ICON in DragGhost.tsx). */
+.body {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+  transform-origin: 19px 17px;
+  animation: ghost-lift 300ms var(--ease-out) both;
+}
+
+@keyframes ghost-lift {
+  from {
+    opacity: 0;
+    transform: scale(0.55) rotate(-4deg);
+  }
+
+  40% {
+    opacity: 1;
+  }
+}
+
+.stack {
+  position: relative;
+  width: 204px;
+  height: 34px;
+}
+
+.card {
+  --kind: var(--shell-tint-rgb);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 6px;
+  border: 1px solid rgb(var(--kind) / 24%);
+  border-radius: var(--radius-md);
+  background: linear-gradient(rgb(var(--kind) / 5%), rgb(var(--kind) / 5%)), var(--shell-popup);
+  box-shadow:
+    0 1px 2px rgb(var(--shadow-rgb) / calc(28% * var(--shade))),
+    0 6px 14px rgb(var(--shadow-rgb) / calc(24% * var(--shade)));
+}
+
+.card[data-kind="SEQ"] {
+  --kind: var(--kind-seq-rgb);
+}
+.card[data-kind="WAVE"] {
+  --kind: var(--kind-wave-rgb);
+}
+.card[data-kind="STRM"] {
+  --kind: var(--kind-strm-rgb);
+}
+
+.card[data-layer="0"] {
+  border-color: rgb(var(--shell-tint-rgb) / 20%);
+  background: linear-gradient(100deg, rgb(var(--kind) / 11%), rgb(var(--kind) / 3%) 60%), var(--shell-popup);
+  box-shadow:
+    0 1px 2px rgb(var(--shadow-rgb) / calc(30% * var(--shade))),
+    0 8px 18px rgb(var(--shadow-rgb) / calc(32% * var(--shade))),
+    0 22px 44px rgb(var(--shadow-rgb) / calc(26% * var(--shade)));
+}
+
+.card[data-layer="1"] {
+  transform: translate(-4px, 3px) rotate(-5deg);
+  animation: fan 340ms var(--ease-out) 40ms both;
+}
+
+.card[data-layer="2"] {
+  transform: translate(5px, 4px) rotate(5deg);
+  animation: fan 340ms var(--ease-out) 80ms both;
+}
+
+@keyframes fan {
+  from {
+    transform: none;
+  }
+}
+
+.kind {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  color: rgb(var(--kind));
+  background: rgb(var(--kind) / 16%);
+  box-shadow: inset 0 0 0 1px rgb(var(--kind) / 24%);
+}
+
+.kind svg {
+  width: 14px;
+  height: 14px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--shell-foreground);
+  font-size: var(--text-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.number {
+  flex: none;
+  color: var(--shell-search-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.count {
+  position: absolute;
+  top: -9px;
+  right: -10px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgb(var(--drag-accent));
+  color: var(--drag-on-accent);
+  box-shadow:
+    0 0 0 2px var(--shell-background),
+    0 3px 8px rgb(var(--shadow-rgb) / calc(35% * var(--shade)));
+  font-size: var(--text-sm);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  animation: count-pop 380ms var(--ease-out) 100ms both;
+}
+
+@keyframes count-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+/*
+ * StatusChip sets the chip's width from its content so the width can
+ * transition. The ring is an inset shadow instead of a border. That way the
+ * chip is exactly as wide as its content.
+ */
+.chip {
+  display: flex;
+  height: 26px;
+  margin-left: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  color: var(--shell-foreground);
+  background: color-mix(in srgb, var(--shell-popup) 92%, transparent);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--shell-tint-rgb) / 16%),
+    0 6px 18px rgb(var(--shadow-rgb) / calc(34% * var(--shade)));
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition:
+    width 220ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    color 180ms ease,
+    opacity 180ms ease;
+}
+
+.chip:is([data-kind="copy"], [data-kind="port"]) {
+  background: color-mix(in srgb, var(--shell-popup) 80%, rgb(var(--drag-accent)));
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--drag-accent) / 60%),
+    0 6px 18px rgb(var(--shadow-rgb) / calc(34% * var(--shade)));
+}
+
+.chip[data-kind="none"] {
+  color: var(--shell-search-muted);
+  opacity: 0.8;
+}
+
+.chipContent {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  max-width: 300px;
+  height: 100%;
+  padding: 0 11px 0 9px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  animation: chip-in 180ms ease-out both;
+}
+
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+.chipContent svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+.chipLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Platform colors match PlatformBadge.module.css. */
+.route {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.route > svg {
+  width: 10px;
+  height: 10px;
+  opacity: 0.7;
+}
+
+.route [data-platform] {
+  display: inline-flex;
+  color: rgb(var(--platform-other-rgb));
+}
+
+.route [data-platform] svg {
+  width: 13px;
+  height: 13px;
+}
+
+.route [data-platform="DS"] {
+  color: rgb(var(--platform-ds-rgb));
+}
+.route [data-platform="GameCube"] {
+  color: rgb(var(--platform-gamecube-rgb));
+}
+.route [data-platform="3DS"] {
+  color: rgb(var(--platform-3ds-rgb));
+}
+.route [data-platform="Wii"] {
+  color: rgb(var(--platform-wii-rgb));
+}
+.route [data-platform="Wii U"] {
+  color: rgb(var(--platform-wiiu-rgb));
+}
+
+/* Drop outline over the active tab's list (WorkspaceDropZone). */
+.zone {
+  position: fixed;
+  z-index: 999;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: zone-in 160ms ease-out both;
+}
+
+.zone::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 2px dashed rgb(var(--drag-accent) / 65%);
+  border-radius: var(--radius-lg);
+  background: rgb(var(--drag-accent) / 5%);
+}
+
+@keyframes zone-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 48px);
+  height: 34px;
+  padding: 0 10px 0 11px;
+  border-radius: 999px;
+  color: var(--shell-foreground);
+  background: var(--shell-popup);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--drag-accent) / 45%),
+    0 12px 32px rgb(var(--shadow-rgb) / calc(45% * var(--shade)));
+  font-size: var(--text-md);
+  font-weight: 500;
+  white-space: nowrap;
+  animation: pill-in 280ms var(--ease-out) both;
+}
+
+.pill > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: rgb(var(--drag-accent));
+}
+
+.pillText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pillText strong {
+  font-weight: 650;
+}
+
+@keyframes pill-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.94);
+  }
+}
+
+/*
+ * Page-wide drag cursor. useSoundDrag sets html[data-sound-drag] to "hold" or
+ * "copy".
+ */
+:global(html[data-sound-drag]),
+:global(html[data-sound-drag]) * {
+  cursor: grabbing !important;
+}
+
+:global(html[data-sound-drag="copy"]),
+:global(html[data-sound-drag="copy"]) * {
+  cursor: copy !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .body,
+  .card[data-layer],
+  .count,
+  .chipContent,
+  .zone,
+  .pill {
+    animation: none;
+  }
+
+  .chip {
+    transition: none;
+  }
+}

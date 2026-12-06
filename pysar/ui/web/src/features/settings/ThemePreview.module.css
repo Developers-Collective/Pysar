@@ -1,0 +1,106 @@
+/*
+ * A miniature Pysar window: the chrome gradient with a title strip on top and
+ * a sidebar on the left, around a rounded island like the workspace. The
+ * island holds three rows of sounds and a pill in the primary color.
+ */
+
+.window {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  grid-template-rows: 11px minmax(0, 1fr);
+  height: 68px;
+  padding: 0 6px 6px 0;
+  background: var(--shell-chrome);
+  color: var(--shell-search-muted);
+}
+
+/* Three dots for the window's buttons at the start of the title strip. */
+.dots {
+  grid-column: 1 / -1;
+  align-self: center;
+  width: 3px;
+  height: 3px;
+  margin-left: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow:
+    5px 0 currentColor,
+    10px 0 currentColor;
+  opacity: 0.7;
+}
+
+/* The sidebar's current row: an accent tint with the selection outline. */
+.rail {
+  position: relative;
+}
+
+.rail::before,
+.rail::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  height: 7px;
+}
+
+.rail::before {
+  right: 3px;
+  left: 3px;
+  border-radius: 2px;
+  background: rgb(var(--accent-rgb) / 18%);
+}
+
+.rail::after {
+  left: 0;
+  width: 2px;
+  border-radius: 0 1px 1px 0;
+  background: var(--shell-selection-outline);
+}
+
+.island {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 8px;
+  border: 1px solid var(--shell-divider);
+  border-radius: 4px;
+  background: var(--shell-background);
+}
+
+/* A row of sounds: its kind's color, then a muted line for its name. */
+.island > span {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--kind)) 0 10px,
+    transparent 10px 14px,
+    rgb(var(--shell-tint-rgb) / 24%) 14px
+  );
+}
+
+.island > [data-kind="seq"] {
+  --kind: var(--kind-seq-rgb);
+}
+
+.island > [data-kind="wave"] {
+  --kind: var(--kind-wave-rgb);
+  width: 82%;
+}
+
+.island > [data-kind="strm"] {
+  --kind: var(--kind-strm-rgb);
+  width: 64%;
+}
+
+/* The primary color, like a primary button's fill. */
+.island::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 10px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgb(var(--primary-rgb));
+}

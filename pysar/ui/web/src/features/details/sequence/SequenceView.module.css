@@ -1,0 +1,413 @@
+/*
+ * The styles of a sequence's Details. They build on the classes of
+ * Details.module.css, StreamInspector.module.css and WaveView.module.css in
+ * the sequence color. Track colors come from trackColors.ts.
+ */
+
+/*
+ * The section in the selector outranks the stream --kind of Details.module.css.
+ * The order of the stylesheets doesn't matter then.
+ */
+section.inspector {
+  --kind: var(--kind-seq-rgb);
+}
+
+.timeline {
+  position: relative;
+  box-sizing: border-box;
+  height: 76px;
+  border: 1px solid rgb(var(--kind) / 16%);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.timeline[data-seekable] {
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.timeline[data-seekable]:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.timeline[data-scrubbing] {
+  cursor: grabbing;
+}
+/* Previous overview, dimmed while a refetch runs */
+.timeline[data-stale] .lanes,
+[data-stale] dd {
+  opacity: 0.55;
+  transition: opacity 120ms ease;
+}
+
+.lanes {
+  position: absolute;
+  inset: 7px 0;
+  display: grid;
+  grid-template-rows: repeat(var(--lanes), minmax(0, 1fr));
+}
+.lane {
+  position: relative;
+}
+.lane::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: rgb(var(--shell-tint-rgb) / 5%);
+}
+.lane > span {
+  position: absolute;
+  top: 50%;
+  box-sizing: border-box;
+  min-width: 2px;
+  height: var(--bar);
+  border-radius: calc(var(--bar) / 2);
+  background: rgb(var(--track) / var(--level));
+  transform: translateY(-50%);
+}
+/* Notes held at the end until the game stops them run past the edge */
+.lane > span[data-held] {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+/*
+ * While playing, the part ahead is gray and a clipped colored copy shows
+ * what's been heard
+ */
+.lanes[data-ahead] .lane > span {
+  background: rgb(var(--shell-tint-rgb) / 26%);
+}
+.lanes[data-heard] .lane::before {
+  content: none;
+}
+/* Hovering a track dims the others */
+.lanes[data-focus] .lane:not([data-hot]) > span {
+  opacity: 0.25;
+}
+.lane[data-hot]::before {
+  background: rgb(var(--track) / 22%);
+}
+
+.loop {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  border-left: 1px dashed rgb(var(--accent-rgb) / 70%);
+  background: rgb(var(--accent-rgb) / 10%);
+}
+/* Muted area past a timed-out pass's cut. Sits above the lanes so its hint
+   shows. */
+.cut {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  border-left: 1px solid rgb(var(--shell-tint-rgb) / 16%);
+  background: rgb(var(--shell-tint-rgb) / 5%);
+}
+.cutMark {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+}
+.cutMark::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 1px;
+  height: 3px;
+  background: currentColor;
+}
+.playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1.5px solid var(--shell-foreground);
+  transform: translateX(-0.75px);
+}
+/* A dot on the playhead per track holding a note */
+.held {
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  width: 0;
+  display: grid;
+  grid-template-rows: repeat(var(--lanes), minmax(0, 1fr));
+}
+.held > span {
+  position: relative;
+}
+.held > span[data-on]::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: calc(var(--bar) + 1px);
+  height: calc(var(--bar) + 1px);
+  border-radius: 50%;
+  background: rgb(var(--track));
+  box-shadow: 0 0 0 1px var(--sequence-preview-shadow);
+  transform: translate(-50%, -50%);
+}
+
+/* Loading shimmer. The section selector outranks the hero's own background */
+section.inspector .timeline[data-pending] {
+  background: linear-gradient(
+    90deg,
+    rgb(var(--shell-tint-rgb) / 3%),
+    rgb(var(--shell-tint-rgb) / 9%),
+    rgb(var(--shell-tint-rgb) / 3%)
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* Centered caption for a silent sound or a missing timeline */
+.timeline:is([data-silent], [data-note]) {
+  display: grid;
+  place-items: center;
+  height: 64px;
+}
+.caption {
+  position: relative;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  letter-spacing: 0.01em;
+}
+/* Silent sound: an empty staff with a rest on the middle line */
+.staff {
+  position: absolute;
+  inset: 13px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.staff > span {
+  height: 1px;
+  background: rgb(var(--shell-tint-rgb) / 7%);
+}
+.timeline[data-silent] {
+  grid-template-columns: auto auto;
+  justify-content: center;
+  column-gap: 10px;
+}
+.rest {
+  position: relative;
+  width: 12px;
+  height: 5px;
+  margin-top: -5px;
+  border-radius: 1px;
+  background: rgb(var(--shell-tint-rgb) / 34%);
+}
+.timeline[data-silent] .caption {
+  padding: 0 6px;
+  background: none;
+}
+
+.skeleton {
+  display: inline-block;
+  width: 4.5em;
+  max-width: 100%;
+  height: 10px;
+  margin: 5px 0 3px;
+  vertical-align: middle;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--shell-tint-rgb) / 5%),
+    rgb(var(--shell-tint-rgb) / 11%),
+    rgb(var(--shell-tint-rgb) / 5%)
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* Labeled select (player, bank) with a changed mark after the label */
+
+/* In Details' label column: the muted label right-aligned on the left, the
+   select beside it. A choice like Start has no label of its own and takes
+   the whole width. */
+.choice {
+  display: grid;
+  grid-template-columns: var(--label-column, 100px) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  padding: 3px 0;
+  font-size: var(--text-sm);
+}
+.choice:not(:has(> .choiceLabel)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.choiceLabel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.choice select {
+  width: 100%;
+  min-width: 0;
+  height: 27px;
+  padding: 3px 6px;
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-md);
+}
+.choice select:focus {
+  outline: 1px solid var(--shell-search-focus);
+  outline-offset: -1px;
+  border-color: var(--shell-search-focus);
+}
+.choice select:disabled {
+  opacity: 0.55;
+}
+.choice[data-changed] .choiceLabel::after,
+.checkLabel[data-changed]::after {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin: 0 0 1px 6px;
+  border-radius: 50%;
+  background: var(--shell-dirty);
+  vertical-align: middle;
+}
+/* A section heading that labels a choice without its own label, like Start.
+   It looks like every other section header. The header's rule for its muted
+   count would otherwise reach this span too. */
+.inspector h4 > .title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.banks {
+  display: grid;
+}
+/* An empty bank slot is muted */
+.choice select:has(option[value=""]:checked) {
+  color: var(--muted);
+}
+
+.problem {
+  margin: 8px 0 0;
+  color: var(--error-text);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+/* Unsupported by pysar_core: muted, not alarming */
+.problem[data-calm] {
+  color: var(--muted);
+}
+
+/* .inspector outranks the settings' own margin above their first fold */
+.inspector .shared {
+  margin: 10px 0 -4px;
+}
+.shared[open] {
+  margin-bottom: 0;
+  padding-bottom: 2px;
+}
+.shared summary > span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+.sharers {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sharers > li {
+  display: grid;
+  gap: 1px;
+  padding: 5px 0;
+  font-size: var(--text-sm);
+}
+.sharer {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.label {
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+/* .inspector outranks the settings' own button styles */
+.inspector .all {
+  width: 100%;
+  margin-top: 0;
+  padding: 6px 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: rgb(var(--kind));
+  font-size: var(--text-sm);
+  text-align: left;
+}
+.inspector .all:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  section.inspector .timeline[data-pending],
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* Wide: each sharing sound's label beside its name */
+@container stream (width >= 300px) {
+  .sharers > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    align-items: baseline;
+  }
+  .label {
+    text-align: right;
+  }
+}
+@container stream (width < 200px) {
+  .shared summary {
+    flex-wrap: wrap;
+  }
+  .shared summary > span {
+    flex-basis: 100%;
+    margin-left: 12px;
+  }
+}

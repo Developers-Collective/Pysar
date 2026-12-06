@@ -1,0 +1,12 @@
+/* The chosen section's name in the island's bar. */
+.title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+/* The section's settings, lined up with the title above them. */
+.page {
+  max-width: 640px;
+  padding: 18px 20px 28px;
+}

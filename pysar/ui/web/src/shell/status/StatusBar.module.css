@@ -1,0 +1,292 @@
+/*
+ * The status bar continues the window's chrome below the workspace. Color
+ * marks problem severity and unsaved edits as it does elsewhere in the app.
+ */
+.bar {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 24px;
+  min-width: 0;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--shell-divider);
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/*
+ * When the workspace is a card with room below it, the bar draws no top line.
+ * A transparent border would still show a dark line because the ::before layer
+ * covers only the padding box.
+ */
+.bar[data-framed] {
+  border-top: 0;
+}
+
+/*
+ * The horizontal gradient matches the chrome above each part of the bar. A
+ * separate layer applies the content opacity to the background alone. Keep it
+ * in sync with .chrome::before in App.module.css.
+ */
+.bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--shell-chrome) fixed;
+  opacity: var(--content-alpha);
+  pointer-events: none;
+}
+
+/*
+ * Work without a known length, like opening an archive: a line runs along the
+ * bar's top edge, and the bar names the work (.activity).
+ */
+.bar[data-busy]::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 28%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgb(var(--accent-rgb)), rgb(var(--accent-2-rgb)), transparent);
+  animation: busy 1.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes busy {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(360%);
+  }
+}
+
+.activity {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  max-width: 60%;
+  color: var(--shell-foreground);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+/* The bar's line height of 1 would clip an underscore in a file name. */
+.activityText {
+  min-width: 0;
+  overflow: hidden;
+  line-height: 16px;
+  text-overflow: ellipsis;
+}
+
+.spinner {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  box-sizing: border-box;
+  border: 1.5px solid rgb(var(--ink-rgb) / 18%);
+  border-top-color: rgb(var(--accent-rgb));
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Without motion the line rests across the whole bar and the ring stands. */
+@media (prefers-reduced-motion: reduce) {
+  .bar[data-busy]::after {
+    width: 100%;
+    opacity: 0.6;
+    animation: none;
+  }
+
+  .spinner {
+    animation: none;
+  }
+}
+
+/* macOS rounds the window's bottom corners more. */
+:global(:root[data-platform="macos"]) .bar {
+  padding: 0 14px;
+}
+
+.left {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.selection,
+.note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.selection {
+  color: var(--shell-foreground);
+}
+
+.counts {
+  display: flex;
+  flex: none;
+  gap: 10px;
+}
+
+.note[data-dirty] {
+  color: var(--shell-dirty);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.id {
+  color: var(--shell-search-muted);
+}
+
+.right {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.slot {
+  display: inline-flex;
+  align-items: center;
+}
+
+/*
+ * The jobs slot while the overflow menu holds the indicator or no jobs show.
+ * Only the indicator's tray renders then.
+ */
+.slot[data-parked] {
+  display: contents;
+}
+
+.item,
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: default;
+}
+
+button.item:hover:not(:disabled),
+.more:hover,
+.more[aria-expanded="true"] {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+
+button.item:disabled {
+  opacity: 0.7;
+}
+
+.item:focus-visible,
+.more:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}
+
+.icon {
+  display: inline-flex;
+}
+
+.icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.icon [data-severity="warning"] {
+  color: rgb(var(--warning-rgb));
+}
+
+.icon [data-severity="error"] {
+  color: var(--shell-error);
+}
+
+/* Long readouts are truncated so one view cannot take the whole bar. */
+.readout {
+  display: inline-block;
+  max-width: 320px;
+  overflow: hidden;
+  line-height: 20px;
+  text-overflow: ellipsis;
+}
+
+/* The unsaved changes dot. */
+.dirty {
+  width: 7px;
+  height: 7px;
+  margin: 0 3px;
+  border-radius: 50%;
+  background: var(--shell-dirty);
+}
+
+.more {
+  justify-content: center;
+  width: 24px;
+  padding: 0;
+}
+
+.more svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* The shortcuts button ends the bar. Its tooltip lists the view's keys. */
+.help {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: default;
+}
+
+.help:hover {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+
+.help:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}

@@ -1,0 +1,70 @@
+.bar {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* The titles look like the ones in VS Code's menu bar. */
+.title {
+  flex: none;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-lg);
+  line-height: 26px;
+  white-space: nowrap;
+  cursor: default;
+  -webkit-app-region: no-drag;
+}
+
+.title:hover,
+.title[aria-expanded="true"] {
+  background: var(--shell-search-hover);
+}
+
+.title:focus {
+  outline: 1px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}
+
+.title[aria-disabled="true"] {
+  opacity: 0.45;
+}
+
+:global([data-inactive]) .title:not([aria-expanded="true"]) {
+  color: rgb(var(--ink-rgb) / 55%);
+}
+
+.more {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  padding: 0;
+  color: var(--shell-search-muted);
+}
+
+.more:hover,
+.more[aria-expanded="true"] {
+  color: var(--shell-foreground);
+}
+
+.mnemonic {
+  text-decoration: underline;
+}
+
+.measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  visibility: hidden;
+  pointer-events: none;
+}

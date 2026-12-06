@@ -1,0 +1,390 @@
+/*
+ * The program's keys: the region map over the piano, the zoom and the
+ * velocity the keys play. Sample zones are tinted in the wave color and the
+ * picked ones take the accent. Sequence usage keeps the sequence color.
+ */
+
+/* The map: blocks over the keys they play. Louder velocities sit higher. */
+.above {
+  position: relative;
+  margin-bottom: 4px;
+}
+.map {
+  position: relative;
+  border-radius: var(--radius-xs);
+  background: repeating-linear-gradient(90deg, rgb(var(--shell-tint-rgb) / 3%) 0 1px, transparent 1px 91px);
+}
+.zone {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  min-width: 3px;
+  padding: 0 0 3px 4px;
+  box-sizing: border-box;
+  overflow: clip;
+  border: 1px solid rgb(var(--kind-wave-rgb) / 38%);
+  border-radius: var(--radius-xs);
+  background: rgb(var(--kind-wave-rgb) / 12%);
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-xs);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.zone[data-shade="1"] {
+  background: rgb(var(--kind-wave-rgb) / 18%);
+}
+.zone:hover {
+  filter: brightness(1.3);
+}
+.zone[aria-selected="true"] {
+  z-index: 1;
+  border-color: transparent;
+  background: rgb(var(--accent-rgb) / 26%);
+}
+
+/* The selection outline is a gradient, and no border takes a gradient. The
+   ring is a gradient fill with its middle masked out. Its padding is the
+   ring's width. */
+.zone[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: var(--shell-selection-outline);
+  mask:
+    linear-gradient(var(--opaque-mask) 0 0) content-box,
+    linear-gradient(var(--opaque-mask) 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.zone:focus-visible {
+  z-index: 2;
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.zone[data-narrow]:not([data-dragging]) span {
+  display: none;
+}
+.zone[data-dragging] {
+  z-index: 3;
+  overflow: visible;
+}
+.zone .zoneKeys {
+  color: var(--shell-search-muted);
+  font-size: var(--text-xs);
+}
+/* A region that none of the bank's sequences play */
+.zone[data-unused] {
+  border-style: dashed;
+  opacity: 0.65;
+}
+.zone[data-unused][aria-selected="true"] {
+  opacity: 1;
+}
+/* Keys inside the program's range that no region plays. */
+.gap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  pointer-events: none;
+  background: rgb(var(--warning-rgb) / 12%);
+}
+/*
+ * Keys that no region plays, in a bank that can be changed. The plus in
+ * their middle adds a region on them. Only the plus takes the pointer, so a
+ * double click beside it still reaches the map.
+ */
+.free {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 1px dashed transparent;
+  border-radius: var(--radius-xs);
+  pointer-events: none;
+}
+.free[data-end="low"] {
+  justify-items: end;
+  padding-right: 4px;
+}
+.free[data-end="high"] {
+  justify-items: start;
+  padding-left: 4px;
+}
+.free:has(.add:hover) {
+  border-color: rgb(var(--accent-rgb) / 70%);
+  background: rgb(var(--accent-rgb) / 8%);
+}
+.add {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 22%);
+  border-radius: 50%;
+  background: rgb(var(--shell-tint-rgb) / 8%);
+  color: var(--shell-search-muted);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.add:hover {
+  border-color: rgb(var(--accent-rgb));
+  background: rgb(var(--accent-rgb) / 26%);
+  color: var(--shell-foreground);
+}
+.add svg {
+  width: 12px;
+  height: 12px;
+}
+/* A region that overlaps another or plays no wave */
+.zone[data-problem] {
+  border-color: rgb(var(--warning-rgb) / 80%);
+}
+/* Where dragged WAV files would go */
+.zone[data-drop] {
+  z-index: 2;
+  border: 2px solid rgb(var(--accent-rgb));
+  background: rgb(var(--accent-rgb) / 32%);
+  opacity: 1;
+}
+/*
+ * The handles of a picked block. Its sides drag its key range. When the
+ * program splits by velocity, its top and bottom drag its velocity range.
+ */
+.edge {
+  position: absolute;
+  z-index: 2;
+  border-radius: 2px;
+}
+.edge[data-edge="left"],
+.edge[data-edge="right"] {
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: ew-resize;
+}
+.edge[data-edge="left"] {
+  left: 0;
+}
+.edge[data-edge="right"] {
+  right: 0;
+}
+.edge[data-edge="top"],
+.edge[data-edge="bottom"] {
+  left: 6px;
+  right: 6px;
+  height: 6px;
+  cursor: ns-resize;
+}
+.edge[data-edge="top"] {
+  top: 0;
+}
+.edge[data-edge="bottom"] {
+  bottom: 0;
+}
+.edge:hover {
+  background: rgb(var(--accent-rgb) / 70%);
+}
+/*
+ * A nub on each handle shows that the edge drags. It sits against the
+ * block's outline and stays clear of the block's label.
+ */
+.edge::after {
+  content: "";
+  position: absolute;
+  background: var(--shell-selection-outline);
+}
+.edge[data-edge="left"]::after,
+.edge[data-edge="right"]::after {
+  top: 50%;
+  width: 3px;
+  height: 14px;
+  margin-top: -7px;
+}
+.edge[data-edge="left"]::after {
+  left: 0;
+  border-radius: 0 2px 2px 0;
+}
+.edge[data-edge="right"]::after {
+  right: 0;
+  border-radius: 2px 0 0 2px;
+}
+.edge[data-edge="top"]::after,
+.edge[data-edge="bottom"]::after {
+  left: 50%;
+  width: 14px;
+  height: 3px;
+  margin-left: -7px;
+}
+.edge[data-edge="top"]::after {
+  top: 0;
+  border-radius: 0 0 2px 2px;
+}
+.edge[data-edge="bottom"]::after {
+  bottom: 0;
+  border-radius: 2px 2px 0 0;
+}
+.zone[data-narrow] .edge::after {
+  display: none;
+}
+.map[data-editable] {
+  cursor: copy;
+}
+.map[data-editable] .zone {
+  cursor: pointer;
+}
+/*
+ * A block's label stays in view while any part of the block is in view. That
+ * holds when the keys are scrolled sideways too.
+ */
+.zone span {
+  position: sticky;
+  left: 4px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Keys and velocities the bank's sequences play, behind the blocks */
+.used {
+  position: absolute;
+  border-radius: 1px;
+  background: rgb(var(--kind-seq-rgb) / 60%);
+  pointer-events: none;
+}
+/* The key under the pointer, and where dropped WAVs would start new keys */
+.hoverColumn {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 4;
+  background: rgb(var(--shell-tint-rgb) / 8%);
+  pointer-events: none;
+}
+.kitColumn {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 4;
+  border-left: 2px solid rgb(var(--accent-rgb));
+  background: rgb(var(--accent-rgb) / 10%);
+  pointer-events: none;
+}
+
+/* The key strip scrolls sideways */
+.keys {
+  flex: none;
+  padding: 12px 14px;
+}
+.keysControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
+  margin-bottom: 7px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+.keysControls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.keysVelocity input {
+  width: 70px;
+  accent-color: rgb(var(--accent-rgb));
+}
+.keysValue {
+  min-width: 22px;
+  color: var(--shell-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.keysNow {
+  flex: 1 1 120px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--shell-search-muted);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.keysNow[data-drop] {
+  color: var(--accent-text);
+}
+.keysScroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 3px;
+  border-radius: var(--radius-xs);
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--shell-tint-rgb) / 25%) transparent;
+}
+.keysScroll[data-drop] {
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 55%);
+}
+
+/* Zoom of the keys and the map */
+.zoom {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+.zoomButton,
+.fit {
+  height: 22px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-search-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.zoomButton {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  padding: 0;
+}
+.zoomButton svg {
+  width: 14px;
+  height: 14px;
+}
+.fit {
+  padding: 0 8px;
+}
+.zoomButton:hover:not(:disabled),
+.fit:hover:not(:disabled) {
+  background: rgb(var(--shell-tint-rgb) / 7%);
+  color: var(--shell-foreground);
+}
+.fit[aria-pressed="true"] {
+  background: rgb(var(--shell-tint-rgb) / 8%);
+  color: var(--shell-foreground);
+}
+.zoomButton:disabled,
+.fit:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.zoomButton:focus-visible,
+.fit:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}
+.keysError {
+  margin: 6px 0 0;
+  color: rgb(var(--warning-rgb));
+  font-size: var(--text-sm);
+}

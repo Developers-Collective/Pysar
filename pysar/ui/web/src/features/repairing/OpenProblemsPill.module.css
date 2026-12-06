@@ -1,0 +1,67 @@
+/*
+ * The open problems notice in the list heading. It is one bordered button at
+ * the Filter button's height, like the missing-files pill next to it but
+ * quieter: muted text and no warning color. A narrow list shortens the text
+ * before Review to "4 problems".
+ */
+.pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 9px 0 8px;
+  box-sizing: border-box;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 14%);
+  border-radius: var(--radius-sm);
+  color: var(--shell-search-muted);
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+.pill:hover {
+  color: var(--shell-foreground);
+  background: rgb(var(--ink-rgb) / 5%);
+}
+.pill:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.text {
+  font-variant-numeric: tabular-nums;
+}
+.short {
+  display: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Review, after a hairline divider. */
+.review {
+  padding-left: 7px;
+  border-left: 1px solid var(--shell-divider);
+  color: var(--shell-foreground);
+}
+@container (max-width: 640px) {
+  .text {
+    display: none;
+  }
+  .short {
+    display: inline;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pill {
+    transition: none;
+  }
+}

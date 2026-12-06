@@ -1,0 +1,72 @@
+.notice {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 12px 16px 0;
+  padding: 12px;
+  border: 1px solid rgb(var(--warning-rgb) / 30%);
+  border-radius: var(--radius-md);
+  background: rgb(var(--accent-rgb) / 8%);
+  color: var(--shell-foreground);
+  font-size: var(--text-md);
+}
+
+.icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: rgb(var(--warning-rgb));
+}
+
+/* A partial failure, like a DS game that misses one sound archive. */
+.notice[data-kind="notice"] {
+  border-color: rgb(var(--accent-rgb) / 24%);
+}
+
+.notice[data-kind="notice"] .icon {
+  color: var(--accent-text);
+}
+
+/* A result that may not work in the game. */
+.notice[data-kind="warning"] {
+  border-color: rgb(var(--warning-rgb) / 22%);
+  background: rgb(var(--warning-rgb) / 7%);
+}
+
+/* A notice of one line keeps its title level with its buttons. */
+.notice:not(:has(.message p)) {
+  align-items: center;
+}
+
+.message {
+  flex: 1;
+  min-width: 0;
+}
+
+.message strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.message p {
+  margin: 6px 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  user-select: text;
+  color: var(--shell-search-muted);
+}
+
+.button {
+  composes: button from "../../ui/Button.module.css";
+  flex: none;
+}
+
+@media (max-width: 760px) {
+  .notice {
+    gap: 8px;
+    margin-inline: 10px;
+  }
+}

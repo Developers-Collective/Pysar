@@ -1,0 +1,737 @@
+.player {
+  container: player / inline-size;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(640px, 100%);
+  min-width: 0;
+  justify-self: center;
+  padding: 0 6px;
+  -webkit-app-region: no-drag;
+}
+/* Floating over a view's bottom edge. Its popups open upward, clear of it. */
+.player[data-floating] {
+  width: 100%;
+  padding: 0;
+}
+.player[data-floating] .play {
+  width: 32px;
+  height: 32px;
+}
+.player[data-floating] .caption {
+  font-size: var(--text-sm);
+}
+.player[data-floating] .name {
+  font-size: var(--text-md);
+}
+.player[data-floating] .choicePopup {
+  top: auto;
+  bottom: calc(100% + 38px);
+}
+.transport {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+}
+.play,
+.skip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--shell-foreground);
+  padding: 0;
+}
+.skip {
+  width: 22px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  color: var(--shell-search-muted);
+}
+.play {
+  background: rgb(var(--ink-rgb) / 6%);
+}
+.play:hover:not(:disabled),
+.skip:hover:not(:disabled) {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+.play:focus-visible,
+.skip:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.player button:disabled {
+  opacity: 0.35;
+}
+.track {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  column-gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.caption {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  gap: 12px;
+  padding-inline: 4px;
+  font-size: var(--text-xs);
+  line-height: 15px;
+}
+.name {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--shell-search-muted);
+}
+.name > span {
+  display: inline-block;
+}
+.name[data-overflow="true"] > span {
+  animation: titleScroll var(--title-duration) ease-in-out infinite alternate;
+}
+.name:hover > span {
+  animation-play-state: paused;
+}
+@keyframes titleScroll {
+  0%,
+  18% {
+    transform: translateX(0);
+  }
+  82%,
+  100% {
+    transform: translateX(var(--title-distance));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .name[data-overflow="true"] > span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    animation: none;
+  }
+}
+/* SourceMark: the playing sound's game while another archive is in front. */
+.source {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-right: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  cursor: default;
+  animation: sourceIn 0.2s ease-out;
+}
+.source:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.source:enabled:hover {
+  filter: brightness(1.15);
+}
+.source img {
+  height: 16px;
+}
+.monogram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: var(--radius-xs);
+  color: rgb(var(--platform));
+  background: rgb(var(--platform) / 16%);
+  box-shadow: inset 0 0 0 1px rgb(var(--platform) / 32%);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+@keyframes sourceIn {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .source {
+    animation: none;
+  }
+}
+.player[data-active="true"] .name {
+  color: var(--shell-foreground);
+}
+.name[role="alert"] {
+  color: rgb(var(--warning-rgb));
+}
+/*
+ * A missing file's stored path in the title. It's monospace like a sound's
+ * name and ID (DECISIONS.md, Character).
+ */
+.path {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+/* The Locate button after a missing file's path. It fits the title's line. */
+.find {
+  flex: none;
+  height: 15px;
+  padding: 0 6px;
+  border: 1px solid rgb(var(--accent-rgb) / 35%);
+  border-radius: var(--radius-xs);
+  background: rgb(var(--accent-rgb) / 12%);
+  color: var(--accent-text);
+  font: inherit;
+  line-height: 13px;
+  cursor: pointer;
+}
+.find:hover:not(:disabled) {
+  background: rgb(var(--accent-rgb) / 22%);
+}
+.find:focus-visible {
+  outline: 1px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}
+.find:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--shell-search-muted);
+}
+/* A view's own readout before the time, like the sequence editor's bar. */
+.display {
+  display: flex;
+  flex: none;
+}
+/* The list's state icons. Negative margins keep them within the line. */
+.states {
+  margin-block: -1.5px;
+  margin-inline: -7px -5px;
+}
+/* The title and the tracks pill after it share the caption's free room. */
+.heading {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.heading > .name {
+  flex: 0 1 auto;
+}
+.heading > .tracks {
+  height: 14px;
+  padding: 0 4px;
+  font-size: 9px;
+}
+.choices {
+  position: relative;
+  flex: none;
+}
+.choiceButton {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 20px;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-search-muted);
+  cursor: pointer;
+}
+.choiceButton svg {
+  width: 16px;
+  height: 16px;
+}
+.choiceButton:hover,
+.choiceButton[aria-expanded="true"] {
+  color: var(--shell-foreground);
+  background: rgb(var(--ink-rgb) / 5%);
+}
+.choiceButton[data-active="true"] {
+  color: var(--accent-text);
+  background: rgb(var(--accent-rgb) / 15%);
+}
+.choiceButton:focus-visible {
+  outline: 1px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}
+.badge {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  min-width: 13px;
+  height: 12px;
+  padding: 0 3px;
+  border-radius: 999px;
+  color: var(--on-accent);
+  background: linear-gradient(135deg, rgb(var(--accent-rgb)), rgb(var(--accent-2-rgb)));
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+}
+.choicePopup {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: -6px;
+  z-index: 20;
+  width: 236px;
+  max-width: calc(100vw - 24px);
+  padding: 10px;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-md);
+  color: var(--shell-foreground);
+  background: var(--shell-popup);
+  box-shadow: 0 14px 40px rgb(var(--shadow-rgb) / calc(45% * var(--shade)));
+  font-size: var(--text-md);
+  outline: none;
+  animation: choiceIn 0.14s ease-out;
+}
+.choicePopup[data-wide="true"] {
+  width: 272px;
+}
+@keyframes choiceIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .choicePopup {
+    animation: none;
+  }
+}
+.choicePopup p {
+  margin: 8px 4px 2px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.choicePopup button:focus-visible,
+.choicePopup input:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.choiceHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px 8px;
+}
+.choiceHeader > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.choiceHeader strong {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.choiceHeader span {
+  color: var(--shell-search-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.choiceAction {
+  composes: button sm from "../../ui/Button.module.css";
+  flex: none;
+}
+.choiceList {
+  max-height: min(300px, 55vh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.mixer {
+  display: grid;
+  gap: 2px;
+  max-height: min(320px, 58vh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.mixer[data-columns="2"] {
+  grid-template-columns: 1fr 1fr;
+  column-gap: 8px;
+}
+.choicePopup:has(.mixer[data-columns="2"]) {
+  width: 344px;
+}
+.strip {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 4px 0 6px;
+  border-radius: var(--radius-sm);
+}
+.strip:hover {
+  background: rgb(var(--ink-rgb) / 4%);
+}
+.stripName {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.strip[data-muted="true"] .stripName {
+  color: var(--shell-search-muted);
+  text-decoration: line-through;
+  text-decoration-color: rgb(var(--ink-rgb) / 25%);
+}
+.led {
+  justify-self: center;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(var(--ink-rgb) / 12%);
+  transition:
+    background 0.35s ease-out,
+    box-shadow 0.35s ease-out;
+}
+.led[data-on="true"] {
+  background: rgb(var(--accent-rgb));
+  box-shadow: 0 0 7px rgb(var(--accent-rgb) / 85%);
+  transition: none;
+}
+.channels {
+  justify-self: center;
+  color: var(--shell-search-muted);
+  font-size: 9px;
+  font-weight: 600;
+}
+.mute,
+.solo {
+  width: 22px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  color: var(--shell-search-muted);
+  background: rgb(var(--ink-rgb) / 5%);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+.mute:hover:not(:disabled),
+.solo:hover {
+  color: var(--shell-foreground);
+  background: rgb(var(--ink-rgb) / 10%);
+}
+.mute[aria-pressed="true"] {
+  color: var(--on-kind);
+  background: rgb(var(--warning-rgb));
+}
+.solo[aria-pressed="true"] {
+  color: var(--on-accent);
+  background: linear-gradient(135deg, rgb(var(--accent-rgb)), rgb(var(--accent-2-rgb)));
+}
+.mute:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.stepper {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+.stepper button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--shell-foreground);
+  background: rgb(var(--ink-rgb) / 6%);
+  font: inherit;
+  font-size: var(--text-xl);
+  line-height: 1;
+  cursor: pointer;
+}
+.stepper button:hover {
+  background: rgb(var(--accent-rgb) / 20%);
+}
+.stepper svg {
+  width: 14px;
+  height: 14px;
+}
+.choiceFilter {
+  width: 100%;
+  height: 26px;
+  margin: 0 0 6px;
+  padding: 0 8px;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-sm);
+  color: var(--shell-foreground);
+  background: rgb(var(--shadow-rgb) / calc(18% * var(--shade)));
+  font: inherit;
+  font-size: var(--text-sm);
+  outline: none;
+}
+.choiceFilter:focus {
+  border-color: var(--shell-search-focus);
+}
+.variation {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--shell-foreground);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.variation:hover {
+  background: rgb(var(--ink-rgb) / 5%);
+}
+.variation[aria-selected="true"] {
+  color: var(--accent-text);
+  background: rgb(var(--accent-rgb) / 15%);
+}
+.timeline {
+  display: contents;
+}
+.seek {
+  grid-area: 2 / 1;
+  align-self: center;
+  position: relative;
+  min-width: 0;
+  height: 12px;
+}
+/*
+ * The thumb's center travels from 4px to the width minus 4px. The visible rail
+ * spans the same range. At 100% played the fill covers the whole rail exactly.
+ */
+.rail {
+  position: absolute;
+  inset: 4.5px 4px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: rgb(var(--ink-rgb) / 16%);
+  pointer-events: none;
+}
+.rail > span {
+  display: block;
+  width: var(--played);
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgb(var(--accent-rgb)), rgb(var(--accent-2-rgb)));
+}
+.seek input {
+  appearance: none;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 12px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.seek input::-webkit-slider-runnable-track {
+  height: 3px;
+  background: transparent;
+}
+.seek input::-webkit-slider-thumb {
+  appearance: none;
+  width: 8px;
+  height: 8px;
+  margin-top: -2.5px;
+  border-radius: 50%;
+  background: var(--knob);
+  box-shadow: 0 0 0 2px rgb(var(--shadow-rgb) / calc(35% * var(--shade)));
+}
+.seek[data-disabled="true"] {
+  opacity: 0.4;
+}
+.seek input:disabled {
+  cursor: default;
+}
+.seek input:disabled::-webkit-slider-thumb {
+  opacity: 0;
+}
+.seek input:focus-visible {
+  outline: 1px solid var(--shell-search-focus);
+  outline-offset: -1px;
+  border-radius: 3px;
+}
+.modes {
+  grid-area: 2 / 2;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.loop {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 20px;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-search-muted);
+}
+.loop svg {
+  width: 16px;
+  height: 16px;
+}
+.loop:hover {
+  color: var(--shell-foreground);
+  background: rgb(var(--ink-rgb) / 5%);
+}
+.loop[aria-pressed="true"] {
+  color: var(--accent-text);
+  background: rgb(var(--accent-rgb) / 15%);
+}
+.loop:focus-visible {
+  outline: 1px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}
+.autoplay {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 4px;
+  border-radius: var(--radius-sm);
+  color: var(--shell-search-muted);
+  font-size: var(--text-xs);
+  line-height: 14px;
+  cursor: pointer;
+  user-select: none;
+}
+.autoplay:hover {
+  background: rgb(var(--ink-rgb) / 5%);
+  color: var(--shell-foreground);
+}
+.autoplay:has(input:checked) {
+  color: var(--accent-text);
+  background: rgb(var(--accent-rgb) / 10%);
+}
+.autoplay:has(input:focus-visible) {
+  outline: 1px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}
+.autoplay input {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  flex: none;
+  margin: 0;
+  border: 1px solid var(--player-meter-placeholder);
+  border-radius: 3px;
+  background: rgb(var(--shadow-rgb) / calc(12% * var(--shade)));
+  cursor: pointer;
+  outline: none;
+}
+.autoplay input:checked {
+  border-color: transparent;
+  background: linear-gradient(135deg, rgb(var(--accent-rgb)), var(--accent-mid));
+}
+.autoplay svg {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 12px;
+  color: var(--on-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+.autoplay input:checked + svg {
+  opacity: 1;
+}
+@media (max-width: 760px) {
+  .player {
+    gap: 6px;
+  }
+  .caption {
+    gap: 8px;
+  }
+}
+/*
+ * The player drops its extra labels as it narrows. Nothing overlaps then.
+ * Autoplay stays in the Playback menu and on A.
+ */
+@container player (max-width: 480px) {
+  .autoplay,
+  .heading > .tracks {
+    display: none;
+  }
+}
+/*
+ * The caption takes the room above the modes too. A view's readout stands in
+ * for the time, like the editor's bar and tempo.
+ */
+@container player (max-width: 400px) {
+  .caption {
+    grid-column: 1 / 3;
+  }
+  .caption:has(> .display) .time {
+    display: none;
+  }
+}
+/* The time without the length. */
+@container player (max-width: 300px) {
+  .time > span {
+    display: none;
+  }
+}
+/* Too narrow for the title and the seek bar. The buttons stay. */
+@container player (max-width: 170px) {
+  .track {
+    display: none;
+  }
+}
+.reveal {
+  border-radius: 3px;
+  cursor: pointer;
+  text-decoration: underline transparent;
+  text-underline-offset: 2px;
+  transition: text-decoration-color 0.12s;
+}
+.reveal:hover {
+  text-decoration-color: rgb(var(--shell-tint-rgb) / 55%);
+}
+.reveal:focus-visible {
+  outline: 1px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}

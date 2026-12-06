@@ -1,0 +1,420 @@
+/*
+ * The background jobs in the status bar or the toolbar: the pill, the dot
+ * and the tray. The tray is a popover like the tab menu. Progress shows in
+ * the flat accent colour.
+ */
+
+.pill,
+.dotButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--shell-search-muted);
+  font: inherit;
+  cursor: default;
+  -webkit-app-region: no-drag;
+}
+
+.pill {
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px 0 7px;
+  border-radius: 999px;
+  background: rgb(var(--accent-rgb) / 14%);
+  color: var(--shell-foreground);
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dotButton {
+  justify-content: center;
+  width: 22px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+}
+
+.pill:hover,
+.pill[aria-expanded="true"] {
+  background: rgb(var(--accent-rgb) / 24%);
+}
+
+.dotButton:hover,
+.dotButton[aria-expanded="true"] {
+  background: var(--shell-search-hover);
+}
+
+.pill:focus-visible,
+.dotButton:focus-visible,
+.dismiss:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+.ring {
+  flex: none;
+  transform: rotate(-90deg);
+}
+
+.ring circle {
+  fill: none;
+  stroke-width: 2.2;
+}
+
+.track {
+  stroke: rgb(var(--accent-rgb) / 28%);
+}
+
+.done {
+  stroke: rgb(var(--accent-rgb));
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.2s linear;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(var(--accent-rgb));
+}
+
+.dot[data-problem] {
+  background: rgb(var(--warning-rgb));
+}
+
+.layer {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+
+  /* Windows reads drag regions from CSS. Other hosts use gui_lib. */
+  -webkit-app-region: no-drag;
+}
+
+.layer::backdrop {
+  background: transparent;
+}
+
+/*
+ * The webkit scrollbar below has no arrow buttons. A scrollbar color would
+ * bring back WebView2's standard scrollbar with its arrows. Every scroller
+ * inherits one from the body, so the tray resets it to auto.
+ */
+.tray {
+  position: fixed;
+  display: grid;
+  gap: 10px;
+  width: 360px;
+  max-width: calc(100vw - 16px);
+  max-height: min(520px, calc(100vh - 120px));
+  box-sizing: border-box;
+  padding: 10px;
+  overflow-y: auto;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-md);
+  background: var(--shell-popup);
+  color: var(--shell-foreground);
+  box-shadow: 0 14px 40px rgb(var(--shadow-rgb) / calc(45% * var(--shade)));
+  font-size: var(--text-md);
+  line-height: 16px;
+  cursor: default;
+  scrollbar-color: auto;
+  animation: tray-in 0.12s var(--ease-out);
+}
+
+.tray:focus {
+  outline: none;
+}
+
+/*
+ * Scrollers inside the tray keep the scrollbar color that every scroller
+ * inherits. Keep in sync with body in styles/shell.css.
+ */
+.tray > * {
+  scrollbar-color: rgb(var(--shell-tint-rgb) / 22%) transparent;
+}
+
+.tray::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.tray::-webkit-scrollbar-button {
+  display: none;
+}
+
+.tray::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.tray::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgb(var(--shell-tint-rgb) / 22%);
+}
+
+@keyframes tray-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* A tray above the status bar slides up. */
+.tray[data-up] {
+  animation-name: tray-up;
+}
+
+@keyframes tray-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* The status bar's compact size. */
+.pill[data-compact] {
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px 0 5px;
+  border-radius: 999px;
+  font-size: var(--text-sm);
+}
+
+.dotButton[data-compact] {
+  height: 20px;
+  border-radius: var(--radius-sm);
+}
+
+.pill[data-compact] .ring {
+  width: 14px;
+  height: 14px;
+}
+
+.heading {
+  margin: 0 2px;
+  font-size: var(--text-lg);
+  font-weight: 650;
+}
+
+.empty {
+  margin: 0 2px;
+  color: var(--shell-search-muted);
+}
+
+.section {
+  display: grid;
+  gap: 4px;
+}
+
+.sectionHeading {
+  margin: 0 2px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.list,
+.skipped {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.job {
+  display: grid;
+  gap: 5px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  background: rgb(var(--shell-tint-rgb) / 5%);
+}
+
+.titleLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgb(var(--accent-rgb) / 20%);
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  background: rgb(var(--accent-rgb));
+  transition: width 0.2s linear;
+}
+
+/* Progress that isn't known, like a diagnosis: a short sweep. */
+.bar[data-indeterminate] span {
+  width: 30%;
+  animation: sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes sweep {
+  from {
+    translate: -100% 0;
+  }
+
+  to {
+    translate: 340% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar[data-indeterminate] span {
+    width: 100%;
+    opacity: 0.5;
+    animation: none;
+  }
+
+  .tray {
+    animation: none;
+  }
+
+  .done {
+    transition: none;
+  }
+}
+
+.detail {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+
+.current,
+.sound {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.current {
+  flex: 1;
+}
+
+.count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+
+.stateIcon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  color: var(--shell-search-muted);
+}
+
+.job[data-state="done"] .stateIcon {
+  color: rgb(var(--accent-rgb));
+}
+
+.job[data-state="issues"] .stateIcon,
+.job[data-state="failed"] .stateIcon {
+  color: rgb(var(--warning-rgb));
+}
+
+.clipped {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-left: 20px;
+}
+
+.button {
+  composes: button sm from "../../ui/Button.module.css";
+  flex: none;
+}
+
+.dismiss {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-search-muted);
+}
+
+.dismiss:hover {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+
+.skipped {
+  max-height: 160px;
+  margin-left: 20px;
+  overflow-y: auto;
+}
+
+.skipped li {
+  display: grid;
+  gap: 1px;
+  padding: 3px 0;
+}
+
+.error,
+.details {
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+
+.details {
+  margin: 0 0 0 20px;
+}

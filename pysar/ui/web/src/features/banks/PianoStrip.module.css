@@ -1,0 +1,173 @@
+/*
+ * The piano under the region map and its overview while zoomed in. Keys a
+ * region plays are tinted in the wave color, and the picked region's keys
+ * and root take the accent.
+ */
+
+/* While zoomed in: the whole keyboard in small, with the part in view marked */
+.overview {
+  position: relative;
+  height: 8px;
+  margin-bottom: 6px;
+  border-radius: 3px;
+  background: rgb(var(--shell-tint-rgb) / 6%);
+  cursor: pointer;
+  touch-action: none;
+}
+.overview i {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  background: rgb(var(--accent-rgb) / 45%);
+}
+.overview i[data-shade="1"] {
+  background: rgb(var(--accent-2-rgb, var(--accent-rgb)) / 35%);
+}
+.overview span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 45%);
+  border-radius: 3px;
+  background: rgb(var(--shell-tint-rgb) / 8%);
+}
+.piano {
+  position: relative;
+  height: 58px;
+}
+.piano button {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 0 3px;
+  box-sizing: border-box;
+  font: inherit;
+  cursor: pointer;
+  touch-action: none;
+}
+.piano button:disabled {
+  cursor: default;
+}
+.whiteKey {
+  height: 100%;
+  border: 1px solid rgb(var(--shadow-rgb) / calc(45% * var(--shade)));
+  border-radius: 0 0 3px 3px;
+  background: rgb(var(--shell-tint-rgb) / 10%);
+  color: rgb(var(--shell-tint-rgb) / 55%);
+}
+.blackKey {
+  z-index: 1;
+  height: 60%;
+  border: 1px solid rgb(var(--shadow-rgb) / calc(70% * var(--shade)));
+  border-radius: 0 0 2px 2px;
+  background: color-mix(in srgb, var(--shell-background) 70%, black);
+}
+.whiteKey span {
+  font-size: 7.5px;
+  line-height: 1;
+  pointer-events: none;
+}
+.piano[data-zoomed] .whiteKey span {
+  font-size: 9px;
+}
+/* Key regions alternate between two shades. A line marks where each starts. */
+.whiteKey[data-plays] {
+  background: rgb(var(--kind-wave-rgb) / 20%);
+  color: var(--shell-foreground);
+}
+.whiteKey[data-plays][data-shade="1"] {
+  background: rgb(var(--kind-wave-rgb) / 15%);
+}
+.blackKey[data-plays] {
+  background: color-mix(in srgb, rgb(var(--kind-wave-rgb)) 34%, black);
+}
+.blackKey[data-plays][data-shade="1"] {
+  background: color-mix(in srgb, rgb(var(--kind-wave-rgb)) 26%, black);
+}
+.whiteKey[data-starts] {
+  box-shadow: inset 2px 0 0 rgb(var(--kind-wave-rgb) / 60%);
+}
+.piano button[data-root]::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--accent-text);
+}
+.blackKey[data-root]::before {
+  bottom: 5px;
+}
+/*
+ * The dot of the picked region's root key drags to another key, like
+ * Kontakt's. The handle is a little larger than the dot, and the rest of
+ * the key still plays.
+ */
+.rootHandle {
+  position: absolute;
+  left: 50%;
+  bottom: 9px;
+  width: min(14px, 100%);
+  height: 14px;
+  transform: translateX(-50%);
+  cursor: grab;
+}
+.blackKey .rootHandle {
+  bottom: 2px;
+}
+.piano button:is([data-root-picked], [data-root-to])::before {
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  background: rgb(var(--accent-rgb));
+  box-shadow: 0 0 0 2px rgb(var(--shadow-rgb) / 40%);
+}
+.piano button[data-root-to]:not([data-root-picked])::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  border-radius: 50%;
+}
+/* The picked regions' keys */
+.whiteKey[data-plays][data-selected][data-shade] {
+  background: rgb(var(--accent-rgb) / 36%);
+}
+.blackKey[data-plays][data-selected][data-shade] {
+  background: color-mix(in srgb, rgb(var(--accent-rgb)) 50%, black);
+}
+.piano button:hover:not(:disabled) {
+  filter: brightness(1.25);
+}
+/* Keys the bank's sequences play, stronger the more */
+.piano button[data-used]::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  bottom: 0;
+  height: 3px;
+  border-radius: 1px;
+  background: rgb(var(--kind-seq-rgb));
+  opacity: var(--use);
+  pointer-events: none;
+}
+/* Where dropped WAVs would start new keys */
+.piano button[data-drop] {
+  background: rgb(var(--accent-rgb) / 70%);
+}
+.piano button[aria-pressed="true"] {
+  background: rgb(var(--accent-rgb) / 85%);
+  filter: none;
+}
+.piano button:focus-visible {
+  z-index: 2;
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}

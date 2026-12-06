@@ -1,0 +1,94 @@
+/*
+ * The missing-files pill in the list heading. It is one bordered button at
+ * the Filter button's height. Only the border, the icon and the count take
+ * the warning color. A narrow list shortens the text before Find to "111
+ * missing", then to "111". The warning icon stays before the text.
+ */
+.pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 9px 0 8px;
+  box-sizing: border-box;
+  border: 1px solid rgb(var(--warning-rgb) / 26%);
+  border-radius: var(--radius-sm);
+  color: var(--shell-search-muted);
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.pill:hover:not(:disabled) {
+  color: var(--shell-foreground);
+  background: rgb(var(--ink-rgb) / 5%);
+}
+
+.pill:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+.pill:disabled {
+  cursor: default;
+}
+
+.icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: rgb(var(--warning-rgb));
+}
+
+.count {
+  color: rgb(var(--warning-rgb));
+  font-variant-numeric: tabular-nums;
+}
+
+.short {
+  display: none;
+}
+
+/* Find, after a hairline divider. */
+.find {
+  padding-left: 7px;
+  border-left: 1px solid var(--shell-divider);
+  color: var(--shell-foreground);
+}
+
+.pill:disabled .find {
+  color: var(--shell-search-muted);
+}
+
+@container (max-width: 560px) {
+  .noun {
+    display: none;
+  }
+
+  .short {
+    display: inline;
+  }
+
+  .pill {
+    padding: 0 8px 0 7px;
+  }
+}
+
+@container (max-width: 400px) {
+  .short {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill {
+    transition: none;
+  }
+}

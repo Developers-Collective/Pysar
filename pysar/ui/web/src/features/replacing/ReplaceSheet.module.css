@@ -1,0 +1,338 @@
+/*
+ * The replace sheet. It builds on the shared sheet styles and the export
+ * sheet's form layout.
+ */
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.94em;
+  font-weight: 600;
+}
+
+/* The comparison and the audition bar share one flat recessed frame. */
+.well {
+  flex: none;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-md);
+  background: var(--field-sunken);
+}
+
+/* Current and Replacement side by side, a row per fact */
+.compare {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 12px;
+  padding: 8px 12px 9px;
+  font-size: var(--text-md);
+}
+
+.compare > span {
+  min-width: 0;
+  padding: 3px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.compare > .column {
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.compare > .fact {
+  color: var(--shell-search-muted);
+}
+.compare > .value {
+  font-variant-numeric: tabular-nums;
+}
+.compare > .value[data-differs] {
+  font-weight: 600;
+}
+.compare > .file,
+.stored.file {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+/*
+ * Play and the switch between Current and Replacement sit beside the position
+ * slider, under the facts.
+ */
+.audition {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px 8px;
+  border-top: 1px solid rgb(var(--shell-tint-rgb) / 7%);
+}
+
+.play {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(var(--sheet-accent));
+  color: var(--sheet-on-accent);
+  cursor: pointer;
+}
+
+.play svg {
+  width: 14px;
+  height: 14px;
+}
+.play:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.play:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.play:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 2px;
+}
+
+.sides {
+  flex: none;
+}
+.sides > button {
+  height: 22px;
+  padding: 0 10px;
+}
+
+.track {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 40px;
+  height: 14px;
+  cursor: pointer;
+}
+
+.track::before,
+.track > span {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  height: 4px;
+  border-radius: 2px;
+  content: "";
+}
+
+.track::before {
+  right: 0;
+  background: rgb(var(--shell-tint-rgb) / 12%);
+}
+.track > span {
+  background: rgb(var(--sheet-accent));
+}
+.track:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+  border-radius: 3px;
+}
+
+.time {
+  flex: none;
+  min-width: 0;
+  max-width: 40%;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time > span {
+  color: var(--shell-search-muted);
+}
+.time > .error {
+  color: rgb(var(--warning-rgb));
+}
+
+/* A problem with Choose another file under it. */
+.problem {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.problem > :first-child {
+  align-self: stretch;
+}
+.other {
+  height: 26px;
+  font-size: var(--text-md);
+}
+
+.stored {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * A section of choices under the comparison. A hairline sets it off from
+ * whatever comes before, like a section of Details.
+ */
+.choices {
+  padding-top: 14px;
+  border-top: 1px solid var(--shell-divider);
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* A choice of the sheet: a radio button per row, with what it does under it */
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 2px 0;
+  cursor: pointer;
+}
+
+.option[data-disabled] {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.option input {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 2px 0 0;
+  accent-color: rgb(var(--sheet-accent));
+}
+
+.option input:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 2px;
+}
+
+.optionText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.optionTitle {
+  font-size: var(--text-md);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.optionSub {
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* Consequences in numbers, a line per check */
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0 2px;
+  list-style: none;
+}
+
+.checks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--text-md);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.checks svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 1.5px;
+  color: rgb(var(--sheet-accent));
+}
+.checks li[data-tone="warn"] svg {
+  color: rgb(var(--warning-rgb));
+}
+
+.details {
+  flex: none;
+}
+
+.details > summary {
+  width: max-content;
+  margin: 0 0 0 2px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.details > summary:hover {
+  color: var(--shell-foreground);
+}
+.details > summary:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+  border-radius: 3px;
+}
+.details[open] > summary {
+  margin-bottom: 8px;
+}
+
+.detailRows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/*
+ * The drop on a row: the row outlined with the accent and a label by the
+ * pointer
+ */
+.dropLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.dropRow {
+  position: absolute;
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 2px rgb(var(--accent-rgb));
+  background: rgb(var(--accent-rgb) / 10%);
+}
+
+.dropLabel {
+  position: absolute;
+  max-width: min(420px, 70%);
+  padding: 4px 9px;
+  overflow: hidden;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 16%);
+  border-radius: var(--radius-sm);
+  background: var(--shell-popup);
+  color: var(--shell-foreground);
+  box-shadow: 0 6px 18px rgb(var(--shadow-rgb) / calc(40% * var(--shade)));
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dropLabel[data-refused] {
+  color: var(--shell-search-muted);
+}

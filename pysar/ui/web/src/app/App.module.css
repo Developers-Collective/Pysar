@@ -1,0 +1,261 @@
+.shell {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+}
+
+.top {
+  display: grid;
+  grid-template-rows: var(--titlebar-h) 36px 40px;
+  background: var(--shell-chrome) fixed;
+}
+
+.chrome {
+  position: relative;
+
+  /* Isolation keeps ::before's z-index: -1 inside this element. */
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+/* Show restored widths at once instead of easing in from the defaults. */
+.chrome[data-settling="true"],
+.chrome[data-settling="true"] * {
+  transition: none !important;
+}
+
+/* A separate layer fades the gradient without fading the content above it. */
+.chrome::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--shell-chrome) fixed;
+  opacity: var(--content-alpha);
+  pointer-events: none;
+}
+
+/*
+ * The sides keep their content's width and the player bar gets the rest. A
+ * fixed minimum for the sides let their content spill over the player. The
+ * player drops its extra labels as it narrows.
+ */
+.toolbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 8px;
+}
+
+/* Details stays at the window's edge while the sound actions are hidden. */
+.toolbarEnd {
+  justify-self: end;
+  justify-content: flex-end;
+}
+
+/*
+ * The toolbar's middle while no player takes it. It holds the sound actions
+ * or a view's own buttons.
+ */
+.toolbarMiddle {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+
+  /* The actions drop their names when this is too narrow for them. */
+  container-type: inline-size;
+}
+
+/*
+ * The sequence editor's places in the toolbar: its crumbs after the
+ * sidebar's switch, its draft's state before Details. The crumbs give up
+ * room before the player bar does.
+ */
+.editorStart,
+.editorEnd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.editorStart {
+  max-width: min(24vw, 360px);
+  overflow: hidden;
+}
+
+/*
+ * A view's own player in the player bar's place, like the Banks view's, with
+ * the view's action buttons after it.
+ */
+.viewMiddle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.viewPlayer {
+  display: flex;
+  flex: 0 1 640px;
+  min-width: 0;
+  -webkit-app-region: no-drag;
+}
+
+/* The player gives up width for the buttons beside it. */
+.viewPlayer[data-short] {
+  flex-basis: 460px;
+}
+
+.viewActions {
+  display: flex;
+  flex: none;
+}
+
+.viewPlayer:empty,
+.viewActions:empty {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .editorStart {
+    max-width: 18vw;
+  }
+}
+
+.toolbarStart,
+.toolbarEnd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 112px;
+}
+
+.panels {
+  --left-sidebar-track: 0px;
+  --right-sidebar-track: 0px;
+  display: grid;
+
+  /* Let the sides shrink until ResizeObserver reports the new widths. */
+  grid-template-columns:
+    minmax(0, var(--left-sidebar-track))
+    minmax(var(--workspace-min-size), 1fr)
+    minmax(0, var(--right-sidebar-track));
+  min-width: 0;
+  min-height: 0;
+  transition: grid-template-columns var(--sidebar-duration) var(--sidebar-easing);
+}
+
+.panels[data-left-open="true"] {
+  --left-sidebar-track: var(--left-sidebar-size);
+}
+
+.panels[data-inspector-open="true"] {
+  --right-sidebar-track: var(--right-sidebar-size);
+}
+
+.panels[data-resizing="true"] {
+  transition: none;
+}
+
+.panels[data-resizing="true"],
+.panels[data-resizing="true"] * {
+  cursor: col-resize !important;
+}
+
+.workspace {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  margin: 0;
+  border: 1px solid transparent;
+  border-top-color: var(--shell-divider);
+  background: var(--content-background);
+  transition:
+    margin var(--sidebar-duration) var(--sidebar-easing),
+    border-radius var(--sidebar-duration) var(--sidebar-easing),
+    border-color var(--sidebar-duration) ease;
+}
+
+.panels:is([data-nav="true"], [data-left-open="true"], [data-inspector-open="true"]) .workspace {
+  margin: 0 8px 8px;
+  border-color: var(--shell-divider);
+  border-radius: var(--radius-lg);
+}
+
+/*
+ * The panel takes focus only from a click or from code. Its content shows
+ * where the keyboard is, so the panel itself draws no ring.
+ */
+.archivePanel {
+  flex: 1;
+  min-height: 0;
+  outline: none;
+}
+
+/*
+ * The player floats over the bottom of the view in front. Views keep
+ * --player-clearance free under what they scroll, so their last rows scroll
+ * clear of the player.
+ */
+.workspace[data-player] {
+  --player-clearance: 72px;
+}
+
+.playerCapsule {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  width: min(620px, calc(100% - 24px));
+  height: 52px;
+  padding: 0 14px 0 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--shell-popup) 78%, transparent);
+  backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow:
+    0 16px 40px rgb(var(--shadow-rgb) / calc(55% * var(--shade))),
+    0 2px 8px rgb(var(--shadow-rgb) / calc(35% * var(--shade)));
+  transform: translateX(-50%);
+}
+
+.view {
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+}
+
+.opening {
+  position: absolute;
+  right: 16px;
+  bottom: 4px;
+  z-index: 2;
+  margin: 0;
+  padding: 2px 6px;
+  background: var(--shell-background);
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panels,
+  .workspace {
+    container-type: inline-size;
+    transition: none;
+  }
+}

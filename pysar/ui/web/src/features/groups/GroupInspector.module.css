@@ -1,0 +1,80 @@
+/*
+ * The picked group's Details in the right sidebar. It composes the shared
+ * inspector styles like the other inspectors. Sections have a hairline
+ * between them.
+ */
+
+.inspector {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 12px 14px 20px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+/* The last group's details dim while the picked group's load. */
+.inspector[aria-busy="true"] > * {
+  opacity: 0.6;
+  transition: opacity 0.2s 0.15s;
+}
+
+.message {
+  margin: 2px 0 0;
+  color: var(--shell-search-muted);
+}
+.message[data-error] {
+  color: var(--error-text);
+}
+.id {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.aside {
+  color: var(--shell-search-muted);
+}
+.warning {
+  color: rgb(var(--warning-rgb));
+}
+.section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--shell-divider);
+}
+.empty {
+  margin: 0;
+  color: var(--shell-search-muted);
+}
+
+/* A sound reads like "#117 STRM_N_CIRCUIT1_N", with its kind between. */
+.sound {
+  gap: 10px;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 10px;
+  box-sizing: border-box;
+}
+.sound .id {
+  flex: none;
+  min-width: 44px;
+  color: var(--shell-search-muted);
+  text-align: right;
+}
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.more {
+  margin: 6px 4px 0;
+  color: var(--shell-search-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inspector[aria-busy="true"] > * {
+    transition: none;
+  }
+}

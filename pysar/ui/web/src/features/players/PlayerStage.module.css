@@ -1,0 +1,463 @@
+/*
+ * The picked player's stage: its title and the checks' warnings, then its
+ * sections under bold headings and hairlines, without cards. The limits line
+ * up on one label column like Details' rows. The whole stage scrolls.
+ */
+
+.stage {
+  min-width: 0;
+  min-height: 0;
+  padding: 14px 16px 24px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+/* The last player's stage dims while the picked player's details load */
+.stage[aria-busy="true"] > * {
+  opacity: 0.6;
+  transition: opacity 0.2s 0.15s;
+}
+
+/* What a DS player plays, after its ID */
+.kind {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 18%);
+  border-radius: var(--radius-xs);
+  color: var(--shell-search-muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+
+/* A warning of the archive's checks on one line, with a rule on its left */
+.warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 1px 0 1px 10px;
+  border-left: 2px solid rgb(var(--warning-rgb));
+  color: rgb(var(--warning-rgb));
+  line-height: 1.5;
+}
+.warning svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+}
+.note {
+  margin: 10px 0 0;
+  color: var(--shell-search-muted);
+}
+.note[data-error] {
+  color: rgb(var(--warning-rgb));
+}
+.quiet {
+  margin: 8px 0 0;
+  color: var(--shell-search-muted);
+}
+.section {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--shell-divider);
+}
+
+/* A sound like "#117 SE_JUMP" that reveals it in the sound list */
+.soundLink,
+.soundText {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.soundLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.soundLink:hover .linkName {
+  text-decoration: underline;
+}
+.soundLink:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+  border-radius: 3px;
+}
+.linkId {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.linkName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * The limits on one label column: the label muted and right-aligned, the
+ * value and its pencil beside it, then what the sounds need of it.
+ */
+.limits {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  column-gap: 12px;
+}
+.limit {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  padding: 5px 0;
+}
+.limitLabel {
+  color: var(--shell-search-muted);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.limitValue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+}
+.number {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pencil {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-search-muted);
+  cursor: pointer;
+}
+.pencil svg {
+  width: 13px;
+  height: 13px;
+}
+.pencil:hover:not(:disabled) {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+.pencil:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}
+.pencil:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/*
+ * The asides after a value: a warning, a meter and what the sounds need. Each
+ * keeps its own line together and moves to the next line when the row runs
+ * out of room.
+ */
+.blocked,
+.demand {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: 6px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.blocked {
+  color: rgb(var(--warning-rgb));
+}
+.blocked svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* How much of the largest need the heap covers */
+.meter {
+  flex: none;
+  width: 140px;
+  max-width: 100%;
+  height: 6px;
+  margin-left: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgb(var(--shell-tint-rgb) / 12%);
+}
+.meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--shell-good);
+}
+.meter[data-short] > span {
+  background: rgb(var(--warning-rgb));
+}
+.limitForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.limitField {
+  width: 120px;
+  height: 26px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-sm);
+  background: var(--field-sunken);
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+.limitField:focus {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}
+.limitField[aria-invalid="true"] {
+  border-color: rgb(var(--error-rgb) / 55%);
+}
+.limitError {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--error-text);
+  font-size: var(--text-sm);
+}
+
+/* The DS's channels as a rack of switches in three labeled groups */
+.channelSummary {
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  padding: 2px 4px 0;
+}
+.channelGroup {
+  display: grid;
+  gap: 5px;
+}
+.channelGroupTitle {
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.channelRow {
+  display: flex;
+  gap: 3px;
+}
+.channel {
+  position: relative;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 16%);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-search-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.channel:hover:not(:disabled) {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+.channel[aria-checked="true"] {
+  border-color: rgb(var(--accent-rgb) / 55%);
+  background: rgb(var(--accent-rgb) / 16%);
+  color: var(--accent-text);
+}
+.channel[aria-checked="true"]:hover:not(:disabled) {
+  background: rgb(var(--accent-rgb) / 24%);
+}
+.channel:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 1px;
+}
+.channel:disabled {
+  cursor: default;
+}
+
+/* A mask of 0 lets the sequences take any channel, so every channel is on */
+.rack[data-any] .channel[aria-checked="true"] {
+  border-style: dashed;
+  background: rgb(var(--accent-rgb) / 7%);
+}
+
+/* A player of streams shows its channels in the stream kind's color */
+.rack[data-streams] .channel[aria-checked="true"] {
+  border-color: rgb(var(--kind-strm-rgb) / 50%);
+  background: rgb(var(--kind-strm-rgb) / 14%);
+  color: rgb(var(--kind-strm-rgb));
+}
+
+/* A player of streams plays on the channel too */
+.channel[data-streamed]::after {
+  content: "";
+  position: absolute;
+  right: 5px;
+  bottom: 3px;
+  left: 5px;
+  height: 2px;
+  border-radius: 1px;
+  background: rgb(var(--kind-strm-rgb) / 75%);
+}
+.legend,
+.peak {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 10px 4px 0;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+.peak {
+  gap: 4px 8px;
+}
+.peak[data-short] {
+  color: rgb(var(--warning-rgb));
+}
+.streamMark {
+  display: inline-block;
+  width: 10px;
+  height: 2px;
+  margin-right: 6px;
+  border-radius: 1px;
+  background: rgb(var(--kind-strm-rgb) / 75%);
+  vertical-align: middle;
+}
+
+/* The line that says every sound fits */
+.checked {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 18px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--shell-divider);
+  color: var(--shell-search-muted);
+}
+.checked svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--shell-good);
+}
+.tableNote {
+  margin: 0 4px 8px;
+  color: var(--shell-search-muted);
+}
+
+/*
+ * A table of sounds that runs to the stage's edges, like the Groups view's
+ * tables. Each row is a subgrid of the table's columns. No lines between
+ * columns, and a faint line between rows.
+ */
+.table {
+  display: grid;
+  grid-template-columns: 72px 64px minmax(0, 1fr) 108px;
+  margin: 0 -16px;
+  font-size: var(--text-md);
+}
+.tableHead,
+.tableRow {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.tableHead {
+  height: 28px;
+  border-bottom: 1px solid var(--shell-divider);
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+.tableRow {
+  min-height: 30px;
+  border-bottom: 1px solid rgb(var(--ink-rgb) / 3%);
+}
+.tableRow:hover {
+  background: rgb(var(--ink-rgb) / 3%);
+}
+.tableHead > span,
+.tableRow > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* The first and last cells line up with the stage's inset */
+.tableHead > span:first-child,
+.tableRow > span:first-child {
+  padding-left: 16px;
+}
+.tableHead > span:last-child,
+.tableRow > span:last-child {
+  padding-right: 16px;
+}
+.tableHead > [data-align="end"],
+.tableRow > [data-align="end"] {
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+.tableRow > [data-short] {
+  color: rgb(var(--warning-rgb));
+}
+.tableId {
+  color: var(--shell-search-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+.lack {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgb(var(--warning-rgb) / 12%);
+  color: rgb(var(--warning-rgb));
+  font-size: var(--text-sm);
+  line-height: 17px;
+}
+.more {
+  margin: 8px 4px 0;
+  color: var(--shell-search-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage[aria-busy="true"] > * {
+    transition: none;
+  }
+}

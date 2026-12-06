@@ -1,0 +1,44 @@
+/*
+ * The picked player's Details in the right sidebar. It composes the shared
+ * inspector styles like the other inspectors.
+ */
+
+.inspector {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 12px 14px 20px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+/* The last player's details dim while the picked player's load */
+.inspector[aria-busy="true"] > * {
+  opacity: 0.6;
+  transition: opacity 0.2s 0.15s;
+}
+.message {
+  margin: 2px 0 0;
+  color: var(--shell-search-muted);
+}
+.message[data-error] {
+  color: var(--error-text);
+}
+.id {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.aside {
+  color: var(--shell-search-muted);
+}
+.warning {
+  color: rgb(var(--warning-rgb));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inspector[aria-busy="true"] > * {
+    transition: none;
+  }
+}

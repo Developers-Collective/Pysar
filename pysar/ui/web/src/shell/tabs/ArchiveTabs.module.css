@@ -1,0 +1,432 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 8px;
+  -webkit-app-region: no-drag;
+}
+
+.track {
+  display: flex;
+  align-items: center;
+  flex: 0 1 var(--tabs-width);
+  min-width: 0;
+  height: 100%;
+}
+
+.list {
+  display: flex;
+  align-items: center;
+  gap: var(--tab-gap);
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.list::-webkit-scrollbar {
+  display: none;
+}
+
+.item {
+  /* Lets narrow tabs hide the game icon and the pop-out button. */
+  container: tab / inline-size;
+  display: flex;
+  align-items: center;
+  flex: 1 1 var(--tab-width);
+  min-width: var(--tab-min-width);
+  max-width: var(--tab-width);
+  height: 28px;
+  padding-right: 3px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--shell-search-muted);
+  background: transparent;
+}
+
+.item:hover {
+  background: var(--shell-search-hover);
+}
+
+/*
+ * The active tab's border is the theme's selection gradient, like the sound
+ * list's selected row.
+ */
+.item[data-active="true"] {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--shell-background), var(--shell-background)) padding-box,
+    var(--shell-selection-outline) border-box;
+  color: var(--shell-foreground);
+}
+
+/*
+ * During a drag the other tabs slide aside. The dragged tab follows the pointer
+ * on top.
+ */
+.list[data-dragging] .item {
+  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.list[data-dragging] .item[data-dragging] {
+  position: relative;
+  z-index: 1;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list[data-dragging] .item {
+    transition: none;
+  }
+}
+
+/* A detached tab is drawn as .ghost instead. */
+.item[data-detached] {
+  visibility: hidden;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 7px;
+  border: 0;
+  border-radius: calc(var(--radius-md) - 1px);
+  color: inherit;
+  background: transparent;
+  text-align: left;
+  font-size: var(--text-md);
+}
+
+.label {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*
+ * A long name slides to its end and back while its tab is hovered or focused.
+ * The keyframes match the player's title in PlayerBar.module.css.
+ */
+.tab:is(:hover, :focus-visible) .name[data-overflow] {
+  text-overflow: clip;
+}
+
+.tab:is(:hover, :focus-visible) .name[data-overflow] > span {
+  display: inline-block;
+  animation: nameSlide var(--slide-duration) ease-in-out infinite alternate;
+}
+
+@keyframes nameSlide {
+  0%,
+  18% {
+    transform: translateX(0);
+  }
+
+  82%,
+  100% {
+    transform: translateX(var(--slide-distance));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab:is(:hover, :focus-visible) .name[data-overflow] {
+    text-overflow: ellipsis;
+  }
+
+  .tab:is(:hover, :focus-visible) .name[data-overflow] > span {
+    display: inline;
+    animation: none;
+  }
+}
+
+/* The muted parts after the title: "/ sound_data.sdat" and the qualifier. */
+.inner,
+.qualifier {
+  color: var(--shell-search-muted);
+}
+
+/*
+ * The qualifier stays visible while the name truncates. A qualifier too long
+ * for its own space truncates too.
+ */
+.qualifier {
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.tab[data-renaming] {
+  padding-right: 4px;
+}
+
+.rename {
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--shell-search-focus);
+  border-radius: var(--radius-sm);
+  outline: none;
+  color: var(--shell-foreground);
+  background: var(--shell-background);
+  font: inherit;
+  font-size: var(--text-md);
+}
+
+.close,
+.popOut,
+.newTab,
+.scrollButton {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-search-muted);
+}
+
+.close {
+  width: 20px;
+  height: 20px;
+}
+
+/*
+ * The pop-out button shows beside the close button while its tab is hovered or
+ * focused. It stays hidden during a drag and on a window's only tab.
+ */
+.popOut {
+  display: none;
+  width: 20px;
+  height: 20px;
+}
+
+.item[data-can-leave]:hover .popOut,
+.item[data-can-leave]:focus-within .popOut {
+  display: grid;
+}
+
+.list[data-dragging] .item .popOut {
+  display: none;
+}
+
+@container tab (max-width: 159px) {
+  .tab [data-game-icon] {
+    display: none;
+  }
+
+  .item[data-can-leave]:hover .popOut,
+  .item[data-can-leave]:focus-within .popOut {
+    display: none;
+  }
+}
+
+.dirty {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--shell-dirty);
+}
+
+.newTab {
+  margin-left: auto;
+  width: 28px;
+  height: 28px;
+}
+
+.scrollButton {
+  width: 28px;
+  height: 28px;
+}
+
+.scrollButton[hidden] {
+  display: none;
+}
+
+.close:hover,
+.popOut:hover,
+.newTab:enabled:hover,
+.scrollButton:enabled:hover {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+
+.scrollButton:disabled,
+.newTab:disabled {
+  opacity: 0.3;
+}
+
+.tab:focus-visible,
+.close:focus-visible,
+.popOut:focus-visible,
+.newTab:focus-visible,
+.scrollButton:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+/*
+ * The detached tab follows the pointer on a hint card inside its own window.
+ * The preview uses the active tab's appearance.
+ */
+.ghost {
+  position: fixed;
+  z-index: 50;
+  display: grid;
+  gap: 3px;
+  min-width: 176px;
+  padding: 4px;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-md);
+  background: var(--shell-background);
+  box-shadow: 0 12px 32px rgb(var(--shadow-rgb) / calc(45% * var(--shade)));
+  pointer-events: none;
+  animation: ghost-in 120ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.ghostTab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(var(--shell-background), var(--shell-background)) padding-box,
+    var(--shell-selection-outline) border-box;
+  color: var(--shell-foreground);
+  font-size: var(--text-md);
+}
+
+.ghostHint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 8px 3px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+@keyframes ghost-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghost {
+    animation: none;
+  }
+}
+
+/*
+ * The tab under a sound drag is marked as a drop target. An accepting tab lifts
+ * and takes the color of the most common kind among the dragged sounds. The
+ * source tab stays unchanged. These transitions apply only to sound drags.
+ */
+.list {
+  --drop-accent: var(--accent-rgb);
+}
+
+.list[data-sound-accent="SEQ"] {
+  --drop-accent: var(--kind-seq-rgb);
+}
+
+.list[data-sound-accent="WAVE"] {
+  --drop-accent: var(--kind-wave-rgb);
+}
+
+.list[data-sound-accent="STRM"] {
+  --drop-accent: var(--kind-strm-rgb);
+}
+
+.list[data-sound-drag] .item {
+  transition:
+    transform 160ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.item[data-drop-target="copy"],
+.item[data-drop-target="port"] {
+  position: relative;
+  transform: translateY(-1px);
+  color: var(--shell-foreground);
+  background: rgb(var(--drop-accent) / 14%);
+  box-shadow:
+    0 0 0 1.5px rgb(var(--drop-accent) / 80%),
+    0 4px 10px rgb(var(--shadow-rgb) / calc(28% * var(--shade)));
+}
+
+/*
+ * Hovering a drag over a tab opens it after SPRING_LOAD_MS. The fill shows the
+ * progress. Keep its 700ms in sync with SPRING_LOAD_MS in dropTarget.ts.
+ */
+.item[data-spring-load] {
+  position: relative;
+}
+
+.item[data-spring-load]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(var(--drop-accent) / 24%);
+  pointer-events: none;
+  animation: spring-load 700ms linear both;
+}
+
+@keyframes spring-load {
+  from {
+    clip-path: inset(0 100% 0 0 round var(--radius-md));
+  }
+
+  to {
+    clip-path: inset(0 0 0 0 round var(--radius-md));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list[data-sound-drag] .item {
+    transition: none;
+  }
+
+  .item[data-drop-target="copy"],
+  .item[data-drop-target="port"] {
+    transform: none;
+  }
+
+  .item[data-spring-load]::after {
+    animation: none;
+  }
+}
+
+/* Files dragged over the strip open in tabs of their own. */
+.row[data-file-drop] {
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 2px rgb(var(--accent-rgb) / 70%);
+  background: rgb(var(--accent-rgb) / 8%);
+}

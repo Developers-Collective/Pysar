@@ -1,0 +1,123 @@
+/*
+ * The actions in the middle of a toolbar: borderless buttons with their names
+ * beside their icons. Pointing at a button shows its hint below it at once.
+ */
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.divider {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  margin: 0 5px;
+  background: rgb(var(--shell-tint-rgb) / 16%);
+}
+
+.tool {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  height: 28px;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+  white-space: nowrap;
+  -webkit-app-region: no-drag;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
+}
+
+.tool:hover,
+.tool:focus-visible {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+
+.tool:active:not([aria-disabled="true"]) {
+  background: rgb(var(--ink-rgb) / 13%);
+}
+
+.tool:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+.tool[aria-disabled="true"] {
+  cursor: default;
+}
+
+/* Glyphs drawn on different grids get the same stroke width. */
+.tool > svg {
+  stroke-width: 1.5px;
+  transition: opacity 140ms ease;
+}
+
+.tool > svg * {
+  vector-effect: non-scaling-stroke;
+}
+
+.tool[aria-disabled="true"] > svg {
+  opacity: 0.36;
+}
+
+.tool[aria-disabled="true"] > .name {
+  opacity: 0.5;
+}
+
+/* Without room for every name, the buttons shrink to icons with hints. */
+@container (width < 780px) {
+  .tool {
+    justify-content: center;
+    width: 32px;
+    padding: 0;
+  }
+
+  .name {
+    display: none;
+  }
+}
+
+/*
+ * The hint is mounted on the body so it can show over the whole window. It
+ * shows as soon as the pointer arrives, with no fade and no delay.
+ */
+.hint {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 5px 9px;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-sm);
+  background: var(--shell-popup);
+  box-shadow: 0 6px 18px rgb(var(--shadow-rgb) / calc(35% * var(--shade)));
+  color: var(--shell-foreground);
+  font-size: var(--text-md);
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* The command's keys, or why a disabled button can't run. */
+.aside {
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool,
+  .tool > svg {
+    transition: none;
+  }
+}
