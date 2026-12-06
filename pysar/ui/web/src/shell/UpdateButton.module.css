@@ -1,11 +1,8 @@
-/* An outlined blue pill, like an IDE's update button. The blue is the same in every theme so it stands apart from
-   the accent. Narrow title bars keep only the icon. */
-.update,
-.panel {
-  --update-rgb: 84 138 247;
-  --update-text: rgb(178 202 255);
-}
-
+/*
+ * An outlined blue pill, like an IDE's update button. Its blue stays the same
+ * across themes to distinguish it from the accent. Narrow title bars keep only
+ * the icon.
+ */
 .update {
   display: inline-flex;
   align-items: center;
@@ -18,12 +15,12 @@
   background: rgb(var(--update-rgb) / 12%);
   color: var(--update-text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--text-md);
   font-weight: 600;
   white-space: nowrap;
   cursor: default;
   -webkit-app-region: no-drag;
-  animation: updateIn .3s ease-out;
+  animation: updateIn 0.3s ease-out;
 }
 
 .update:hover,
@@ -37,7 +34,10 @@
 }
 
 @keyframes updateIn {
-  from { opacity: 0; transform: scale(.9); }
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
 }
 
 @media (max-width: 980px) {
@@ -47,91 +47,13 @@
     margin-left: 2px;
     padding: 0;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: rgb(var(--update-rgb) / 20%);
   }
 
   .label {
     display: none;
   }
-}
-
-.panel {
-  width: min(360px, calc(100vw - 16px));
-  padding: 16px;
-}
-
-.title {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.current {
-  margin: 4px 0 12px;
-  color: var(--shell-search-muted);
-  font-size: 12px;
-}
-
-/* GitHub's release notes as written. Long ones scroll. */
-.notes {
-  max-height: 220px;
-  margin-bottom: 14px;
-  padding: 10px 12px;
-  overflow-y: auto;
-  border: 1px solid var(--shell-divider);
-  border-radius: 8px;
-  background: rgb(var(--shell-tint-rgb) / 5%);
-  color: var(--shell-search-muted);
-  font-size: 12px;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  scrollbar-width: thin;
-}
-
-.notes:focus-visible {
-  outline: 2px solid var(--shell-search-focus);
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.primary,
-.secondary {
-  height: 28px;
-  padding: 0 12px;
-  border-radius: 7px;
-  font: inherit;
-  font-size: 12.5px;
-  cursor: default;
-}
-
-.primary {
-  border: 0;
-  background: rgb(var(--update-rgb));
-  color: #fff;
-  font-weight: 600;
-}
-
-.secondary {
-  border: 1px solid var(--shell-divider);
-  background: transparent;
-  color: var(--shell-foreground);
-}
-
-/* Skip This Version sits apart, on the left */
-.secondary:first-child {
-  margin-right: auto;
-}
-
-.primary:focus-visible,
-.secondary:focus-visible {
-  outline: 2px solid var(--shell-search-focus);
-  outline-offset: 1px;
 }
 
 @media (prefers-reduced-motion: reduce) {

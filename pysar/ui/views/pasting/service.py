@@ -501,7 +501,7 @@ def _ending(result: dict[str, Any], transfer: dict[str, Any]) -> tuple[str, str,
 
 
 def _ids(ids: list[int]) -> str:
-    """Format sorted IDs as "#6782–#6784" or "#6782 and 2 more"."""
+    """Format sorted IDs as a range or a label like "#6782 and 2 more"."""
     if len(ids) == 1:
         return f"#{ids[0]}"
 

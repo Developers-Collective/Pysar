@@ -1,0 +1,67 @@
+/* As many columns as fit beside the help window's sidebar. */
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px 32px;
+}
+
+.groups h3 {
+  margin: 4px 0 10px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.groups dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 7px 12px;
+  margin: 0;
+  align-items: baseline;
+  font-size: var(--text-md);
+}
+
+.groups dt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+.groups dd {
+  margin: 0;
+  color: var(--shell-search-muted);
+}
+
+.combo {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.or {
+  margin-right: 1px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+
+/*
+ * Only the shortcut lists' keys. A bare kbd rule would style every key in the
+ * app. A key cap has the push buttons' hairline bezel.
+ */
+.groups kbd {
+  min-width: 20px;
+  padding: 1px 6px;
+  border: 1px solid var(--button-border);
+  border-radius: var(--radius-xs);
+  background: var(--field-sunken);
+  box-shadow: 0 1px 0 var(--button-border);
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 17px;
+  text-align: center;
+}

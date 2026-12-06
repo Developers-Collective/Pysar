@@ -37,7 +37,7 @@ __all__ = [
 
 logger = logging.getLogger(__name__)
 
-# Roughly 21–23 ms at 48/44.1 kHz. A 512-frame buffer ran dry when other
+# About 21 to 23 ms at 48/44.1 kHz. A 512-frame buffer ran dry when other
 # threads held the GIL. Other sample rates use an equivalent duration.
 CALLBACK_FRAMES = 1024
 CALLBACK_SECONDS = CALLBACK_FRAMES / 48000

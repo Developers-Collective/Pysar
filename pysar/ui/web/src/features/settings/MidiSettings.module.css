@@ -1,0 +1,29 @@
+/*
+ * The connected MIDI devices, one per line after a dot. The list starts where
+ * the form's controls do. SettingsForm.module.css sets --control-start on the
+ * group around it.
+ */
+.devices {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 0 var(--control-start);
+  padding: 0;
+  font-size: var(--text-md);
+  list-style: none;
+}
+
+.devices li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+}
+
+/* Green for connected. The section's heading says it in words too. */
+.dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--shell-good);
+}

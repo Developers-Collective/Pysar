@@ -1,0 +1,210 @@
+/*
+ * The Repair sheet's groups and rows. The shared sheet kit styles the rest.
+ * Group headings look like the patch sheet's. A row has a checkbox and the
+ * finding's message, with the finding's fix in a muted line below.
+ */
+
+.group {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+}
+.heading {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0 2px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row + .row {
+  border-top: 1px solid rgb(var(--shell-tint-rgb) / 6%);
+}
+.main {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 9px;
+  padding: 8px 10px 8px 12px;
+}
+
+.box {
+  margin-top: 1px;
+  cursor: pointer;
+}
+.box:disabled {
+  cursor: default;
+}
+.box:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 2px;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--text-md);
+  line-height: 16px;
+}
+.text[for] {
+  cursor: pointer;
+}
+.message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.more {
+  color: var(--shell-search-muted);
+  white-space: nowrap;
+}
+.fix {
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+.row[data-lost] .message {
+  color: var(--shell-search-muted);
+}
+
+/* A sound's ID and name stay together on one line, in monospace. */
+.sound {
+  display: inline-block;
+  margin-left: 6px;
+  color: var(--shell-foreground);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.end {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 16px;
+}
+.tag {
+  padding: 0 6px;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-xs);
+  color: var(--shell-search-muted);
+  font-size: var(--text-xs);
+  line-height: 15px;
+}
+
+.disclosure {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+  padding: 0 4px 0 6px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--shell-search-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.disclosure:hover {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+.disclosure:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 1px;
+}
+.disclosure svg {
+  width: 10px;
+  height: 10px;
+  transition: rotate 0.15s ease;
+}
+.disclosure[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+
+/* The findings of an opened cluster, listed under the cluster's message. */
+.sub {
+  max-height: min(260px, 40vh);
+  margin: 0 10px 8px 37px;
+  padding: 4px 0;
+  overflow-y: auto;
+  list-style: none;
+  border-top: 1px solid rgb(var(--shell-tint-rgb) / 6%);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.subRow {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 9px;
+  padding: 3px 0;
+  font-size: var(--text-sm);
+  line-height: 15px;
+}
+.subRow .message[for] {
+  cursor: pointer;
+}
+.subMore {
+  padding: 4px 0 2px 21px;
+}
+
+.mark {
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  color: var(--shell-search-muted);
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 22px 0 18px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+}
+.empty svg {
+  width: 16px;
+  height: 16px;
+  color: rgb(var(--accent-rgb));
+}
+
+.original {
+  display: flex;
+  flex: 1 1 200px;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.originalName {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disclosure svg {
+    transition: none;
+  }
+}

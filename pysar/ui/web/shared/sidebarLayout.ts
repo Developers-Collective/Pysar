@@ -1,11 +1,14 @@
-// A window's sidebar layout as the host stores it (pysar/ui/app/sidebar_layout.py). The page
-// fills missing or invalid fields with defaults (src/sidebar/sidebarState.ts' parseLayout).
-
+/** Sidebar visibility and widths in CSS pixels, saved for new windows. */
 export interface SidebarLayoutReport {
-  /** Also decides the View menu's Show/Hide Sidebar label */
+  /**
+   * Whether the left sidebar shows: the archive navigation, or the sequence
+   * editor's navigator. The View menu's Show/Hide Sidebar follows it.
+   */
   shown: boolean;
-  /** Width next to the tab's views (src/sidebar/navLayout.ts) */
+
+  /** Width next to the tab's views. */
   width: number;
-  /** Width next to the sequence editor's navigator */
+
+  /** Width next to the sequence editor's navigator. */
   editorWidth: number;
 }

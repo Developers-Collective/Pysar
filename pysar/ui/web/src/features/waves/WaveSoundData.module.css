@@ -1,0 +1,115 @@
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--shell-divider);
+}
+
+.select,
+.input {
+  min-width: 0;
+  height: 28px;
+  box-sizing: border-box;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-sm);
+  padding: 3px 8px;
+  background: var(--field-sunken);
+  color: var(--shell-foreground);
+  font: inherit;
+}
+
+.select,
+.input {
+  max-width: 100%;
+}
+
+.tools .select {
+  flex: 1 1 160px;
+}
+
+.files {
+  flex-direction: column;
+  width: var(--column-width, 180px);
+  border-right: 1px solid var(--shell-divider);
+}
+
+.entries {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: 72px 110px minmax(0, 1fr);
+  align-items: center;
+  min-height: 30px;
+  padding: 0 12px;
+  gap: 12px;
+  border-bottom: 1px solid var(--shell-divider);
+  font-variant-numeric: tabular-nums;
+}
+
+.entry > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry[aria-selected="true"] {
+  color: var(--accent-text);
+  background: rgb(var(--accent-rgb) / 12%);
+}
+
+.entry:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+.columns {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  color: var(--shell-search-muted);
+  background: var(--content-header);
+}
+
+.empty {
+  padding: 20px 12px;
+  color: var(--shell-search-muted);
+}
+
+.details {
+  composes: inspector from "./WaveDetails.module.css";
+}
+
+section.details {
+  --kind: var(--kind-wave-rgb);
+}
+
+.source {
+  display: grid;
+  grid-template-columns: var(--label-column) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.source > span {
+  text-align: right;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+
+@container (max-width: 620px) {
+  .files {
+    --column-edge: none;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    border-right: 0;
+    border-bottom: 1px solid var(--shell-divider);
+  }
+}

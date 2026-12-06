@@ -34,7 +34,7 @@ WII_MEMORY_BANK = 64 * 1024 * 1024
 # The DS has sixteen hardware audio channels.
 CHANNELS = 16
 
-# NNS_SndPlayerSetPlayableSeqCount accepts 0–16 sequences per player.
+# NNS_SndPlayerSetPlayableSeqCount accepts 0 to 16 sequences per player.
 DS_SEQUENCES = 16
 
 # Maximum sound references in Details and examples for each resource shortfall.

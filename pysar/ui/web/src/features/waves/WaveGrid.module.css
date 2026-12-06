@@ -1,0 +1,230 @@
+/*
+ * The wave list: a table like the sound list's, with sticky headings that
+ * sort by their column and 30px rows. The view's own player sits in the
+ * toolbar, so no floating player covers the last rows.
+ */
+
+.grid {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  outline: none;
+}
+.grid:focus-visible:not(:has(.wave[aria-selected="true"])) {
+  outline: 1px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}
+.viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-bottom: 6px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  scrollbar-width: thin;
+}
+.row {
+  display: grid;
+  grid-template-columns: var(--wave-columns);
+  align-items: center;
+  height: 30px;
+  font-size: var(--text-md);
+}
+.row > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px;
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.row > [data-align="end"] {
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+.row > [data-align="center"] {
+  justify-content: center;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+.columns {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  color: var(--shell-search-muted);
+  background: var(--content-header);
+  border-bottom: 1px solid var(--shell-divider);
+  font-size: var(--text-sm);
+}
+
+/* A heading that sorts fills its cell. The sort's chevron follows its title. */
+.columns > div:has(> .sortButton) {
+  padding: 0;
+}
+.sortButton {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: default;
+}
+[data-align="end"] > .sortButton {
+  justify-content: flex-end;
+}
+[data-align="center"] > .sortButton {
+  justify-content: center;
+  padding: 0;
+}
+.sortButton > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sortButton svg {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  color: var(--shell-foreground);
+}
+.sortButton:hover {
+  background: rgb(var(--ink-rgb) / 4%);
+  color: var(--shell-foreground);
+}
+.columns > [aria-sort="ascending"],
+.columns > [aria-sort="descending"] {
+  color: var(--shell-foreground);
+}
+.sortButton:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+.canvas {
+  position: relative;
+  contain: layout style;
+}
+.wave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-bottom: 1px solid rgb(var(--ink-rgb) / 3%);
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.wave:hover {
+  background: rgb(var(--ink-rgb) / 3%);
+}
+.wave[aria-selected="true"] {
+  border-color: transparent;
+  background: rgb(var(--accent-rgb) / 7%);
+}
+/* The selection outline is a gradient, and no border takes a gradient. The
+   ring is a gradient fill with its middle masked out. Its padding is the
+   ring's width. */
+.wave[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  background: var(--shell-selection-outline);
+  mask:
+    linear-gradient(var(--opaque-mask) 0 0) content-box,
+    linear-gradient(var(--opaque-mask) 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.grid:focus-visible .wave[aria-selected="true"]::after {
+  padding: 2px;
+}
+.text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.muted {
+  color: var(--shell-search-muted);
+}
+.number {
+  color: var(--shell-search-muted);
+  font-variant-numeric: tabular-nums;
+}
+.unreadable {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: rgb(var(--warning-rgb));
+}
+.unreadable svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.looping {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.looping svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--shell-search-muted);
+}
+
+/*
+ * The # cell's play button, like the sound list's. It takes the index's
+ * place while the row is pointed at, selected or playing.
+ */
+.play {
+  display: none;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--accent-text);
+  background: transparent;
+  cursor: pointer;
+}
+.wave:hover .play,
+.wave[aria-selected="true"] .play,
+.play[data-playing] {
+  display: grid;
+}
+.wave:hover .play + .number,
+.wave[aria-selected="true"] .play + .number,
+.play[data-playing] + .number {
+  display: none;
+}
+.play:hover {
+  background: rgb(var(--accent-rgb) / 14%);
+}
+.play svg {
+  width: 14px;
+  height: 14px;
+}
+
+.message {
+  margin: 16px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+}

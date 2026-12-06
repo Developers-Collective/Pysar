@@ -1,0 +1,103 @@
+/*
+ * Push buttons for sheets, popovers and panels, like a desktop app's: a 6px
+ * radius, medium weight and a thin bezel from the --button-* tokens. Other
+ * modules compose these classes. A button takes one of button, primary or
+ * danger, plus sm for the compact height of popovers and inline notes.
+ */
+
+.button,
+.primary,
+.danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    filter 0.12s ease;
+}
+
+.button {
+  border: 1px solid var(--button-border);
+  background: var(--button-bg);
+  box-shadow: var(--button-shadow);
+  color: var(--shell-foreground);
+}
+
+.button:hover:not(:disabled) {
+  border-color: var(--button-border-hover);
+  background: var(--button-bg-hover);
+}
+
+.button:active:not(:disabled) {
+  background: var(--button-bg-active);
+  box-shadow: var(--button-shadow-active);
+}
+
+.primary,
+.danger {
+  min-width: 76px;
+  padding: 0 14px;
+  border: 1px solid var(--primary-border);
+  box-shadow: var(--primary-shadow);
+  color: var(--on-primary);
+}
+
+.primary {
+  background: rgb(var(--primary-rgb));
+}
+
+.primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.danger {
+  background: var(--danger-fill);
+}
+
+.danger:hover:not(:disabled) {
+  background: var(--danger-fill-hover);
+}
+
+.primary:active:not(:disabled),
+.danger:active:not(:disabled) {
+  filter: brightness(0.95);
+  box-shadow: var(--button-shadow-active);
+}
+
+.button:disabled,
+.primary:disabled,
+.danger:disabled {
+  box-shadow: none;
+  cursor: default;
+  opacity: 0.45;
+}
+
+.button:focus-visible,
+.primary:focus-visible,
+.danger:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 2px;
+}
+
+.sm {
+  height: 26px;
+  padding: 0 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .primary,
+  .danger {
+    transition: none;
+  }
+}

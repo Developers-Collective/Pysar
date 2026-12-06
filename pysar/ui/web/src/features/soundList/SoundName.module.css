@@ -1,0 +1,94 @@
+.reveal {
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  text-decoration: underline transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.12s;
+}
+.reveal:hover {
+  text-decoration-color: rgb(var(--shell-tint-rgb) / 50%);
+}
+.reveal:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+/* The pencil after the name stays quiet until the pointer is over it. */
+.rename {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  vertical-align: -4px;
+  background: transparent;
+  color: var(--shell-search-muted);
+  opacity: 0.6;
+  cursor: pointer;
+  transition:
+    opacity 0.12s,
+    background-color 0.12s;
+}
+.rename:hover,
+.rename:focus-visible {
+  opacity: 1;
+  color: var(--shell-foreground);
+  background: var(--shell-search-hover);
+}
+.rename:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.rename svg {
+  width: 13px;
+  height: 13px;
+}
+/*
+ * The title during a rename: the name field beside the ID, and the reason a
+ * name is refused under both.
+ */
+.renaming {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 2px;
+}
+.field {
+  flex: 1 1 120px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--shell-search-focus);
+  border-radius: var(--radius-sm);
+  outline: none;
+  color: var(--shell-foreground);
+  background: var(--shell-background);
+  font: inherit;
+}
+.field[aria-invalid="true"] {
+  border-color: rgb(var(--warning-rgb));
+}
+.error {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+  color: rgb(var(--warning-rgb));
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: 1.35;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rename {
+    transition: none;
+  }
+}
+/* The ID before the name. DECISIONS.md keeps a sound's name and ID together. */
+.id {
+  color: var(--shell-search-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}

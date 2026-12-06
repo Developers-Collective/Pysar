@@ -1,0 +1,56 @@
+/* Archive choices for Add to archive: a flat recessed list, one row each. */
+
+.archives {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-md);
+  background: var(--field-sunken);
+  list-style: none;
+}
+
+.archives > li + li {
+  border-top: 1px solid rgb(var(--shell-tint-rgb) / 6%);
+}
+
+.archive {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.archive:hover {
+  background: var(--shell-search-hover);
+}
+
+.archive:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.same {
+  flex: none;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}

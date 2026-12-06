@@ -1,5 +1,0 @@
-/* Links of the stream inspector's Used by section (RecordingUses.tsx) */
-.link { padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; cursor: pointer; text-align: left; }
-.link:hover { text-decoration: underline; }
-.link:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: 2px; border-radius: 3px; }
-.user { color: var(--muted); }

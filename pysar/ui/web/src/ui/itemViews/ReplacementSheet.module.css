@@ -1,0 +1,18 @@
+/* The sheet that asks which item takes over what used a deleted item. */
+
+.message {
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+
+/* The choice's label and select line up on the sheet's label column. */
+.choice {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.choice > span {
+  color: var(--shell-search-muted);
+  text-align: right;
+}

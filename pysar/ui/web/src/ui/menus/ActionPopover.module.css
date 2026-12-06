@@ -1,0 +1,153 @@
+/*
+ * Small modal cards near a menu or button, like Find usages. Each card sits
+ * on a transparent full-window layer like a menu's.
+ */
+
+.layer {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: var(--shell-foreground);
+  -webkit-app-region: no-drag;
+}
+
+.layer::backdrop {
+  background: transparent;
+}
+
+.card {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(420px, calc(100vw - 16px));
+  max-height: calc(100vh - 12px);
+  padding: 14px 14px 12px 16px;
+  overflow-y: auto;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-md);
+  background: var(--shell-popup);
+  box-shadow: 0 14px 36px rgb(var(--shadow-rgb) / calc(48% * var(--shade)));
+  font-size: var(--text-md);
+  line-height: 1.45;
+  scrollbar-width: thin;
+}
+
+.title {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.fine {
+  margin: 0;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+@media (width < 360px) {
+  .actions {
+    flex-wrap: wrap;
+  }
+}
+
+.primary {
+  composes: primary sm from "../Button.module.css";
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.heading {
+  margin: 0;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  overflow: hidden;
+  font-size: var(--text-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.soundLink {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 3px 6px;
+  margin-left: -6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.soundLink:hover {
+  background: var(--shell-search-hover);
+}
+.soundLink:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}
+
+.soundLink svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.soundLink[data-kind="SEQ"] svg {
+  color: rgb(var(--kind-seq-rgb));
+}
+.soundLink[data-kind="WAVE"] svg {
+  color: rgb(var(--kind-wave-rgb));
+}
+.soundLink[data-kind="STRM"] svg {
+  color: rgb(var(--kind-strm-rgb));
+}
+
+.soundLink > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,0 +1,29 @@
+.value {
+  composes: button from "../../ui/Button.module.css";
+  justify-content: flex-start;
+  height: auto;
+  max-width: 100%;
+  padding: 1px 3px;
+  margin: -1px -3px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.value svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--shell-search-muted);
+}
+
+.value:focus-visible {
+  outline-offset: -2px;
+}
+
+.value[aria-disabled="true"] {
+  cursor: wait;
+  opacity: 0.45;
+}

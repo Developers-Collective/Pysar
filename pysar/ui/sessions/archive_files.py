@@ -327,7 +327,7 @@ class ArchiveFiles(ArchiveSaving):
         self._report(title, "\n".join(reasons), notice=True, window=window)
 
     def _report_unopenable(self, path: Path, error: Exception, window: Window | None) -> None:
-        """Report an opening failure and offer Try to repair… if possible."""
+        """Report an opening failure and offer Try to repair if possible."""
         title = f"Couldn't open {path.name}"
         if isinstance(error, UnopenedError):
             self._report(

@@ -1,0 +1,431 @@
+/*
+ * Shared styles for the main-area views. Layout, rows and pills match the
+ * sound list. Keep in sync with features/soundList/SoundList.module.css.
+ */
+
+.view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  font-size: var(--text-md);
+  container-type: inline-size;
+}
+
+.header {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 28px;
+  padding: 10px 12px;
+}
+
+/* A view's title and its count, set apart by space, size and weight. */
+.title {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+.titleCount {
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 0 12px calc(20px + var(--player-clearance, 0px));
+  scroll-padding-bottom: var(--player-clearance, 0px);
+}
+
+/* A list of rows under one hairline, without a box around it. */
+.card {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--shell-divider);
+  overflow: hidden;
+  list-style: none;
+}
+
+/* In a view's body the rows run edge to edge, past the body's padding. */
+.body .card {
+  margin-inline: -12px;
+}
+.cardRow {
+  position: relative;
+  min-height: 30px;
+  border-bottom: 1px solid rgb(var(--ink-rgb) / 3%);
+}
+.cardRow:last-child {
+  border-bottom-color: transparent;
+}
+.cardRow:hover {
+  background: rgb(var(--ink-rgb) / 3%);
+}
+
+/* Keyboard focus gets the sound list's selection outline. */
+.cardRow:has(:focus-visible) {
+  background: rgb(var(--accent-rgb) / 6%);
+}
+.cardRow:has([data-row]:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+
+  /*
+   * A border color can't be a gradient. The ring is a gradient fill with its
+   * middle masked out, and the padding sets the ring's width.
+   */
+  padding: 1.5px;
+  background: var(--shell-selection-outline);
+  mask:
+    linear-gradient(var(--opaque-mask) 0 0) content-box,
+    linear-gradient(var(--opaque-mask) 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.rowButton {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rowButton:focus-visible {
+  outline: none;
+}
+.rowButton:disabled {
+  cursor: default;
+}
+.id {
+  color: var(--shell-search-muted);
+  font-variant-numeric: tabular-nums;
+}
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.type {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 39px;
+  height: 18px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: var(--radius-xs);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.055em;
+  line-height: 1;
+}
+.type[data-type="SEQ"] {
+  color: rgb(var(--kind-seq-rgb));
+  background: rgb(var(--kind-seq-rgb) / 12%);
+}
+.type[data-type="WAVE"] {
+  color: rgb(var(--kind-wave-rgb));
+  background: rgb(var(--kind-wave-rgb) / 12%);
+}
+.type[data-type="STRM"] {
+  color: rgb(var(--kind-strm-rgb));
+  background: rgb(var(--kind-strm-rgb) / 12%);
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 28px;
+  margin: 0 0 6px;
+  padding: 0 4px;
+}
+.sectionIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--shell-search-muted);
+}
+.sectionIcon svg {
+  width: 15px;
+  height: 15px;
+}
+.sectionTitle {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.count {
+  flex: none;
+  min-width: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: rgb(var(--shell-tint-rgb) / 9%);
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  text-align: center;
+}
+.sectionActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  margin-left: auto;
+}
+
+.iconButton {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-search-muted);
+  cursor: pointer;
+}
+.iconButton svg {
+  width: 14px;
+  height: 14px;
+}
+.iconButton:hover {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+.iconButton:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}
+.iconButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+  background: transparent;
+}
+.button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 11px;
+  box-sizing: border-box;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-sm);
+  background: rgb(var(--ink-rgb) / 5%);
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-md);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.button svg {
+  width: 13px;
+  height: 13px;
+  color: var(--shell-search-muted);
+}
+.button:hover:not(:disabled) {
+  background: var(--shell-search-hover);
+}
+.button:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 1px;
+}
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.button[data-primary] {
+  border-color: rgb(var(--accent-rgb) / 35%);
+  background: rgb(var(--accent-rgb) / 14%);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.button[data-primary]:hover:not(:disabled) {
+  background: rgb(var(--accent-rgb) / 24%);
+}
+.button[data-primary] svg {
+  color: currentColor;
+}
+.button[data-small] {
+  height: 22px;
+  padding: 0 9px;
+  font-size: var(--text-md);
+}
+
+/* A tag after a name, like Current or Saved. */
+.pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 7px;
+  box-sizing: border-box;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 18%);
+  border-radius: 999px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-xs);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.pill svg {
+  width: 11px;
+  height: 11px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 12vh auto 24px;
+  max-width: 420px;
+  padding: 0 16px;
+  text-align: center;
+  color: var(--shell-search-muted);
+}
+.empty[data-compact] {
+  margin: 16px auto 28px;
+}
+.emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: rgb(var(--shell-tint-rgb) / 7%);
+}
+.emptyIcon svg {
+  width: 22px;
+  height: 22px;
+}
+.empty[data-tone="good"] .emptyIcon {
+  color: var(--shell-good);
+  background: color-mix(in srgb, var(--shell-good) 12%, transparent);
+}
+.emptyTitle {
+  margin: 0;
+  color: var(--shell-foreground);
+  font-size: 14px;
+  font-weight: 600;
+}
+.emptyText {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.55;
+}
+.emptyText p {
+  margin: 0;
+}
+
+/* What was checked, listed in an empty state. */
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.checks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.checks svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  color: var(--shell-good);
+}
+.emptyText kbd {
+  padding: 0 4px;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 22%);
+  border-radius: var(--radius-xs);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.status {
+  margin: 10px 4px 0;
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+.status[data-error] {
+  color: rgb(var(--warning-rgb));
+}
+
+/* An error's sentence above its Details. */
+.status > p {
+  margin: 0;
+}
+.more {
+  display: block;
+  margin: 6px auto 0;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+.more:hover {
+  background: rgb(var(--accent-rgb) / 12%);
+}
+.more:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+}

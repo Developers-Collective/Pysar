@@ -1,86 +1,18 @@
-// Archive state, sound list rows and tab handoffs as the host sends them.
-export type { StreamDetails, StreamEntryPatch, StreamEditResult, WaveDetails, WaveEntryPatch, WaveEditResult } from "./details";
+export type {
+  StreamDetails,
+  StreamEditResult,
+  StreamEntryPatch,
+  WaveDetails,
+  WaveEditResult,
+  WaveEntryPatch,
+} from "./details";
 
-export interface SoundRow {
-  sound_id: number;
-  name: string;
-  /** The full source identifier when name leaves out the enclosing resource path */
-  source_name?: string | null;
-  sound_type: string;
-  group_name: string | null;
-  player_index: number;
-  /** Why the sound plays nothing, like a sequence that ends before its first note. null if it
-      plays or that isn't known yet. A volume of 0 doesn't count as empty. */
-  empty?: string | null;
-  /** For the icons after the name (pysar/ui/archives/sound_states.py). States not known yet are left out. */
-  states?: SoundStates;
-  /** How many tracks it plays: those a sequence reserves, or those a stream's platform plays.
-      null for sounds without a count, like wave sounds and JaiSeq sequences, and until it's known.
-      The tracks pill shows it from 2 up. */
-  tracks?: number | null;
-  /** The game's event name for a sound the archive doesn't name, like "BGM 0" (pysar_core's game_side.py) */
-  game_name?: string | null;
-}
+import type { MissingFileKind } from "./playback";
 
-/** Sound states shown as icons, most important first.
+import type { RepairTarget } from "./repairs";
+import type { TabHandoff } from "./tabs";
 
-    - missing: what it plays isn't there or can't be read, like a stream file not where the archive says
-    - empty: it plays nothing (SoundRow.empty)
-    - edited: changed since the last save
-    - holds: its last notes sound until the game stops it
-    - loops: it repeats until the game stops it */
-export type SoundStateName = "missing" | "empty" | "edited" | "holds" | "loops";
-/** Values are the reason for missing and empty, "" for the others */
-export type SoundStates = Partial<Record<SoundStateName, string>>;
-
-/** State counts over the sounds known so far.
-
-    complete turns true once every sound is worked out. Until then the host sends
-    desktop.onSoundRowsChanged as it learns more. */
-export interface SoundStateSummary {
-  counts: Record<SoundStateName, number>;
-  complete: boolean;
-  /** True during the first count after opening. The filters hide counts until it's done.
-      Not set when counts come from the cache (pysar/ui/archives/state_cache.py) or for sounds added later. */
-  counting?: boolean;
-  /** How many of the archive's sounds are known so far */
-  known?: number;
-}
-
-export interface SoundPage {
-  offset: number;
-  total: number;
-  rows: SoundRow[];
-  /** Over all the archive's sounds, ignoring search and filters */
-  states?: SoundStateSummary;
-}
-
-/** The sound list's search as sent to the host (pysar/ui/archives/sound_search.py).
-
-    Built by src/sounds/soundSearch.ts. A missing or empty field matches everything. Fields
-    combine with AND, values within a field with OR. Names match whole and ignore case. */
-export interface SoundQuery {
-  /** Matches the name or the number */
-  text: string;
-  kinds?: ("SEQ" | "WAVE" | "STRM")[];
-  states?: SoundStateName[];
-  players?: string[];
-  /** A sequence's banks */
-  banks?: string[];
-  /** Groups that store the sound's file */
-  groups?: string[];
-  /** Inclusive [first, last] id ranges */
-  ids?: [number, number][];
-}
-
-/** Players, banks and groups that have sounds, in archive order with their counts. For chip suggestions. */
-export interface SoundFilters {
-  players: SoundFilterOption[];
-  banks: SoundFilterOption[];
-  groups: SoundFilterOption[];
-}
-export interface SoundFilterOption { name: string; count: number }
-
+/** Format version and item counts shown for an open archive. */
 export interface ArchiveSummary {
   version: string;
   sound_count: number;
@@ -93,124 +25,220 @@ export interface ArchiveSummary {
   embedded_file_count: number;
 }
 
+/** An open archive and the state its tab needs to display. */
 export interface ArchiveDocument {
   id: string;
-  /** What was opened: the archive's file or folder, or the ROM or container holding it */
-  path: string;
-  /** The tab's name (pysar/ui/archives/archive_names.py, src/shell/archiveLabel.ts).
 
-      Usually the file name, like pit.nds. A folder archive gets its game's name, else its parent
-      folder's. customName overrides both. */
+  /** Opened file or folder path, including the outer file for containers. */
+  path: string;
+
+  /**
+   * Tab display name. Folder archives use the game name or parent folder name.
+   * customName overrides either.
+   */
   title: string;
-  /** Folder archives only: the opened folder, like AudioRes, shown muted after the title.
-      null for other archives. They use inner instead. */
+
+  /**
+   * Opened folder name for a folder archive, such as AudioRes. Shown after the
+   * title. Other archives use inner and have a null subtitle.
+   */
   subtitle?: string | null;
-  /** The shortest path piece telling this tab apart from a same-named one in any window, like Kaizo */
+
+  /**
+   * The shortest part of the path that distinguishes same-named tabs across
+   * windows.
+   */
   qualifier?: string | null;
-  /** Set by Rename Tab…. title then equals it. */
+
   customName?: string | null;
-  /** The detected game. icon is a PNG or JPEG data URI from the game's metadata. Renaming the tab doesn't change it. */
-  game?: { name: string; from: "banner" | "sounds" | "config" | "program" | "metadata" | "rom"; icon?: string } | null;
-  /** The target console. "Switch / Switch 2" when the format can't tell which. */
+
+  /**
+   * The detected game. icon is a PNG or JPEG data URI from the game's
+   * metadata. Renaming the tab doesn't change it.
+   */
+  game?: ArchiveGame | null;
+
+  /** Target console, or "Switch / Switch 2" when either can use the format. */
   platform: string;
-  /** The sound library of its formats, like "NW4R" or "JAudio2" */
+
+  /** Sound library used by the format, such as "NW4R" or "JAudio2". */
   family?: string;
-  /** Whether family is the console SDK's library. The badge shows other libraries more quietly. */
+
+  /**
+   * Whether family is the console SDK's library.
+   */
   sdkFamily?: boolean;
-  /** Pysar can't save it yet, and edits are refused */
+
+  /** Saving is unsupported and edits are refused. */
   readOnly?: boolean;
-  /** The archive's path inside the opened file, like Sound/sound_data.sdat in a DS ROM.
-      null for a standalone file or folder. Saving, Reveal and per-sound caches key on it. */
+
+  /**
+   * Archive path inside the opened file, such as Sound/sound_data.sdat in a
+   * DS ROM. Null for standalone files and folders. Identifies the archive
+   * for saving and Reveal as well as sound caches.
+   */
   inner: string | null;
-  /** The tab it shows in. A ROM's archives share one, and the page switches between them in it. */
+
+  /**
+   * The ID of the tab containing this archive. A ROM's archives share one tab.
+   * The page switches between those archives within that tab.
+   */
   group?: string;
-  /** Whether its tab shows it: the active archive, or the one the tab showed last */
+
+  /** Whether this is the archive its tab currently shows or last showed. */
   shown?: boolean;
   summary: ArchiveSummary;
-  safeMode: boolean;
-  streams: StreamAvailability;
-  /** Edits that aren't saved */
+  externalFiles: ExternalFiles;
+
+  /**
+   * Background diagnosis results offered for review in the sound list. Null
+   * until diagnosis finishes.
+   */
+  problems?: ArchiveProblems | null;
+
+  /** Opened with damaged data after a normal open failed. */
+  damaged?: boolean;
+
+  /** The archive has unsaved edits. */
   dirty: boolean;
   sequenceDraftCount?: number;
-  /** Changes with every edit, undo and redo. Undo restores the earlier number, so compare for
-      equality, not order. */
+
+  /**
+   * Changes with every edit and undo or redo. Undo restores an earlier number.
+   * Compare revisions for equality rather than order.
+   */
   editRevision: number;
-  /** Set while a tab moved in from another window waits for this page to apply it
-      (desktop.receivedArchiveTab) */
+
+  /**
+   * Single sound file opened on its own, such as a BFSTM. Its tab shows one
+   * sound and saving preserves its native file format.
+   */
+  file?: SoundFile | null;
+
+  /**
+   * View state waiting to be applied after a tab moves from another window. The
+   * page acknowledges the handoff with desktop.receivedArchiveTab.
+   */
   handoff?: TabHandoff;
 }
 
-export interface StreamAvailability { total: number; missing: number }
+/**
+ * The kind and format of a sound file opened on its own.
+ */
+export interface SoundFile {
+  kind: "STRM" | "WAVE" | "SEQ" | "BANK" | "WSD" | "WARC";
+  format: string;
+}
 
+/**
+ * Counts of external files and missing files, including streams and wave
+ * archives. kinds counts only missing files and omits kinds with none missing.
+ */
+export interface ExternalFiles {
+  total: number;
+  missing: number;
+  kinds: Partial<Record<MissingFileKind, number>>;
+}
+
+/** This window's open archives and selected archive at one host revision. */
 export interface ArchiveState {
   revision: number;
-  /** This window's tabs only */
+
+  /** Archives owned by this window. */
   documents: ArchiveDocument[];
   activeId: string | null;
+
+  /** An open dialog is up or archives are opening. */
   opening: boolean;
-  /** How many archives windows are open. With more than one, a window's only tab can be dragged into another. */
+
+  /** Names of the files that open now, the current one first. */
+  openingNames?: string[];
+
+  /**
+   * How many archives windows are open. With more than one, a window's only
+   * tab can be dragged into another.
+   */
   windowCount?: number;
 }
 
-/** A tab's view state, handed to the window it moves to (desktop.detachArchiveTab).
-    The host passes it through and adds dropX. */
-export interface TabHandoff {
-  query: string;
-  types: number;
-  /** src/shell/tabState.ts' TabView */
-  tabView?: string;
-  inspected: SoundRow | null;
-  sequence: SoundRow | null;
-  forwardSequence: SoundRow | null;
-  /** The sound list's scroll position and selected row */
-  view?: { query: string; types?: number; scrollTop: number; selected: number | null; total?: number };
-  /** Sequence editor drafts by sound id, minus the editor state it rebuilds from the text */
-  drafts?: [number, Record<string, unknown>][];
-  /** Drop position along this window's tab strip, in CSS px from the page's left */
-  dropX?: number;
-}
-
-/** Where a tab dragged off the strip was dropped, in CSS px from the source page's top left.
-    Values can lie outside the page. */
-export interface TabDrop {
-  /** The pointer position */
-  x: number;
-  y: number;
-  /** A new window's top left, placing its tab under the pointer where it was held */
-  windowX: number;
-  windowY: number;
-  /** The tab strip's vertical extent, the same in every window. A drop within it over another window joins its tabs. */
-  stripTop: number;
-  stripBottom: number;
-}
-
-/** moved: joined another window. opened: got a new window. none: stayed, like a window's only tab. */
-export type TabDetach = "moved" | "opened" | "none";
-
-/** An edit, undo or redo of an archive (desktop.onArchiveChange). Arrives after the archive
-    state with the new editRevision. */
+/**
+ * An archive edit or undo/redo notification from desktop.onArchiveChange. The
+ * archive state with the new editRevision arrives first.
+ */
 export interface ArchiveChange {
   id: string;
   action: "edit" | "undo" | "redo";
-  /** The edit's name, like "Change SE_JUMP" */
+
+  /** Edit description, such as "Change SE_JUMP". */
   description: string | null;
   editRevision: number;
   dirty: boolean;
 }
 
-/** An archive problem for the page to show, like a file that isn't an archive */
-export interface ArchiveError {
-  title: string;
-  /** One line per item when several failed, like a ROM's archives that didn't open */
-  message: string;
-  /** Defaults to "error". "notice" is a partial failure, like a DS game missing one sound archive.
-      "warning" is a success that may not work in game, like a DS save that outgrew game memory.
-      Both show more quietly. */
-  kind?: "error" | "notice" | "warning";
+/** The diagnosis problem count, matching Check archive. */
+export interface ArchiveProblems {
+  count: number;
+
+  /**
+   * Every problem is a warning fixed by changing only how data is stored. No
+   * data is lost. Other tools can leave archives in this state.
+   */
+  storedOnly: boolean;
 }
 
+/** An archive failure or warning for the page to display. */
+export interface ArchiveError {
+  /**
+   * Identifies an error delivered both as an event and by
+   * desktop.takeArchiveErrors. The page uses this ID to avoid showing the error
+   * twice. Page-created errors have no ID.
+   */
+  id?: string;
+  title: string;
+
+  /**
+   * One line per failed item when several fail, such as archives inside a ROM.
+   */
+  message: string;
+
+  /** Technical text shown under Details for bug reports. */
+  details?: string;
+
+  /**
+   * Defaults to "error". "notice" describes partial failure, such as one
+   * missing archive in a DS game. "warning" describes a result that may fail
+   * in-game, such as a save exceeding game memory. Both display less
+   * prominently.
+   */
+  kind?: "error" | "notice" | "warning";
+
+  /** Damaged archives that failed to open and can be offered for repair. */
+  repairs?: RepairTarget[];
+}
+
+/** A remembered archive path and whether it still exists. */
 export interface RecentArchive {
   name: string;
   path: string;
   exists: boolean;
 }
+
+/** A game title read from metadata, with optional artwork as a data URI. */
+export interface ArchiveGame {
+  name: string;
+  from: "banner" | "metadata" | "rom";
+  icon?: string;
+}
+
+export type {
+  SoundFilterOption,
+  SoundFilters,
+  SoundPage,
+  SoundQuery,
+  SoundRow,
+  SoundStateName,
+  SoundStateSummary,
+  SoundStates,
+} from "./soundList";
+
+export type { SoundListHandoff, TabDetach, TabDrop, TabHandoff } from "./tabs";

@@ -1,0 +1,183 @@
+/*
+ * The docs' text: the shell's colours, monospace code, notes with a rule on
+ * their left and tables as cards. The help window gives the text its readable
+ * width.
+ */
+
+.doc {
+  font-size: var(--text-lg);
+  line-height: 1.65;
+}
+
+.doc > :first-child {
+  margin-top: 0;
+}
+
+.doc p,
+.doc ul,
+.doc ol,
+.doc blockquote,
+.doc .codeBlock,
+.doc .tableScroll {
+  margin: 0 0 14px;
+}
+
+.doc h2,
+.doc h3,
+.doc h4,
+.doc h5,
+.doc h6 {
+  margin: 28px 0 8px;
+  font-weight: 650;
+  line-height: 1.35;
+  scroll-margin-top: 12px;
+}
+
+.doc h2 {
+  font-size: 16px;
+  letter-spacing: -0.005em;
+}
+
+.doc h3 {
+  margin-top: 22px;
+  font-size: var(--text-lg);
+}
+
+.doc h4,
+.doc h5,
+.doc h6 {
+  font-size: var(--text-md);
+  color: var(--shell-search-muted);
+}
+
+.doc ul,
+.doc ol {
+  padding-left: 22px;
+}
+
+.doc li + li {
+  margin-top: 4px;
+}
+
+.doc li > ul,
+.doc li > ol {
+  margin: 3px 0 0;
+}
+
+.doc li > p {
+  margin: 0 0 6px;
+}
+
+.doc li::marker {
+  color: var(--shell-search-muted);
+}
+
+.doc a {
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+.doc a:hover {
+  text-decoration: underline;
+}
+
+.doc a:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 1px;
+}
+
+.external {
+  margin-left: 1px;
+  font-size: 0.85em;
+}
+
+.doc code {
+  padding: 1px 4px;
+  border-radius: var(--radius-xs);
+  background: rgb(var(--shell-tint-rgb) / 8%);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.doc .codeBlock {
+  padding: 10px 14px;
+  overflow-x: auto;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 10%);
+  border-radius: var(--radius-md);
+  background: rgb(var(--shell-tint-rgb) / 4%);
+  scrollbar-width: thin;
+}
+
+.doc .codeBlock code {
+  padding: 0;
+  background: none;
+  white-space: pre;
+}
+
+/* A note, marked by an accent rule on its left. */
+.doc blockquote {
+  padding: 2px 0 2px 12px;
+  border: 0;
+  border-left: 2px solid rgb(var(--accent-rgb) / 55%);
+  border-radius: 0;
+  background: none;
+  color: var(--shell-search-muted);
+}
+
+.doc blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.doc hr {
+  margin: 24px 0;
+  border: 0;
+  border-top: 1px solid var(--shell-divider);
+}
+
+/* A table as a card. */
+.tableScroll {
+  overflow-x: auto;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 9%);
+  border-radius: var(--radius-md);
+  background: rgb(var(--shell-tint-rgb) / 3.5%);
+  scrollbar-width: thin;
+}
+
+.doc table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+
+.doc th,
+.doc td {
+  padding: 8px 14px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.doc tr + tr > td,
+.doc tbody tr:first-child > td {
+  border-top: 1px solid rgb(var(--shell-tint-rgb) / 8%);
+}
+
+.doc th {
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 1px rgb(var(--shell-tint-rgb) / 10%);
+}
+
+.missing {
+  color: var(--shell-search-muted);
+  font-style: italic;
+}

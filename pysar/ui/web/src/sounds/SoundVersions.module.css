@@ -1,7 +1,0 @@
-/* The inspector's Versions (SoundVersions.tsx): each save that changed the sound, then what it changed */
-
-.list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.version { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.head { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 12px; }
-.label { min-width: 0; overflow: hidden; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
-.time { margin-left: auto; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }

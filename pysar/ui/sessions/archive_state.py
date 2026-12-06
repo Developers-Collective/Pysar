@@ -272,7 +272,7 @@ class StatePublisher:
         return naming, inner
 
     def rename(self, session_id: str, name: Any = None) -> None:
-        """Rename an archive's tab (Rename Tab… in the tab menu).
+        """Rename an archive's tab.
 
         None or a blank name resets it (Reset Name). The name is stored for the
         archive's path and survives restarts. The archive's files don't change.

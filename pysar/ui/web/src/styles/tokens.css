@@ -1,4 +1,209 @@
+@import "./featureColors.css";
+
 :root {
   --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  /* The type scale in whole pixels. Half pixels blur at 100% and 125% display
+     scaling.
+
+     xs is for micro badges and key caps. sm is for column headers, the status
+     bar and footnotes. md is for rows, menus and controls. lg is for
+     navigation and emphasized labels. xl is for view and sheet headings. */
+  --text-xs: 10px;
+  --text-sm: 11px;
+  --text-md: 12px;
+  --text-lg: 13px;
+  --text-xl: 15px;
+
+  /* The corner radii. A part inside another takes the next smaller one.
+
+     xs is for inline tags, key caps and checkboxes. sm is for buttons, inputs
+     and menu items. md is for menus, popovers and cards. lg is for the
+     workspace and sheets. xl is for the floating player. */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 16px;
+
+  /* Motion settles without overshoot. Nothing in the window bounces. */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Native macOS button colours stay the same in both appearances. */
+  --window-button-idle: #6c6d73;
+  --window-button-close: #ff5f57;
+  --window-button-fullscreen: #28c840;
+  --window-button-ink-rgb: 0 0 0;
+
+  /* Text on the primary and destructive fills of buttons. */
+  --on-primary: #ffffff;
+}
+
+/* These colors follow light or dark mode independently of the color theme.
+   The settings store sets data-color-mode on <html>. Theme previews carry the
+   attribute too, to show the selected mode. */
+:root,
+[data-color-mode="dark"] {
   color-scheme: dark;
+
+  /* Hovers, hairlines and placeholders over the theme's surfaces use
+     rgb(var(--ink-rgb) / 4%) and similar. */
+  --ink-rgb: 255 255 255;
+
+  /* Scales black overlays and shadows. Light mode needs far less. Use it as
+     rgb(0 0 0 / calc(30% * var(--shade))). */
+  --shade: 1;
+  --shadow-rgb: 0 0 0;
+  --mask-opaque: #000;
+  --update-rgb: 84 138 247;
+  --update-text: rgb(178 202 255);
+
+  /* Recessed fields such as the inputs in Details. */
+  --field: rgb(8 7 13 / 24%);
+  --field-sunken: rgb(8 7 13 / 18%);
+
+  /* Column rules in lists. */
+  --column-rule: rgb(189 181 205 / 10%);
+
+  /* Error text, and an RGB triplet for error tints and borders. */
+  --error-text: #ffb8b8;
+  --error-rgb: 255 120 130;
+
+  /* Switch knobs and slider thumbs. */
+  --knob: var(--shell-foreground);
+
+  /* Text on a filled kind or warning color, like a pressed mute button. */
+  --on-kind: rgb(30 20 16);
+
+  /* Text on colored fills blends --on-fill with --on-fill-tint of the fill. */
+  --on-fill: black;
+  --on-fill-tint: 22%;
+
+  /* Colors for views and branches that no theme color covers. Where they're
+     used, they're mixed toward the accent. */
+  --green-rgb: 150 214 140;
+  --pink-rgb: 255 146 186;
+  --blue-rgb: 130 192 255;
+
+  /* The piano's black keys. */
+  --key-black: rgb(12 10 18 / 92%);
+
+  /* Push buttons, drawn by ui/Button.module.css. A secondary button has a
+     translucent face, a hairline border, a drop shadow and a catchlight along
+     its top edge. Pressed, it sinks under an inner shadow. Primary and
+     destructive buttons fill with --primary-rgb or --danger-fill. */
+  --button-bg: rgb(255 255 255 / 7.5%);
+  --button-bg-hover: rgb(255 255 255 / 11.5%);
+  --button-bg-active: rgb(255 255 255 / 5%);
+  --button-border: rgb(255 255 255 / 13%);
+  --button-border-hover: rgb(255 255 255 / 20%);
+  --button-shadow: 0 1px 2px rgb(0 0 0 / 28%), inset 0 1px 0 rgb(255 255 255 / 7%);
+  --button-shadow-active: inset 0 1px 2px rgb(0 0 0 / 28%);
+  --primary-border: rgb(255 255 255 / 14%);
+  --primary-shadow: 0 1px 2px rgb(0 0 0 / 32%), inset 0 1px 0 rgb(255 255 255 / 16%);
+  --danger-fill: #c43847;
+  --danger-fill-hover: #d24352;
+
+  /* MML syntax and the call, track and branch lines beside the editor. */
+  --syntax-number: #e6b58d;
+  --syntax-atom: #9fd8bd;
+  --syntax-constant: #e8bd8e;
+  --syntax-variable: #b7c9e9;
+  --flow-call: #dfb58f;
+  --flow-track: #94c8b0;
+  --flow-branch: #ad91d4;
+
+  /* Console badges keep the same colors across themes so they stay
+     recognizable. */
+  --platform-other-rgb: 214 222 235;
+  --platform-ds-rgb: 196 208 226;
+  --platform-gamecube-rgb: 170 150 245;
+  --platform-3ds-rgb: 255 128 140;
+  --platform-wii-rgb: 150 214 250;
+  --platform-wiiu-rgb: 92 205 228;
+  --platform-switch-rgb: 255 119 107;
+  --platform-switch2-rgb: 255 196 92;
+
+  /* Sequence track colors for tracks 0 through 15. The light-mode colors reach
+     3:1 contrast against the background. */
+  --track-0-rgb: 188 154 232;
+  --track-1-rgb: 237 167 127;
+  --track-2-rgb: 129 200 174;
+  --track-3-rgb: 134 181 237;
+  --track-4-rgb: 236 148 181;
+  --track-5-rgb: 214 194 120;
+  --track-6-rgb: 137 208 213;
+  --track-7-rgb: 202 166 137;
+  --track-8-rgb: 166 189 118;
+  --track-9-rgb: 195 162 208;
+  --track-10-rgb: 228 141 136;
+  --track-11-rgb: 131 182 184;
+  --track-12-rgb: 160 173 228;
+  --track-13-rgb: 215 175 207;
+  --track-14-rgb: 190 167 110;
+  --track-15-rgb: 156 198 217;
+}
+
+[data-color-mode="light"] {
+  color-scheme: light;
+  --ink-rgb: 28 24 44;
+  --shade: 0.4;
+  --update-rgb: 38 98 222;
+  --update-text: rgb(28 84 196);
+  --field: rgb(255 255 255 / 85%);
+  --field-sunken: rgb(28 24 44 / 4%);
+  --column-rule: rgb(28 24 44 / 9%);
+  --error-text: #b3202f;
+  --error-rgb: 196 34 52;
+  --knob: #ffffff;
+  --on-kind: #ffffff;
+  --on-fill: white;
+  --on-fill-tint: 0%;
+  --green-rgb: 40 122 52;
+  --pink-rgb: 184 38 104;
+  --blue-rgb: 28 104 196;
+  --key-black: rgb(44 38 58 / 92%);
+  --button-bg: #ffffff;
+  --button-bg-hover: rgb(28 24 44 / 4.5%);
+  --button-bg-active: rgb(28 24 44 / 8%);
+  --button-border: rgb(28 24 44 / 18%);
+  --button-border-hover: rgb(28 24 44 / 26%);
+  --button-shadow: 0 1px 2px rgb(0 0 0 / 6%), inset 0 1px 0 rgb(255 255 255 / 80%);
+  --button-shadow-active: inset 0 1px 2px rgb(0 0 0 / 10%);
+  --primary-border: rgb(0 0 0 / 10%);
+  --primary-shadow: 0 1px 2px rgb(0 0 0 / 14%), inset 0 1px 0 rgb(255 255 255 / 22%);
+  --danger-fill: #b92b3a;
+  --danger-fill-hover: #a82432;
+  --syntax-number: #95541a;
+  --syntax-atom: #13704f;
+  --syntax-constant: #8c4f16;
+  --syntax-variable: #36558f;
+  --flow-call: #95541a;
+  --flow-track: #1b6e4e;
+  --flow-branch: #6f52a3;
+  --platform-other-rgb: 70 80 100;
+  --platform-ds-rgb: 72 84 108;
+  --platform-gamecube-rgb: 98 70 200;
+  --platform-3ds-rgb: 188 34 56;
+  --platform-wii-rgb: 16 102 160;
+  --platform-wiiu-rgb: 0 110 136;
+  --platform-switch-rgb: 192 40 30;
+  --platform-switch2-rgb: 146 94 0;
+  --track-0-rgb: 160 125 204;
+  --track-1-rgb: 202 121 72;
+  --track-2-rgb: 28 160 125;
+  --track-3-rgb: 86 145 213;
+  --track-4-rgb: 203 113 148;
+  --track-5-rgb: 165 140 37;
+  --track-6-rgb: 0 158 166;
+  --track-7-rgb: 197 126 60;
+  --track-8-rgb: 125 150 61;
+  --track-9-rgb: 175 122 195;
+  --track-10-rgb: 210 115 110;
+  --track-11-rgb: 43 156 161;
+  --track-12-rgb: 121 137 216;
+  --track-13-rgb: 190 117 177;
+  --track-14-rgb: 172 137 36;
+  --track-15-rgb: 17 152 195;
 }

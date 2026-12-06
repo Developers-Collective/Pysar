@@ -1,0 +1,177 @@
+/*
+ * The stage's tables of files and load entries. Each row is a subgrid of the
+ * table's columns, so the cells line up without a table layout. The table is
+ * as wide as the stage and scrolls sideways only below its columns' minimum
+ * widths. No lines between columns. A faint line between rows.
+ */
+
+.table {
+  display: grid;
+  grid-template-columns: var(--columns);
+  width: fit-content;
+  min-width: 100%;
+  font-size: var(--text-md);
+}
+.head,
+.row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 28px;
+  border-bottom: 1px solid var(--shell-divider);
+  background: var(--content-header);
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+.row {
+  min-height: 30px;
+  border-bottom: 1px solid rgb(var(--ink-rgb) / 3%);
+}
+.row:hover {
+  background: rgb(var(--ink-rgb) / 3%);
+}
+.row:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+/*
+ * A row that can be selected. A Shift-click must not select its text.
+ * Selected rows are tinted like a multi-selection in the sound list.
+ */
+.row[aria-selected] {
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.row[aria-selected="true"] {
+  border-color: transparent;
+  background: rgb(var(--accent-rgb) / 13%);
+}
+.row[aria-selected="true"]:hover {
+  background: rgb(var(--accent-rgb) / 17%);
+}
+
+.actions {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--shell-search-muted);
+  font: inherit;
+}
+
+.actions svg {
+  width: 16px;
+  height: 16px;
+}
+
+.actions:hover {
+  background: var(--shell-hover);
+}
+
+.actions:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.head > span,
+.row > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* The first and last cells line up with the stage's inset. */
+.head > span:first-child,
+.row > span:first-child {
+  padding-left: 16px;
+}
+.head > span:last-child:not(.remove),
+.row > span:last-child:not(.remove) {
+  padding-right: 16px;
+}
+.head > [data-align="end"],
+.row > [data-align="end"] {
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+.text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.muted {
+  color: var(--shell-search-muted);
+}
+.tag {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 18%);
+  border-radius: var(--radius-xs);
+  color: var(--shell-search-muted);
+  font-size: var(--text-xs);
+  line-height: 15px;
+}
+
+/* A row's remove button shows while the row is pointed at or focused. */
+.row > .remove {
+  justify-content: center;
+  padding: 0 6px 0 0;
+}
+.remove button {
+  opacity: 0.6;
+}
+.row:hover .remove button,
+.row:focus-within .remove button {
+  opacity: 1;
+}
+
+/* A sound among the load entries links to the sound list. */
+.link {
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.link:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+  border-radius: 3px;
+}
+.id {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.empty,
+.footnote {
+  margin: 12px 16px;
+  color: var(--shell-search-muted);
+}
+.footnote {
+  font-size: var(--text-sm);
+}

@@ -1,20 +1,39 @@
 import { useEffect } from "react";
-import type { ArchiveTab } from "./useArchiveTabs";
+import type { ArchiveTab } from "../core/workspace/useArchiveTabs";
+import { setActivity } from "./shellHost";
 
-/** Report what the active tab shows to Discord Rich Presence (pysar/ui/app/discord_activity.py).
-    Only the window in front reports. Another window takes over when it comes to the front. */
-export function useDiscordActivity(tab: ArchiveTab | null | undefined) {
-  const view = tab ? (tab.sequence ? "sounds" : tab.view) : null;
-  const soundType = tab ? (tab.sequence ? "SEQ" : tab.inspected?.sound_type ?? null) : null;
+/**
+ * Report the active tab's view and sound kind to Discord Rich Presence.
+ *
+ * Only the focused window reports. Another window takes over when focused.
+ * Pass null or undefined when no archive is open.
+ */
+export function useDiscordActivity(tab: ArchiveTab | null | undefined): void {
   const platform = tab?.platform ?? null;
   const readOnly = Boolean(tab?.readOnly);
+
+  // An open sequence editor reports the sound list with a sequence in it.
+  let view: string | null = null;
+  let soundType: string | null = null;
+  if (tab?.sequence) {
+    view = "sounds";
+    soundType = "SEQ";
+  } else if (tab) {
+    view = tab.view;
+    soundType = tab.inspected?.sound_type ?? null;
+  }
+
   useEffect(() => {
-    const report = () => {
+    const report = (): void => {
       // Presence is best effort. A failed report changes nothing the user sees.
-      if (document.hasFocus()) window.desktop.setActivity(view, soundType, platform, readOnly).catch(() => {});
+      if (document.hasFocus()) {
+        setActivity(view, soundType, platform, readOnly).catch(() => {});
+      }
     };
+
     report();
     window.addEventListener("focus", report);
+
     return () => window.removeEventListener("focus", report);
   }, [view, soundType, platform, readOnly]);
 }

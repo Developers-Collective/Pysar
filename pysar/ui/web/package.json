@@ -11,6 +11,8 @@
     "dev": "vite",
     "build": "npm run typecheck && vite build",
     "typecheck": "tsc --noEmit",
+    "lint": "biome check",
+    "format": "biome check --write",
     "test": "node --import ./src/test-hooks.mjs --test \"src/**/*.test.mjs\""
   },
   "dependencies": {
@@ -25,6 +27,7 @@
     "react-dom": "19.3.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.9",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "^5.0.0",

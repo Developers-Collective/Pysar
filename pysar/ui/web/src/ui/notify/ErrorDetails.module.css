@@ -1,0 +1,33 @@
+/* The Details disclosure under an inline error, like the error toast's. */
+.details {
+  margin-top: 6px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  text-align: start;
+}
+
+.details summary {
+  width: fit-content;
+  border-radius: 3px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.details summary:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+/* An error's technical text, for bug reports. */
+.details pre {
+  max-height: 140px;
+  margin: 6px 0 0;
+  padding: 8px;
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  background: rgb(var(--shadow-rgb) / calc(22% * var(--shade)));
+  font: var(--text-sm) / 1.5 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

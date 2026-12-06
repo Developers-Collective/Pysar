@@ -1,0 +1,147 @@
+/* A full-window modal layer. A click outside the panel closes it. */
+.layer {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+
+  /* Windows reads drag regions from CSS. Other hosts use gui_lib. */
+  -webkit-app-region: no-drag;
+}
+
+.layer::backdrop {
+  background: transparent;
+}
+
+.panel {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 16px));
+  max-height: min(460px, calc(100vh - 80px));
+  padding: 6px;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-md);
+  background: var(--shell-popup);
+  color: var(--shell-foreground);
+  box-shadow: 0 12px 32px rgb(var(--shadow-rgb) / calc(45% * var(--shade)));
+  font-size: var(--text-md);
+  animation: panelIn 0.14s var(--ease-out);
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.search {
+  flex: none;
+  height: 30px;
+  margin-bottom: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-sm);
+  background: rgb(var(--shell-tint-rgb) / 6%);
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.search:focus {
+  border-color: var(--shell-search-focus);
+}
+
+/*
+ * The webkit scrollbar below has no arrow buttons. A scrollbar color would
+ * bring back WebView2's standard scrollbar with its arrows. Every scroller
+ * inherits one from the body, so this list resets it to auto.
+ */
+.list {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: auto;
+  list-style: none;
+}
+
+.list::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.list::-webkit-scrollbar-button {
+  display: none;
+}
+
+.list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.list::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgb(var(--shell-tint-rgb) / 22%);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  cursor: default;
+}
+
+.tab[aria-selected="true"] {
+  background: rgb(var(--accent-rgb) / 18%);
+}
+
+/* The tab that this window shows. */
+.tab[data-active] .name {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  flex: none;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+
+.edited {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--shell-dirty);
+}
+
+.none {
+  padding: 10px 8px;
+  color: var(--shell-search-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}

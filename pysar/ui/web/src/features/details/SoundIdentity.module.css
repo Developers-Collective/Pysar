@@ -1,0 +1,258 @@
+/*
+ * The kind pill followed by the platform and format as plain text. Both share
+ * a height and baseline.
+ */
+
+.identity {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--text-xs);
+  line-height: 1;
+}
+.identity[data-kind="stream"] {
+  --identity-kind: var(--kind-strm-rgb);
+}
+.identity[data-kind="wave"] {
+  --identity-kind: var(--kind-wave-rgb);
+}
+.identity[data-kind="sequence"] {
+  --identity-kind: var(--kind-seq-rgb);
+}
+
+.kind {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 1px 8px 0;
+  border-radius: 999px;
+  background: rgb(var(--identity-kind) / 13%);
+  color: rgb(var(--identity-kind));
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* The kind pill opens Convert through ChangeKindContext. */
+.kindButton {
+  gap: 1px;
+  padding-right: 4px;
+  border: 0;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+.kindButton:hover {
+  background: rgb(var(--identity-kind) / 24%);
+}
+.kindButton:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.kindButton svg {
+  width: 10px;
+  height: 10px;
+  margin-top: -1px;
+  opacity: 0.8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kindButton {
+    transition: none;
+  }
+}
+
+.state {
+  --reveal: 160ms;
+  --state-tint: rgb(var(--shell-tint-rgb) / 8%);
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  height: 18px;
+  color: var(--shell-search-muted);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: default;
+}
+.state[data-state="missing"] {
+  --state-tint: rgb(var(--warning-rgb) / 11%);
+  color: rgb(var(--warning-rgb));
+}
+.state[data-state="edited"] {
+  color: var(--shell-dirty);
+}
+.stateFace {
+  display: inline-grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 4px;
+  height: 100%;
+  padding: 1px 7px 0 5px;
+  border-radius: 999px;
+  background: var(--state-tint);
+}
+.stateFace svg {
+  margin-top: -1px;
+}
+.stateWord {
+  min-width: 0;
+  overflow: hidden;
+}
+.stateWord > span {
+  display: block;
+  width: max-content;
+}
+
+/*
+ * Every state but Edited shows its icon alone, like the list's rows. The word
+ * slides out on hover over its neighbours without moving them
+ * (placeReveal()). Edited keeps its word. It says the sound differs from the
+ * saved file.
+ */
+.iconOnly {
+  width: 20px;
+}
+.iconOnly .stateFace {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: 1;
+  grid-template-columns: 12px 0fr;
+  width: max-content;
+  column-gap: 0;
+  padding: 1px 4px 0;
+  transition:
+    grid-template-columns var(--reveal) ease-out,
+    box-shadow var(--reveal) ease-out;
+}
+.iconOnly .stateFace svg {
+  grid-row: 1;
+  grid-column: 1;
+}
+.iconOnly .stateWord {
+  grid-row: 1;
+  grid-column: 2;
+}
+.iconOnly .stateWord > span {
+  padding: 0 3px 0 5px;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition:
+    opacity var(--reveal) ease-out,
+    transform var(--reveal) ease-out;
+}
+.iconOnly[data-side="start"] .stateFace {
+  left: auto;
+  right: 0;
+  grid-template-columns: 0fr 12px;
+}
+.iconOnly[data-side="start"] .stateFace svg {
+  grid-column: 2;
+}
+.iconOnly[data-side="start"] .stateWord {
+  grid-column: 1;
+}
+.iconOnly[data-side="start"] .stateWord > span {
+  padding: 0 5px 0 3px;
+  transform: translateX(4px);
+}
+
+/* data-reveal forces the hover look, for harnesses */
+.iconOnly:hover,
+.iconOnly[data-reveal] {
+  z-index: 3;
+}
+.iconOnly:hover .stateFace,
+.iconOnly[data-reveal] .stateFace {
+  grid-template-columns: 12px 1fr;
+  background: linear-gradient(var(--state-tint) 0 0), var(--shell-popup);
+  box-shadow: 0 3px 10px rgb(var(--shadow-rgb) / calc(32% * var(--shade)));
+}
+.iconOnly[data-side="start"]:hover .stateFace,
+.iconOnly[data-side="start"][data-reveal] .stateFace {
+  grid-template-columns: 1fr 12px;
+}
+.iconOnly:hover .stateWord > span,
+.iconOnly[data-reveal] .stateWord > span {
+  opacity: 1;
+  transform: none;
+}
+
+/* Plain text without a box, so the kind pill reads first */
+.facts {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 18px;
+  color: var(--shell-foreground);
+  white-space: nowrap;
+}
+.file {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.platform,
+.format,
+.version {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/*
+ * Glyph in the console's color like the tab badges. Keep the colors in sync
+ * with ui/PlatformBadge.module.css.
+ */
+.platform {
+  --platform: var(--platform-other-rgb);
+  font-weight: 500;
+}
+.platform svg {
+  width: 12px;
+  height: 12px;
+  color: rgb(var(--platform));
+}
+.platform[data-platform="DS"] {
+  --platform: var(--platform-ds-rgb);
+}
+.platform[data-platform="3DS"] {
+  --platform: var(--platform-3ds-rgb);
+}
+.platform[data-platform="Wii"] {
+  --platform: var(--platform-wii-rgb);
+}
+.platform[data-platform="Wii U"] {
+  --platform: var(--platform-wiiu-rgb);
+}
+
+.format {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.version {
+  color: var(--shell-search-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Too narrow for one line: the platform and the file wrap like words. */
+@container (width < 160px) {
+  .facts {
+    display: contents;
+  }
+  .platform,
+  .file {
+    height: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .state {
+    --reveal: 0s;
+  }
+}

@@ -1,0 +1,384 @@
+/*
+ * The paste sheet's table of sounds: rows, their Type and Player menus, the
+ * new-player name field and the stream track panel row. One sound reads as a
+ * form instead. The list frame around it comes from ui/sheet/Sheet.module.css.
+ */
+
+/* Rows render in batches as they scroll into view. */
+.tableScroll {
+  max-height: min(300px, 44vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.tableScroll[data-panels] {
+  max-height: min(560px, 62vh);
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: var(--text-md);
+}
+
+.includeColumn {
+  width: 32px;
+}
+.typeColumn {
+  width: 116px;
+}
+.playerColumn {
+  width: 168px;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 26px;
+  padding: 0 8px;
+  border-bottom: 1px solid rgb(var(--shell-tint-rgb) / 9%);
+  background: color-mix(in srgb, var(--shell-popup) calc(100% - 14% * var(--shade)), black);
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.headCount {
+  margin-left: 4px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.table td {
+  padding: 6px 8px;
+  border-top: 1px solid rgb(var(--shell-tint-rgb) / 6%);
+  vertical-align: top;
+  transition:
+    background 0.15s ease,
+    opacity 0.25s ease;
+}
+
+.table tbody tr:first-child td {
+  border-top: 0;
+}
+.table :is(th, td).includeCell {
+  padding: 0 0 0 10px;
+}
+.table td.includeCell {
+  padding-top: 11px;
+}
+.table th.includeCell {
+  vertical-align: middle;
+}
+
+.row {
+  --kind: var(--shell-tint-rgb);
+}
+.row[data-kind="SEQ"] {
+  --kind: var(--kind-seq-rgb);
+}
+.row[data-kind="WAVE"] {
+  --kind: var(--kind-wave-rgb);
+}
+.row[data-kind="STRM"] {
+  --kind: var(--kind-strm-rgb);
+}
+
+.sounds:not([data-single]) .row:not([data-blocked]):not([data-status]) {
+  cursor: default;
+}
+.sounds:not([data-single]) .row:not([data-blocked]):not([data-status]):hover td {
+  background: rgb(var(--ink-rgb) / 3%);
+}
+.row[data-selected] td {
+  background: rgb(var(--sheet-accent) / 14%);
+}
+.row[data-selected]:hover td {
+  background: rgb(var(--sheet-accent) / 18%);
+}
+.row[data-selected] td:first-child {
+  box-shadow: inset 2px 0 rgb(var(--sheet-accent));
+}
+
+/* Aligns the name's first line with the menus beside it. */
+.nameLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1px 7px;
+  min-width: 0;
+  padding-top: 4px;
+  line-height: 16px;
+}
+
+/* The kind icon. */
+.nameLine > :first-child {
+  align-self: flex-start;
+}
+
+/* The tick or the busy dot of a row while pasting. */
+.nameLine > .mark {
+  align-self: center;
+  margin-left: auto;
+}
+.includeCell > .mark {
+  display: block;
+  margin: 2px 0 0 1px;
+}
+
+/* The new name when the target already has one by that name. */
+.renamed {
+  min-width: 0;
+  color: rgb(var(--sheet-accent));
+  font-size: var(--text-sm);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+/* Excluded rows keep their choices, just dimmed. */
+.row[data-out] :is(.nameLine, .tracksLine) {
+  opacity: 0.5;
+}
+.row[data-out] :is(.cellSelect, .fixed, .nameField) {
+  opacity: 0.6;
+}
+
+.row[data-blocked] .nameLine {
+  opacity: 0.5;
+}
+.row[data-blocked] .soundName {
+  text-decoration: line-through;
+  text-decoration-color: rgb(var(--shell-tint-rgb) / 60%);
+}
+
+.leftOut {
+  display: block;
+  padding-top: 4px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  line-height: 16px;
+}
+
+.row[data-status="waiting"] td {
+  opacity: 0.55;
+}
+.row[data-status="out"] td {
+  opacity: 0.35;
+}
+.row[data-status="active"] td {
+  background: rgb(var(--sheet-accent) / 10%);
+}
+.row[data-status="active"] td:first-child {
+  background: linear-gradient(90deg, rgb(var(--sheet-accent) / 18%), rgb(var(--sheet-accent) / 10%));
+}
+
+.cellSelect {
+  width: 100%;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--shell-search-border);
+  border-radius: var(--radius-sm);
+  background: rgb(var(--ink-rgb) / 5%);
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-md);
+  transition: opacity 0.2s ease;
+}
+
+.cellSelect:hover:not(:disabled) {
+  background: var(--shell-search-hover);
+}
+.cellSelect:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.cellSelect:disabled {
+  opacity: 0.7;
+}
+
+/*
+ * One sound reads as a form instead of a table. Sound, Type and Player sit
+ * in a label column that lines up with the Options under it. SoundRow.tsx
+ * gives each cell its label as data-label.
+ */
+.sounds[data-single] {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.sounds[data-single] .tableScroll {
+  max-height: none;
+  overflow: visible;
+}
+
+.sounds[data-single] :is(.table, tbody, .panelRow, .panelRow td) {
+  display: block;
+}
+.sounds[data-single] :is(colgroup, thead) {
+  display: none;
+}
+
+.sounds[data-single] .row {
+  display: grid;
+  gap: 8px;
+  padding: 2px 6px 6px 25px;
+}
+
+.sounds[data-single] .row > td {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.sounds[data-single] .row > td::before {
+  content: attr(data-label);
+  grid-row: 1;
+  grid-column: 1;
+  padding-top: 5px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+
+.sounds[data-single] .row > td > * {
+  grid-column: 2;
+}
+.sounds[data-single] .fixed {
+  padding-top: 5px;
+}
+
+/* Sized like the menus of the Options section. */
+.sounds[data-single] .cellSelect {
+  justify-self: start;
+  width: auto;
+  min-width: 180px;
+  height: 26px;
+  padding: 0 8px;
+  font-size: var(--text-md);
+}
+
+/* The stream tracks panel starts at the controls, under the label column. */
+.sounds[data-single] .table .panelRow td {
+  padding: 0 6px 6px 133px;
+}
+
+/* Shown in place of the Type menu when there's only one option. */
+.fixed {
+  display: block;
+  padding: 4px 7px 0;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.nameField {
+  display: block;
+  width: 100%;
+  height: 24px;
+  margin-top: 4px;
+  padding: 0 7px;
+  border: 1px solid var(--shell-search-border);
+  border-radius: var(--radius-sm);
+  background: rgb(var(--shadow-rgb) / calc(24% * var(--shade)));
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-md);
+  user-select: text;
+  -webkit-user-select: text;
+  transition:
+    border-color 0.15s ease,
+    opacity 0.2s ease;
+}
+
+.nameField::placeholder {
+  color: var(--shell-search-muted);
+  opacity: 1;
+}
+.nameField:focus {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.nameField[aria-invalid="true"] {
+  border-color: rgb(var(--warning-rgb) / 75%);
+}
+.nameField[aria-invalid="true"]:focus {
+  outline-color: rgb(var(--warning-rgb) / 70%);
+}
+
+.fieldProblem {
+  margin: 3px 0 0;
+  color: rgb(var(--warning-rgb));
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  animation: problemIn 0.18s ease-out;
+}
+
+@keyframes problemIn {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Spacer for unrendered rows so the scrollbar thumb keeps its height. */
+.notDrawn td {
+  padding: 0;
+  border: 0;
+}
+
+/* Track panel row, indented to line up with the name column. */
+.table .panelRow td {
+  padding: 0 8px 4px 40px;
+  border-top: 0;
+}
+.table .panelRow[data-single] td {
+  padding-left: 8px;
+}
+.panelRow[data-out] td {
+  opacity: 0.7;
+}
+
+@container (width < 470px) {
+  .typeColumn {
+    width: 98px;
+  }
+  .playerColumn {
+    width: 132px;
+  }
+  .table td {
+    padding-inline: 6px;
+  }
+  .table .panelRow td {
+    padding-left: 10px;
+  }
+}
+
+@media (max-height: 520px) {
+  .tableScroll {
+    max-height: 40vh;
+  }
+  .tableScroll[data-panels] {
+    max-height: 52vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fieldProblem {
+    animation: none;
+  }
+}

@@ -1,3 +1,0 @@
-.reveal { border-radius: 4px; cursor: pointer; text-decoration: underline transparent; text-decoration-thickness: 1px; text-underline-offset: 3px; transition: text-decoration-color .12s; }
-.reveal:hover { text-decoration-color: rgb(var(--shell-tint-rgb) / 50%); }
-.reveal:focus-visible { outline: 2px solid var(--shell-search-focus); outline-offset: 2px; }

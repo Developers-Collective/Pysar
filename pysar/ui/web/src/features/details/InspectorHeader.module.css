@@ -1,0 +1,52 @@
+/*
+ * The verbs under a Details panel's title: what the sound's kind can do.
+ * They take the kind's color. The first one is filled and the others are
+ * outlined.
+ */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.verb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid rgb(var(--kind) / 24%);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: rgb(var(--kind));
+  font: inherit;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.verb:hover:not(:disabled) {
+  background: rgb(var(--kind) / 9%);
+}
+.verb:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.verb:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.verb svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.verb[data-primary] {
+  border-color: rgb(var(--kind) / 36%);
+  background: rgb(var(--kind) / 11%);
+  font-weight: 600;
+}
+.verb[data-primary]:hover:not(:disabled) {
+  background: rgb(var(--kind) / 17%);
+}

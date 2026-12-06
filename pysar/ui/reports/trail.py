@@ -114,7 +114,7 @@ class Trail:
         """Add the steps a page noted.
 
         entries is a list like [{"at": 1764684192000, "kind": "click", "text":
-        "Delete…"}], with at in milliseconds since the epoch. Entries of an
+        "Delete"}], with at in milliseconds since the epoch. Entries of an
         unknown kind or without text are left out.
         """
         if not isinstance(entries, list):

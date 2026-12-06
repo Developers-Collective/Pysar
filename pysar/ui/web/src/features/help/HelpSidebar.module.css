@@ -1,0 +1,141 @@
+/*
+ * The help window's sidebar: a search field like the main window's over the
+ * list of pages. The rows themselves come from the shared PanelWindow frame.
+ */
+
+.search {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 32px;
+  margin-bottom: 8px;
+  border: 1px solid var(--shell-search-border);
+  border-radius: var(--radius-sm);
+  background: var(--shell-search);
+  color: var(--shell-search-muted);
+}
+
+.search:focus-within {
+  border-color: var(--shell-search-focus);
+}
+
+.search > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0 6px 0 9px;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px 0 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-md);
+}
+
+.search input::placeholder {
+  color: var(--shell-search-muted);
+}
+
+/* The search's shortcut on a key cap while the field is empty. */
+.shortcut {
+  flex: none;
+  margin-right: 6px;
+  padding: 0 4px;
+  border: 1px solid var(--button-border);
+  border-radius: var(--radius-xs);
+  background: var(--field-sunken);
+  box-shadow: 0 1px 0 var(--button-border);
+  color: var(--shell-search-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.clear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-search-muted);
+  cursor: pointer;
+}
+
+.clear svg {
+  width: 12px;
+  height: 12px;
+}
+
+.clear:hover {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+
+.clear:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+.group,
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.groupTitle {
+  margin: 12px 9px 4px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* About sits apart from the docs, under a hairline. */
+.group[data-separated] {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--shell-divider);
+}
+
+/*
+ * A section of the page above that matches the search, indented under the
+ * page. A muted # in front stands for the heading's anchor.
+ */
+.result > .section {
+  gap: 6px;
+  height: 26px;
+  padding-left: 22px;
+  font-size: var(--text-md);
+}
+
+.result > .section::before {
+  content: "#";
+  flex: none;
+  opacity: 0.6;
+}
+
+.result mark {
+  border-radius: 2px;
+  background: rgb(var(--accent-rgb) / 24%);
+  color: inherit;
+}
+
+.none {
+  margin: 6px 9px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+}

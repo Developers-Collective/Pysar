@@ -1,0 +1,588 @@
+/*
+ * The sequence editor's label navigator in the left sidebar. Rows look like
+ * a source list: a kind glyph in the code's connection colors, then the name
+ * in the code font.
+ */
+
+.navigator {
+  --kind: var(--kind-seq-rgb);
+  --muted: var(--shell-search-muted);
+  --faint: rgb(var(--shell-tint-rgb) / 42%);
+  --hairline: rgb(var(--shell-tint-rgb) / 9%);
+  container: navigator / inline-size;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--shell-foreground);
+  font-size: var(--text-md);
+}
+.navigator button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.navigator :is(button, input):focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.navigator svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Start label picker, and the label the editor plays from when it differs */
+.card {
+  display: grid;
+  gap: 2px;
+  flex: none;
+  margin: -2px 0 8px;
+  padding: 0 0 0 3px;
+}
+.start {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 24px;
+}
+.startsAt {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.startsCaption {
+  flex: none;
+}
+.picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  height: 22px;
+  padding: 0 3px 0 5px;
+  border-radius: var(--radius-sm);
+  color: rgb(var(--kind));
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.picker:hover {
+  background: rgb(var(--kind) / 12%);
+}
+.picker:has(select:focus-visible) {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.pickerValue {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pickerChevron {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  stroke-width: 1.6;
+  opacity: 0.75;
+}
+/* An invisible native select over the name provides the menu */
+.picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+  font: inherit;
+}
+.picker option {
+  background: var(--shell-popup);
+  color: var(--shell-foreground);
+  font-weight: 400;
+}
+.startsAt[data-single] .pickerChevron {
+  opacity: 0.3;
+}
+.startsAt[data-busy] .picker {
+  opacity: 0.55;
+}
+.startsAt[data-busy] select {
+  cursor: default;
+}
+/* Start label missing from the text, or just followed through a rename */
+.missingTag {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgb(var(--warning-rgb) / 16%);
+  color: rgb(var(--warning-rgb));
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 15px;
+}
+.startsAt[data-missing] .picker {
+  background: rgb(var(--warning-rgb) / 8%);
+  box-shadow: inset 0 0 0 1px rgb(var(--warning-rgb) / 45%);
+  color: rgb(var(--warning-rgb));
+}
+.startsAt[data-followed] .picker {
+  animation: followed 1.2s ease-out;
+}
+@keyframes followed {
+  from {
+    background: rgb(var(--kind) / 28%);
+    box-shadow: 0 0 0 3px rgb(var(--kind) / 22%);
+  }
+}
+/* The tracks the sound reserves, under Starts at. Muted like its caption. */
+.reserves,
+.unreserved {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.unreserved {
+  color: rgb(var(--warning-rgb));
+}
+.playsFrom {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  margin: 2px 0 1px -4px;
+}
+.playsFromLabel {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: 22px;
+  padding: 0 6px 0 5px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: rgb(var(--kind) / 11%);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: left;
+  white-space: nowrap;
+}
+.playsFromLabel:hover {
+  background: rgb(var(--kind) / 17%);
+}
+.playsFromLabel svg {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  fill: rgb(var(--kind));
+  stroke: none;
+}
+.playsFromLabel b {
+  min-width: 0;
+  overflow: hidden;
+  color: rgb(var(--kind));
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.back {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+}
+.back:hover {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+.back svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 1.5;
+}
+
+.filter {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin: 0 0 8px;
+}
+.filter svg {
+  position: absolute;
+  left: 9px;
+  width: 13px;
+  height: 13px;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+.filter input {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px 0 28px;
+  box-sizing: border-box;
+  border: 1px solid var(--shell-search-border);
+  border-radius: var(--radius-sm);
+  background: var(--shell-search);
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-md);
+  outline: none;
+}
+.filter input::placeholder {
+  color: rgb(var(--shell-tint-rgb) / 45%);
+}
+.filter input:focus {
+  border-color: rgb(var(--accent-rgb) / 55%);
+  background: var(--shell-search-active);
+}
+.filter input::-webkit-search-cancel-button {
+  filter: grayscale(1) brightness(1.6);
+}
+
+.heading {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding: 0 8px 6px;
+  color: var(--muted);
+  cursor: default;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.heading small {
+  color: var(--faint);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Virtualized: only visible rows exist, absolutely positioned */
+.list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 -8px 0 -2px;
+  padding: 0 8px 0 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--shell-tint-rgb) / 20%) transparent;
+  outline: none;
+}
+.rows {
+  position: relative;
+}
+.rows > * {
+  position: absolute;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
+}
+.row:hover {
+  background: var(--shell-search-hover);
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+}
+/*
+ * The shared prefix is muted and truncates first. Only one span may shrink at a
+ * time: WebKit ellipsizes text that shrinks by even a fraction of a pixel.
+ */
+.name {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: rgb(var(--shell-tint-rgb) / 88%);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  letter-spacing: -0.01em;
+}
+.name > span {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.name > .prefix {
+  color: var(--faint);
+}
+.name > .prefix + span {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+.match {
+  max-width: 11em;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Kind glyph colors. Keep in sync with the lines in sequenceView.ts. */
+.icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--faint);
+  stroke-width: 1.3;
+}
+.row[data-kind="call"] .icon {
+  color: var(--navigator-call);
+}
+.row[data-kind="track"] .icon {
+  color: var(--navigator-track);
+}
+.row:is([data-kind="branch"], [data-kind="loop"]) .icon {
+  color: var(--navigator-branch);
+}
+:global([data-color-mode="light"]) .row[data-kind="call"] .icon {
+  color: var(--navigator-call-light);
+}
+:global([data-color-mode="light"]) .row[data-kind="track"] .icon {
+  color: var(--navigator-track-light);
+}
+:global([data-color-mode="light"]) .row:is([data-kind="branch"], [data-kind="loop"]) .icon {
+  color: var(--navigator-branch-light);
+}
+.row[data-start] .icon {
+  color: rgb(var(--kind));
+}
+.row[data-starts] .icon {
+  color: rgb(var(--kind) / 62%);
+}
+.row[data-start] .name {
+  color: var(--shell-foreground);
+  font-weight: 600;
+}
+/* Entire file: labels not reached from the shown label are dimmed */
+.row[data-elsewhere] .name {
+  color: rgb(var(--shell-tint-rgb) / 64%);
+}
+.goLine {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row[data-line] .icon {
+  color: var(--muted);
+}
+
+/*
+ * The outline's captions over the start labels and the track groups. A
+ * caption sits low in its row, near the rows below it.
+ */
+.caption {
+  display: flex;
+  align-items: flex-end;
+  box-sizing: border-box;
+  padding: 0 8px 5px;
+  color: var(--muted);
+  cursor: default;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+/*
+ * A track group's header: its fold arrow and a swatch in the track's color.
+ * Then the group's name and its label count.
+ */
+.groupName {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.groupName > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.swatch {
+  flex: none;
+  width: 3px;
+  height: 12px;
+  border-radius: 1.5px;
+  background: var(--faint);
+}
+.swatch[data-track] {
+  background: rgb(var(--track));
+}
+.count {
+  color: var(--faint);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+/* A track group's number, before the label its track starts at */
+.groupTrack {
+  flex: none;
+  min-width: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+/* The arrow points right while folded and down while open, like Details */
+.fold {
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(-45deg);
+  transition: transform 140ms ease;
+}
+.group[aria-expanded="true"] .fold {
+  transform: rotate(45deg);
+}
+/* A group's labels hang under its header on an indent guide */
+.row[data-grouped] {
+  padding-left: 22px;
+}
+.row[data-grouped]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 14px;
+  width: 1px;
+  background: var(--hairline);
+}
+
+/* Labels whose code is sounding glow, then fade */
+.row[data-symbol] .icon {
+  transition:
+    color 0.4s ease-out,
+    filter 0.4s ease-out;
+}
+.row[data-on] .icon {
+  color: var(--accent-text);
+  filter: drop-shadow(0 0 3px rgb(var(--accent-rgb) / 90%));
+  transition: none;
+}
+.row[data-on] .name {
+  color: var(--shell-foreground);
+}
+
+.row[data-current] {
+  background: rgb(var(--accent-rgb) / 11%);
+}
+.row[data-current]:hover {
+  background: rgb(var(--accent-rgb) / 16%);
+}
+.row[data-current] :is(.name, .prefix, .match) {
+  color: var(--accent-text);
+}
+
+.empty {
+  margin: 10px 8px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row[data-symbol] .icon {
+    transition: none;
+  }
+  .fold {
+    transition: none;
+  }
+  .startsAt[data-followed] .picker {
+    animation: none;
+  }
+}
+
+.placeholder {
+  --muted: var(--shell-search-muted);
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 4px 8px 0;
+  color: var(--muted);
+}
+.placeholderCard {
+  display: grid;
+  gap: 10px;
+  margin: 0 -8px 10px;
+  padding: 12px 10px;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 9%);
+  border-radius: var(--radius-md);
+}
+.placeholder span {
+  display: block;
+  height: 8px;
+  border-radius: var(--radius-xs);
+  background: linear-gradient(
+    90deg,
+    rgb(var(--shell-tint-rgb) / 5%),
+    rgb(var(--shell-tint-rgb) / 12%),
+    rgb(var(--shell-tint-rgb) / 5%)
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .placeholder span {
+    animation: none;
+  }
+}

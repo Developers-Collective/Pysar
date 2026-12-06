@@ -1,5 +1,6 @@
-// Build the custom theme from the three colors of its chrome gradient.
-// lightTheme.ts derives the light appearance from the dark properties.
+// Build the custom theme from the three colors of its chrome gradient. The
+// light appearance comes from the dark properties, the same way as for the
+// built-in themes.
 //
 // OKLCH keeps the accents and selection outline similarly bright across hues.
 
@@ -21,7 +22,9 @@ export function customThemeProperties(gradient: Gradient, mode: ColorMode = "dar
 }
 
 function darkProperties(gradient: Gradient): Record<string, string> {
-  const [start, middle, end] = gradient.map(parse) as [Rgb, Rgb, Rgb];
+  const start = parse(gradient[0]);
+  const middle = parse(gradient[1]);
+  const end = parse(gradient[2]);
 
   const background = mix(middle, parse("#121214"), 0.09);
   const header = mix(middle, parse("#18181f"), 0.11);
@@ -41,10 +44,12 @@ function darkProperties(gradient: Gradient): Record<string, string> {
   const primaryChroma = startChroma < 0.02 ? startChroma : Math.max(startChroma, 0.14);
   const primary = darkestNeeded(primaryChroma, startHue, 4.58, () => [WHITE]);
 
+  const chromeCss = `linear-gradient(90deg, ${chrome(start)} 0%, ${chrome(middle)} 50%, ${chrome(end)} 100%)`;
+  const outlineCss = `linear-gradient(100deg, ${hex(accent)} 0%, ${hex(accentMiddle)} 45%, ${hex(accentEnd)} 100%)`;
+
   return {
-    "--shell-chrome": `linear-gradient(90deg, ${chrome(start)} 0%, ${chrome(middle)} 50%, ${chrome(end)} 100%)`,
-    "--shell-selection-outline":
-      `linear-gradient(100deg, ${hex(accent)} 0%, ` + `${hex(accentMiddle)} 45%, ${hex(accentEnd)} 100%)`,
+    "--shell-chrome": chromeCss,
+    "--shell-selection-outline": outlineCss,
     "--shell-background": hex(background),
     "--shell-foreground": "#eceaf4",
     "--shell-divider": hex(mix(middle, parse("#2f2f3a"), 0.3)),

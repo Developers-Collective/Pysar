@@ -1,0 +1,119 @@
+/* Toasts sit where CopyToast does, above the list footer. */
+
+.region {
+  position: absolute;
+  right: 0;
+  bottom: calc(42px + var(--player-clearance, 0px));
+  left: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(640px, 100%);
+  min-height: 34px;
+  padding: 4px 4px 4px 14px;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 16%);
+  border-radius: var(--radius-md);
+  background: var(--shell-popup);
+  color: var(--shell-foreground);
+  box-shadow: 0 10px 28px rgb(var(--shadow-rgb) / calc(45% * var(--shade)));
+  font-size: var(--text-md);
+  pointer-events: auto;
+  animation: rise 0.18s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.toast[data-error] {
+  border-color: rgb(var(--warning-rgb) / 45%);
+}
+
+.toast:has(.details) {
+  flex-wrap: wrap;
+  padding-bottom: 8px;
+}
+
+/* An error's technical text, for bug reports. */
+.details {
+  flex-basis: 100%;
+  max-height: 140px;
+  margin: 0 10px 0 0;
+  padding: 8px;
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  background: rgb(var(--shadow-rgb) / calc(22% * var(--shade)));
+  color: var(--shell-search-muted);
+  font: var(--text-sm) / 1.4 var(--font-mono);
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.button {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: rgb(var(--accent-rgb) / 18%);
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: rgb(var(--accent-rgb) / 28%);
+}
+
+.close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-search-muted);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: rgb(var(--ink-rgb) / 8%);
+  color: var(--shell-foreground);
+}
+
+.button:focus-visible,
+.close:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 1px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}

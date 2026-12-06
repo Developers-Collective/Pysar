@@ -1,0 +1,28 @@
+/*
+ * The release notes sheet. The notes scroll inside the sheet between its
+ * hairlines, so long ones keep the buttons in view.
+ */
+
+.notes {
+  gap: 0;
+  max-height: min(60vh, 520px);
+  font-size: var(--text-md);
+  user-select: text;
+}
+
+.notes:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+.release + .release {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--shell-divider);
+}
+
+.version {
+  margin: 0 0 10px;
+  font-size: var(--text-lg);
+  font-weight: 650;
+}

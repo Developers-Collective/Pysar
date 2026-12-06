@@ -1,13 +1,16 @@
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, searchForWorkspaceRoot } from "vite";
 
-// Builds the page the gui_lib shell shows; `npm run dev` serves it with live reload
+// Help pages live in the repo root's docs/ folder outside pysar/ui/web.
+const DOCS = fileURLToPath(new URL("../../../docs", import.meta.url));
+
 export default defineConfig(({ command }) => {
   const dev = command === "serve";
   const csp = [
     "default-src 'self'",
-    // pywebview builds window.pywebview.api with new Function(), so without
-    // 'unsafe-eval' the page never gets the bridge (no title bar, no host calls)
+    // pywebview builds window.pywebview.api with new Function() and needs
+    // 'unsafe-eval' in script-src.
     `script-src 'self' 'unsafe-eval'${dev ? " 'unsafe-inline'" : ""}`,
     `style-src 'self'${dev ? " 'unsafe-inline'" : ""}`,
     `connect-src 'self'${dev ? " ws://127.0.0.1:5173" : ""}`,
@@ -26,7 +29,12 @@ export default defineConfig(({ command }) => {
         transformIndexHtml: (html: string) => html.replace("__CSP__", csp),
       },
     ],
-    server: { host: "127.0.0.1", port: 5173, strictPort: true },
+    server: {
+      host: "127.0.0.1",
+      port: 5173,
+      strictPort: true,
+      fs: { allow: [searchForWorkspaceRoot(process.cwd()), DOCS] },
+    },
     build: {
       outDir: "dist",
       emptyOutDir: true,

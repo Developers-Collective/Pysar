@@ -1,0 +1,40 @@
+/* Facts as in the archive's Details: the label muted on the left, the value
+   on the right. A value too long for the line wraps below its label. */
+.facts {
+  display: grid;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 3px 0;
+}
+.facts dt {
+  color: var(--muted);
+}
+.facts dd {
+  margin: 0 0 0 auto;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.lines {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+.facts + .lines {
+  margin-top: 12px;
+}
+.lines li {
+  overflow-wrap: anywhere;
+}
+.alias {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}

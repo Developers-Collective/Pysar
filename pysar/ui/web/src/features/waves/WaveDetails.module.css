@@ -1,0 +1,245 @@
+/*
+ * The selected wave's Details in the right sidebar. It composes the shared
+ * inspector styles (Details.module.css) like the other inspectors. The wave
+ * color marks only the waveform's peaks and the encoding's pill. Sections
+ * have a hairline between them.
+ */
+
+.inspector {
+  --kind: var(--kind-wave-rgb);
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 12px 14px 20px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+/* The previous wave's details dim while the next one's load. */
+.inspector[aria-busy="true"] > * {
+  opacity: 0.6;
+  transition: opacity 0.2s 0.15s;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.name {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.name[data-unnamed] {
+  color: var(--shell-search-muted);
+}
+.codec {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: var(--radius-xs);
+  background: rgb(var(--kind-wave-rgb) / 12%);
+  color: rgb(var(--kind-wave-rgb));
+  font-size: var(--text-xs);
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.kicker {
+  margin: 3px 0 0;
+  color: var(--shell-search-muted);
+  overflow-wrap: anywhere;
+}
+
+/*
+ * The waveform sits in a flat recessed well. The loop is shaded. A readable
+ * wave's well is a button that plays the wave.
+ */
+.overview {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 88px;
+  margin: 12px 0 0;
+  padding: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-md);
+  background: var(--field-sunken);
+  color: inherit;
+  font: inherit;
+}
+button.overview {
+  cursor: pointer;
+}
+button.overview:hover {
+  border-color: rgb(var(--shell-tint-rgb) / 28%);
+}
+button.overview:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.overview svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.overview[data-empty] {
+  display: grid;
+  place-items: center;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+}
+.peaks {
+  stroke: rgb(var(--kind-wave-rgb) / 80%);
+  stroke-width: 1;
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+/* While the wave plays, the part not yet heard is drawn faint. */
+.peaks[data-ahead] {
+  stroke: rgb(var(--shell-tint-rgb) / 30%);
+}
+.middle {
+  stroke: rgb(var(--shell-tint-rgb) / 10%);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.loopRegion {
+  fill: rgb(var(--accent-rgb) / 10%);
+}
+.loopEdge {
+  stroke: rgb(var(--accent-rgb) / 75%);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+  vector-effect: non-scaling-stroke;
+}
+.playhead {
+  stroke: var(--shell-foreground);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.ruler {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  height: 14px;
+  margin: 5px 1px 0;
+  color: var(--shell-search-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.loopMark {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  color: rgb(var(--accent-rgb));
+  white-space: nowrap;
+}
+
+/* The wave's actions under the waveform, with a replace's result below. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.status {
+  margin: 10px 0 0;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: rgb(var(--shell-tint-rgb) / 6%);
+  color: var(--shell-foreground);
+  line-height: 1.5;
+}
+.status[data-error] {
+  background: rgb(var(--warning-rgb) / 10%);
+  color: rgb(var(--warning-rgb));
+}
+.status > p {
+  margin: 0;
+}
+
+.section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--shell-divider);
+}
+.aside {
+  color: var(--shell-search-muted);
+}
+.inspector > .aside {
+  margin: 14px 0 0;
+}
+.unreadable {
+  color: rgb(var(--warning-rgb));
+}
+
+/* What plays the wave, in the shared view rows. */
+.useRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-height: 30px;
+  padding: 7px 10px;
+  box-sizing: border-box;
+  line-height: 1.35;
+}
+.useBank {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.useProgram {
+  color: var(--shell-search-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.useKeys {
+  flex: 1 1 120px;
+  min-width: 0;
+  color: var(--shell-search-muted);
+}
+.tag {
+  display: inline-block;
+  padding: 0 5px;
+  border: 1px solid rgb(var(--shell-tint-rgb) / 18%);
+  border-radius: var(--radius-xs);
+  color: var(--shell-search-muted);
+  font-size: var(--text-xs);
+  line-height: 15px;
+  white-space: nowrap;
+}
+.showAll {
+  margin: 6px 0 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+.showAll:hover {
+  background: rgb(var(--accent-rgb) / 12%);
+}
+.showAll:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inspector[aria-busy="true"] > * {
+    transition: none;
+  }
+}

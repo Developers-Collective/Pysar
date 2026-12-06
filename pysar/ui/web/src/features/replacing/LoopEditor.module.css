@@ -1,0 +1,124 @@
+/*
+ * The loop fields of the replace sheet: a loop point's samples, its time and
+ * the button that takes it from the playback position. A strip under them
+ * shows the loop within the whole audio.
+ */
+
+.point {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Wide enough for the samples of a long stream. */
+.samples {
+  width: 150px;
+}
+
+.time {
+  flex: none;
+  min-width: 56px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The play button of a sheet without a player, in the label column */
+.play {
+  display: grid;
+  justify-self: end;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(var(--sheet-accent));
+  color: var(--sheet-on-accent);
+  cursor: pointer;
+}
+
+.play svg {
+  width: 13px;
+  height: 13px;
+}
+
+.play:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.play:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 2px;
+}
+
+/*
+ * The whole audio as a bar. The loop is tinted from its start to its end.
+ * The bar seeks like a position slider, so it's tall enough to hit.
+ */
+.strip {
+  position: relative;
+  height: 14px;
+  border-radius: 3px;
+  background: rgb(var(--shell-tint-rgb) / 12%);
+  overflow: hidden;
+  touch-action: none;
+}
+
+.strip[data-seeks] {
+  cursor: pointer;
+}
+
+.strip:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+.range,
+.cut {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: none;
+}
+
+.strip[data-looping] > .range,
+.strip[data-looping] > .cut {
+  display: block;
+}
+
+.range {
+  left: var(--loop-start);
+  width: calc(var(--loop-end) - var(--loop-start));
+  border-inline: 2px solid rgb(var(--sheet-accent));
+  background: rgb(var(--sheet-accent) / 35%);
+}
+
+/* The audio after the loop end isn't stored. */
+.cut {
+  left: var(--loop-end);
+  right: 0;
+  background: repeating-linear-gradient(
+    135deg,
+    rgb(var(--shell-tint-rgb) / 0%) 0 3px,
+    rgb(var(--shell-tint-rgb) / 22%) 3px 4px
+  );
+}
+
+/* Where the new audio plays */
+.head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--shell-foreground);
+}
+
+.error {
+  margin: 0;
+  color: rgb(var(--warning-rgb));
+  font-size: var(--text-sm);
+}

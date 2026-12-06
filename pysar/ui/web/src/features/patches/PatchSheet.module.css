@@ -1,0 +1,65 @@
+/*
+ * The outcome lists of the patch sheet. The sheet itself uses the shared
+ * sheet styles.
+ */
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.heading {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0 2px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+.list {
+  flex: none;
+}
+
+.icon {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-top: 1.5px;
+  color: rgb(var(--accent-rgb));
+}
+[data-skipped] .icon {
+  color: var(--shell-search-muted);
+}
+[data-skipped] {
+  color: var(--shell-search-muted);
+}
+
+.what {
+  min-width: 0;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.why {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.notes {
+  flex-basis: 100%;
+  margin: 3px 0 0;
+  padding: 0;
+  list-style: none;
+  color: rgb(var(--warning-rgb));
+  font-size: var(--text-sm);
+}
+.notes > li {
+  overflow-wrap: anywhere;
+}

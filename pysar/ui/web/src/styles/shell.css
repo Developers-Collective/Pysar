@@ -1,13 +1,25 @@
 @import "tokens.css";
 @import "chrome.css";
+
 /* The default theme first. Later themes win where selectors tie. */
+@import "themes/purple-coin.css";
 @import "themes/kamek.css";
-@import "themes/king-boo.css";
-@import "themes/shroob.css";
 @import "themes/sunset.css";
+@import "themes/rainbow-road.css";
+@import "themes/bowsers-castle.css";
+@import "themes/dk-jungle.css";
 
 * {
   box-sizing: border-box;
+}
+
+/* The focus ring of every control that sets none itself. It's drawn inside
+   the control: a ring outside it is cut wherever a list or a popup clips its
+   rows. Native selects also show a ring after mouse focus. :where() keeps the
+   rule weaker than any component's own. */
+:where(:focus-visible, select:focus) {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
 }
 
 html,
@@ -20,15 +32,47 @@ body {
   margin: 0;
   overflow: hidden;
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--text-lg);
   line-height: 1.4;
   color: var(--shell-foreground);
   background: var(--shell-background);
   -webkit-font-smoothing: antialiased;
   user-select: none;
+
+  /* Every scroller inherits this color. Without it WebView2 draws a classic
+     scrollbar with arrow buttons. Its square track escapes rounded panes. */
+  scrollbar-color: rgb(var(--shell-tint-rgb) / 22%) transparent;
 }
 
-/* Content opacity below 100 lets the desktop show through. The body paints nothing. */
+/* WebView2 draws native dropdowns in the system theme but keeps the app's text
+   color. Matching the dropdown scheme to the app keeps the options legible. */
+select {
+  color-scheme: dark;
+}
+
+[data-color-mode="light"] select {
+  color-scheme: light;
+}
+
+select option,
+select optgroup {
+  color: var(--shell-foreground);
+  background-color: var(--shell-popup);
+}
+
+select option:disabled {
+  color: var(--shell-search-muted);
+}
+
+/* The accent keeps the selected option's text legible. The system's light gray
+   background has too little contrast with white text. */
+select option:checked {
+  color: var(--on-accent);
+  background-color: rgb(var(--accent-rgb));
+}
+
+/* Content opacity below 100 lets the desktop show through. The body paints
+   nothing. */
 :root[data-see-through] body {
   background: transparent;
 }
@@ -37,7 +81,7 @@ button {
   font: inherit;
 }
 
-/* Keep UI glyphs as vectors at their declared size, also on Retina displays */
+/* Keep UI glyphs as vectors at their declared size, even on Retina screens. */
 button > svg {
   display: block;
   flex-shrink: 0;

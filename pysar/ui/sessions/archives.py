@@ -172,7 +172,7 @@ class Archives(ArchiveWindows):
         """Show an error or notice in window, or in the front archive window.
 
         Exceptions are converted to user-facing text. Technical details stay
-        under Details. Pass repairs to offer Try to repair… for damaged files.
+        under Details. Pass repairs to offer Try to repair for damaged files.
         Retain the message until the page subscribes if it is still loading.
         """
         self._errors.report(title, error, notice=notice, window=window, details=details, repairs=repairs)

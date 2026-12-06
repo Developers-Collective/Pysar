@@ -56,8 +56,8 @@
     return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
   };
 
-  // Whether an element paints a background of its own
-  // Computed styles give a transparent color as "transparent" or rgba(…, 0)
+  // Whether an element paints its own background. Computed styles represent
+  // transparent colors as "transparent" or rgba(..., 0).
   const painted = (style) =>
       style.backgroundImage !== "none" || !/^(transparent|rgba\(.*,\s*0\))$/.test(style.backgroundColor);
 

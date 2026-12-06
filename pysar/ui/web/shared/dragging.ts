@@ -1,21 +1,25 @@
-// Sounds dragged out of the window into the Finder, Explorer or a file manager
-// (pysar/ui/app/sound_drags.py, gui_lib/platforms/drag_out.py).
 import type { SoundDragPoint } from "./pasting";
 
-/** How a system drag out ended (desktop.onSoundDragOutEnd) */
+/** How a system drag out of the window ended. */
 export interface SoundDragOutEnd {
-  /** Where, in this page's CSS px. null when the system can't say. */
+  /** Drop position in page CSS pixels, or null if unavailable. */
   point: SoundDragPoint | null;
-  /** Another app took the drop. Otherwise the page handles it like its own drop at point. */
+
+  /**
+   * Another app took the drop. Otherwise the page handles it like its own drop
+   * at point.
+   */
   taken: boolean;
 }
 
-/** A drop on a folder that waits for the export sheet (desktop.onExportDropped) */
+/** A folder drop waiting for export options from the page. */
 export interface ExportDrop {
   archiveId: string;
   soundIds: number[];
-  /** Absolute path of the folder the sounds were dropped in */
+
+  /** Absolute path of the folder the sounds were dropped in. */
   folder: string;
-  /** For desktop.finishExportDrop */
+
+  /** Identifies this drop when completing the export. */
   token: string;
 }

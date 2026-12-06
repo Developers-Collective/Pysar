@@ -1,0 +1,123 @@
+/* Caption buttons drawn by the page, styled per platform below. */
+.caption {
+  position: absolute;
+  top: 0;
+  display: none;
+  align-items: center;
+  height: 100%;
+}
+
+.captionLeft {
+  left: 0;
+}
+
+.captionRight {
+  right: 0;
+}
+
+:global([data-chrome="custom"]:not([data-platform="macos"])) .caption {
+  display: flex;
+}
+
+.caption button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--shell-foreground);
+  cursor: default;
+}
+
+.caption svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.restoreIcon,
+:global([data-maximized]) .maximizeIcon {
+  display: none;
+}
+
+:global([data-maximized]) .restoreIcon {
+  display: inline;
+}
+
+/*
+ * Windows paints its native buttons over these for Snap Layouts, so both
+ * sets have to line up. The glyphs come from the Segoe icon fonts.
+ */
+:global([data-platform="win32"]) .caption button {
+  width: 46px;
+  height: 100%;
+  font:
+    10px "Segoe Fluent Icons",
+    "Segoe MDL2 Assets";
+}
+
+:global([data-platform="win32"]) .caption svg {
+  display: none;
+}
+
+:global([data-platform="win32"]) .caption button:hover,
+:global([data-platform="win32"]) .caption button[data-hover] {
+  background: rgb(var(--ink-rgb) / 6%);
+}
+
+:global([data-platform="win32"]) .caption button:active,
+:global([data-platform="win32"]) .caption button[data-pressed] {
+  background: rgb(var(--ink-rgb) / 4%);
+}
+
+:global([data-platform="win32"]) .caption [data-caption="close"]:hover,
+:global([data-platform="win32"]) .caption [data-caption="close"][data-hover] {
+  background: var(--window-close-hover);
+  color: var(--window-close-ink);
+}
+
+:global([data-platform="win32"]) .caption [data-caption="close"]:active,
+:global([data-platform="win32"]) .caption [data-caption="close"][data-pressed] {
+  background: var(--window-close-pressed);
+  color: var(--window-close-ink);
+}
+
+:global([data-platform="win32"]) .caption [data-caption="minimize"]::before {
+  content: "\E921";
+}
+:global([data-platform="win32"]) .caption [data-caption="maximize"]::before {
+  content: "\E922";
+}
+:global([data-platform="win32"][data-maximized]) .caption [data-caption="maximize"]::before {
+  content: "\E923";
+}
+:global([data-platform="win32"]) .caption [data-caption="close"]::before {
+  content: "\E8BB";
+}
+
+/* Linux gets round GNOME-style buttons. */
+:global([data-platform="gtk"]) .caption {
+  gap: 10px;
+  padding-inline: 10px;
+}
+
+:global([data-platform="gtk"]) .caption button {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgb(var(--ink-rgb) / 8%);
+}
+
+:global([data-platform="gtk"]) .caption button:hover {
+  background: rgb(var(--ink-rgb) / 15%);
+}
+
+:global([data-platform="gtk"]) .caption button:active {
+  background: rgb(var(--ink-rgb) / 22%);
+}
+
+:global([data-inactive]) .caption button:not([data-hover]) {
+  color: rgb(var(--ink-rgb) / 45%);
+}

@@ -123,7 +123,7 @@ class MenuContents(MenuActions):
     def _new_items(self) -> tuple[MenuItem, ...]:
         """Build File's New submenu.
 
-        Sound… adds a sound to the open archive. The other items each open a
+        Sound adds a sound to the open archive. The other items each open a
         tab of their own: an empty archive, or a file made from audio.
         """
         command, ask = self._command, self._ask_page
@@ -200,8 +200,8 @@ class MenuContents(MenuActions):
             ]
         )
 
-        # The front window's page shows or hides its sidebar. ⌃⌘S is the macOS
-        # shortcut. Elsewhere Ctrl+B as in VS Code.
+        # The front window's page shows or hides its sidebar. The shortcut is
+        # Ctrl+Cmd+S on macOS and Ctrl+B elsewhere, as in VS Code.
         sidebar = command(
             "view.sidebar",
             self._toggle_sidebar,
@@ -236,7 +236,7 @@ class MenuContents(MenuActions):
             ask("view.back", enabled=lambda: self._page().back),
             ask("view.forward", enabled=lambda: self._page().forward),
             SEPARATOR,
-            # Use ⌘J for Jump to Selection, following the macOS convention.
+            # Cmd+J is the macOS shortcut for Jump to Selection.
             self._command(
                 "view.reveal",
                 partial(self._ask_page, "desktop.revealSoundRequested"),
@@ -248,7 +248,7 @@ class MenuContents(MenuActions):
         """Build the Sound menu for the sound list's selection.
 
         The items come in the order of the sound's right-click menu. Play,
-        Copy, Export sounds… and New sound… keep their places in the other
+        Copy, Export sounds and New sound keep their places in the other
         menus.
         """
         ask = self._page_command
@@ -280,9 +280,9 @@ class MenuContents(MenuActions):
         archives = self._archives
         command = self._command
 
-        # The tab items have Safari's names and keys on macOS. There the page
-        # handles Ctrl+Tab. Move tab to new window asks the page to hand the
-        # active tab over. Safari has no shortcut for it, so ⌘⇧N is free here.
+        # The tab items use Safari's names and keys on macOS. The page handles
+        # Ctrl+Tab. Move tab to new window asks the page to hand the active tab
+        # over. Safari has no shortcut for this action, so Cmd+Shift+N is free.
         return (
             command("view.previousTab", partial(archives.select_adjacent, -1), enabled=self._several_tabs),
             command("view.nextTab", partial(archives.select_adjacent, 1), enabled=self._several_tabs),
@@ -449,7 +449,7 @@ class MenuContents(MenuActions):
         )
 
     def _update_items(self) -> tuple[MenuItem, ...]:
-        """Build Check for updates…, or nothing in a build without updates.
+        """Build Check for updates, or nothing in a build without updates.
 
         The item goes into the app menu on macOS and into Help elsewhere.
         """

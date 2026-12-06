@@ -1,0 +1,123 @@
+/* What the delete sheet adds to the shared sheet kit. */
+
+/*
+ * The title is a question with its consequence. It wraps rather than
+ * truncates.
+ */
+.title {
+  white-space: normal;
+}
+
+.body {
+  gap: 12px;
+}
+
+/*
+ * The first sounds that get new IDs, one line each with the old and the new
+ * ID. Set in monospace like other data, in the kit's flat recessed frame.
+ */
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-md);
+  background: var(--field-sunken);
+  color: var(--shell-search-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  list-style: none;
+}
+
+.preview li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ways {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* A radio choice with its consequence under its title, right on the sheet. */
+.way {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 2px 0;
+  cursor: pointer;
+}
+
+.way[data-disabled] {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.way input {
+  flex: none;
+  margin: 2px 0 0;
+  accent-color: rgb(var(--accent-rgb));
+}
+
+.way input:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 2px;
+}
+
+.wayText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.wayTitle {
+  font-weight: 600;
+}
+
+.waySub {
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.changes {
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+}
+
+.changes summary {
+  width: fit-content;
+  border-radius: var(--radius-xs);
+  color: var(--shell-foreground);
+  cursor: pointer;
+}
+
+.changes summary:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: 2px;
+}
+
+.unusedLead {
+  margin: 6px 0 4px;
+}
+
+.unused {
+  margin: 0;
+  padding-left: 16px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+/* Renumbering the game's sounds is destructive, so it takes the danger fill. */
+.danger {
+  composes: danger from "../../ui/Button.module.css";
+}

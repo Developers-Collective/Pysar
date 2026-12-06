@@ -1,0 +1,216 @@
+/*
+ * The frame of the settings and help windows, built like the main window's.
+ * The theme's chrome gradient fills the window around the sidebar and the
+ * island, a rounded panel like the main window's workspace. The sidebar is as
+ * wide as the main window's navigation by default.
+ */
+
+.window {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  grid-template-rows: var(--titlebar-h, 38px) minmax(0, 1fr);
+  height: 100vh;
+  color: var(--shell-foreground);
+}
+
+/* The title strip stays opaque, like the main window's title bar. */
+.titlebar {
+  position: relative;
+  grid-column: 1 / -1;
+  background: var(--shell-chrome) fixed;
+  -webkit-app-region: drag;
+}
+
+/*
+ * Below the title strip, the chrome fades with the content opacity setting.
+ * It's a layer of its own so the sidebar on it doesn't fade along.
+ */
+.window::before {
+  content: "";
+  position: absolute;
+  inset: var(--titlebar-h, 38px) 0 0;
+  z-index: -1;
+  background: var(--shell-chrome) fixed;
+  opacity: var(--content-alpha);
+  pointer-events: none;
+}
+
+/* The sidebar's first row lines up with the island's bar. */
+.rail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 4px 8px 8px;
+}
+
+/*
+ * A column of rows in the sidebar that scrolls when it's too long. It reaches
+ * the window's left edge so the current row's outline isn't cut off.
+ */
+.list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  margin: 0 -8px;
+  padding: 0 8px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/*
+ * A row of the sidebar, like a view in the main window's navigation. It's
+ * muted until hovered and tinted with the accent while it's the current one.
+ * The selection outline then marks it against the window's edge.
+ */
+.item {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  padding: 0 8px 0 9px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--shell-search-muted);
+  font: inherit;
+  font-size: var(--text-lg);
+  text-align: start;
+  white-space: nowrap;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.item > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.item > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.item:hover {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+
+.item:active {
+  background: rgb(var(--ink-rgb) / 13%);
+}
+
+.item[aria-current="page"] {
+  background: rgb(var(--accent-rgb) / 16%);
+  color: var(--accent-text);
+}
+
+.item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: -8px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--shell-selection-outline);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+/* The page's island, like the main window's workspace. */
+.island {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  margin: 0 8px 8px 0;
+  overflow: hidden;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-lg);
+  background: var(--content-background);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 38px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--shell-divider);
+}
+
+/*
+ * Pages lay out against the body's width, like the Help page's outline. The
+ * gutter for the scrollbar stays reserved so that width doesn't change when a
+ * page starts to scroll.
+ */
+.body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  container-type: inline-size;
+}
+
+/*
+ * The sidebar's list and the island's body use the webkit scrollbar below,
+ * without the arrow buttons of WebView2's standard one. Chromium ignores the
+ * webkit scrollbar wherever a scrollbar color is set, and styles/shell.css
+ * gives every scroller one. The color is auto here so the rules below apply.
+ */
+.list,
+.body {
+  scrollbar-color: auto;
+}
+
+/*
+ * Scrollers inside the body, like a table, keep the scrollbar color that
+ * every scroller inherits. Keep in sync with body in styles/shell.css.
+ */
+.body > * {
+  scrollbar-color: rgb(var(--shell-tint-rgb) / 22%) transparent;
+}
+
+.list::-webkit-scrollbar,
+.body::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.list::-webkit-scrollbar-button,
+.body::-webkit-scrollbar-button {
+  display: none;
+}
+
+.list::-webkit-scrollbar-track,
+.body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.list::-webkit-scrollbar-thumb,
+.body::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgb(var(--shell-tint-rgb) / 22%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item {
+    transition: none;
+  }
+}

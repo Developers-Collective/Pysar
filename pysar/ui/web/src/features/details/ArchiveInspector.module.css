@@ -1,0 +1,187 @@
+/*
+ * The archive inspector, on top of the shared Details styles in
+ * ui/details/Details.module.css.
+ */
+
+.inspector {
+  --kind: var(--accent-rgb);
+}
+
+.version {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--radius-xs);
+  background: rgb(var(--shell-tint-rgb) / 6%);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.named {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  min-width: 0;
+}
+.named > img {
+  flex: none;
+}
+.title {
+  min-width: 0;
+}
+.title > h3 {
+  margin: 0;
+}
+.part {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/*
+ * Each list is a row with its view's icon in the muted gray. The sound kinds
+ * sit under Sounds. A count that cannot fit beside its label wraps below. It
+ * stays aligned to the end.
+ */
+.rows {
+  display: grid;
+  margin: 0 -6px;
+  padding: 0;
+  list-style: none;
+}
+.row,
+.kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 9px;
+  padding: 0 6px;
+}
+.row {
+  width: 100%;
+  min-height: 28px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-foreground);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.row:hover {
+  background: var(--shell-search-hover);
+}
+.row:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.row > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+.row > span:first-of-type,
+.kind > span:first-of-type {
+  white-space: nowrap;
+}
+.row > .count,
+.kind > .count {
+  margin-left: auto;
+}
+/* The kinds hang off Sounds like a tree's children. They sit on an indent
+   guide below the Sounds icon, as in VS Code and IntelliJ. A gap after them
+   ends the group before the next list. */
+.kind {
+  min-height: 22px;
+  margin-left: 14px;
+  padding-left: 9px;
+  border-left: 1px solid var(--hairline);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.kind + .row {
+  margin-top: 6px;
+}
+.kind::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(var(--kind));
+}
+.kind[data-kind="seq"] {
+  --kind: var(--kind-seq-rgb);
+}
+.kind[data-kind="wave"] {
+  --kind: var(--kind-wave-rgb);
+}
+.kind[data-kind="strm"] {
+  --kind: var(--kind-strm-rgb);
+}
+.count {
+  font-variant-numeric: tabular-nums;
+}
+.row .count {
+  font-weight: 600;
+}
+
+/* The fact rows are Details.module.css's .list. A warning sits before its
+   count in the same value. */
+dd .warning {
+  margin-right: 8px;
+}
+
+.reveal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  white-space: nowrap;
+}
+.reveal svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--muted);
+}
+.reveal > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.warning {
+  color: rgb(var(--warning-rgb));
+}
+/* Extra JAudio game data, one line each */
+.lines {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* A narrow panel drops the icons to leave the room to the words. */
+@container stream (width < 200px) {
+  .named > img,
+  .row > svg,
+  .kind::before {
+    display: none;
+  }
+  .row,
+  .kind {
+    gap: 0 6px;
+  }
+}

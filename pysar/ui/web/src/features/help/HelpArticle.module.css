@@ -1,0 +1,159 @@
+/*
+ * The open Help page. The island's bar holds Back and Forward and the page's
+ * place in the docs. Below it, the article sits at a readable width in the
+ * middle of the island.
+ */
+
+.history {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin-left: -10px;
+}
+
+.step {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--shell-search-muted);
+}
+
+.step svg {
+  width: 16px;
+  height: 16px;
+}
+
+.step:hover:not(:disabled) {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+
+.step:disabled {
+  opacity: 0.35;
+}
+
+.step:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+/* The page's group, if it has one, and the page's name. */
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0 0 0 4px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+  white-space: nowrap;
+}
+
+.crumbGroup {
+  flex: none;
+}
+
+.crumbPage {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--shell-foreground);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 680px);
+  justify-content: center;
+  column-gap: 36px;
+  padding: 26px 28px 40px;
+}
+
+.article {
+  min-width: 0;
+}
+
+.title {
+  margin: 0 0 16px;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+/* The links to the documentation pages before and after this one. */
+.pager {
+  display: flex;
+  gap: 16px;
+  margin-top: 32px;
+  padding-top: 12px;
+  border-top: 1px solid var(--shell-divider);
+}
+
+.pager button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 50%;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: var(--text-md);
+  white-space: nowrap;
+}
+
+.pager button:hover {
+  background: var(--shell-search-hover);
+}
+
+.pager button:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+.previous {
+  margin-left: -8px;
+}
+
+.next {
+  margin-right: -8px;
+  margin-left: auto;
+}
+
+.pageName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.outline {
+  display: none;
+}
+
+/*
+ * The outline of the page's sections sits beside the article where the body
+ * has room for both, and stays in view as the page scrolls. At Help's default
+ * size, Windows leaves the body about 730px wide.
+ */
+@container (width >= 720px) {
+  .page[data-outlined] {
+    grid-template-columns: minmax(0, 680px) 168px;
+  }
+
+  .outline {
+    position: sticky;
+    top: 26px;
+    display: block;
+    align-self: start;
+  }
+}

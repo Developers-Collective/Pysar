@@ -1,0 +1,301 @@
+/*
+ * Navigation sits on the chrome's gradient without a background of its own.
+ * Width changes animate except during a drag so the edge follows the pointer.
+ * Hiding the sidebar fades its icons toward the window edge.
+ */
+.nav {
+  position: relative;
+  z-index: 1;
+  width: var(--nav-width);
+  min-width: 0;
+  min-height: 0;
+  transition: width var(--sidebar-duration) var(--sidebar-easing);
+}
+
+.nav[data-shown="false"] {
+  width: 0;
+}
+
+.nav[data-dragging="true"] {
+  transition: none;
+}
+
+.nav[data-dragging="true"],
+.nav[data-dragging="true"] * {
+  cursor: col-resize !important;
+}
+
+.clipper {
+  height: 100%;
+  overflow: clip;
+}
+
+/*
+ * Each button spans the navigation width with its icon at a fixed offset. Icons
+ * stay aligned with the toolbar's sidebar button as navigation widens.
+ */
+.views {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: var(--nav-width);
+  height: 100%;
+  padding: 8px 4px 10px 8px;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity var(--sidebar-duration) ease,
+    transform var(--sidebar-duration) var(--sidebar-easing);
+}
+
+.nav[data-shown="false"] .views {
+  opacity: 0;
+  transform: translateX(-12px);
+}
+
+.item {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 34px;
+  padding: 0 8px 0 9px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--shell-search-muted);
+  font: inherit;
+  font-size: var(--text-lg);
+  text-align: start;
+  white-space: nowrap;
+  -webkit-app-region: no-drag;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.item:hover:not([aria-disabled="true"]) {
+  background: var(--shell-search-hover);
+  color: var(--shell-foreground);
+}
+
+.item:active:not([aria-disabled="true"]) {
+  background: rgb(var(--ink-rgb) / 13%);
+}
+
+.item[data-active="true"] {
+  background: rgb(var(--accent-rgb) / 16%);
+  color: var(--accent-text);
+}
+
+.item[data-active="true"]::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: -8px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--shell-selection-outline);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+
+.icon {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+}
+
+.item[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.item[aria-disabled="true"] .icon::after {
+  content: "";
+  position: absolute;
+  width: 23px;
+  height: 1px;
+  background: currentColor;
+  transform: rotate(-45deg);
+}
+
+/* A count badge on the icon while the names are hidden. */
+.badge {
+  position: absolute;
+  top: -5px;
+  left: 11px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3.5px;
+  border-radius: 999px;
+  background: rgb(var(--warning-rgb));
+  box-shadow: 0 1px 3px rgb(var(--shadow-rgb) / calc(35% * var(--shade)));
+  color: var(--on-kind);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+}
+
+/* The unsaved changes dot. */
+.dot,
+.nameDot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--shell-dirty);
+}
+
+.dot {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  box-shadow: 0 1px 3px rgb(var(--shadow-rgb) / calc(35% * var(--shade)));
+}
+
+/* Names fade in past LABEL_WIDTH and truncate as navigation narrows. */
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.count {
+  flex: none;
+  color: var(--shell-search-muted);
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.count[data-tone="warning"] {
+  color: rgb(var(--warning-rgb));
+  font-weight: 600;
+}
+
+.name,
+.count,
+.nameDot {
+  opacity: 1;
+  transition: opacity 160ms ease;
+}
+
+.nav[data-labeled="false"] .name,
+.nav[data-labeled="false"] .count,
+.nav[data-labeled="false"] .nameDot {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.nav[data-labeled="true"] .badge,
+.nav[data-labeled="true"] .dot {
+  display: none;
+}
+
+/* Pushes Version control, Problems and Archive info to the bottom. */
+.spring {
+  flex: 1;
+  min-height: 8px;
+}
+
+/* Straddles the line between the navigation and the main area. */
+.handle {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: -5px;
+  bottom: 16px;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  -webkit-app-region: no-drag;
+}
+
+.handle::after {
+  content: "";
+  position: absolute;
+  inset: 4px 3px;
+  border-radius: 2px;
+  background: var(--shell-search-focus);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.handle:hover::after,
+.handle:focus-visible::after,
+.nav[data-dragging="true"] .handle::after {
+  opacity: 0.7;
+}
+
+.handle:focus-visible {
+  outline: 1px solid var(--shell-search-focus);
+  outline-offset: -1px;
+  border-radius: var(--radius-xs);
+}
+
+/* The tooltip is mounted on the body to escape the navigation's clip. */
+.tooltip {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-width: 260px;
+  padding: 5px 9px;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-sm);
+  background: var(--shell-popup);
+  box-shadow: 0 6px 18px rgb(var(--shadow-rgb) / calc(35% * var(--shade)));
+  color: var(--shell-foreground);
+  font-size: var(--text-md);
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-50%);
+  animation: tooltip-in 120ms ease;
+}
+
+.tooltipDetail {
+  overflow: hidden;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+}
+
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+    transform: translate(-3px, -50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav,
+  .views,
+  .item,
+  .name,
+  .count,
+  .nameDot,
+  .handle::after {
+    transition: none;
+  }
+
+  .tooltip {
+    animation: none;
+  }
+}

@@ -1,0 +1,95 @@
+/*
+ * What the paste sheet's result rows add to the shared item list: the old
+ * name, the new type, the loop comparison and pysar_core's notes.
+ */
+
+/* Result rows stagger in alongside the well's check animation. */
+.results > ul > li {
+  animation: rowIn 0.3s ease-out backwards;
+  animation-delay: calc(0.4s + var(--order) * 40ms);
+}
+
+@keyframes rowIn {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.was {
+  min-width: 0;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.became {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgb(var(--kind) / 14%);
+  color: rgb(var(--kind));
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.loopCompared {
+  opacity: 0.8;
+}
+
+.notesBadge {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgb(var(--sheet-accent) / 15%);
+  color: rgb(var(--sheet-accent));
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 14px;
+}
+
+.notes {
+  grid-column: 2 / -1;
+  margin: 4px 0 2px;
+  padding: 0;
+  list-style: none;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  user-select: text;
+}
+
+.notes > li {
+  position: relative;
+  padding-left: 12px;
+  overflow-wrap: anywhere;
+}
+.notes > li + li {
+  margin-top: 2px;
+}
+
+.notes > li::before {
+  content: "";
+  position: absolute;
+  top: 0.62em;
+  left: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgb(var(--sheet-accent) / 70%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results > ul > li {
+    animation: fade 0.2s ease-out backwards;
+    animation-delay: 0s;
+  }
+}

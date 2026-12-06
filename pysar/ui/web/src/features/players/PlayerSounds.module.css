@@ -1,0 +1,40 @@
+/*
+ * A player's sounds under a hairline, on the stage for a category and in
+ * Details for a player. Each sound shows its ID, its kind and its name.
+ */
+
+.section {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--shell-divider);
+}
+.empty {
+  margin: 0 4px;
+  color: var(--shell-search-muted);
+}
+.sound {
+  gap: 10px;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 10px;
+  box-sizing: border-box;
+}
+.id {
+  flex: none;
+  min-width: 44px;
+  color: var(--shell-search-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.more {
+  margin: 6px 4px 0;
+  color: var(--shell-search-muted);
+}

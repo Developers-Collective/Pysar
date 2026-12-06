@@ -12,11 +12,13 @@
   height: 34px;
   padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--shell-foreground);
   -webkit-app-region: no-drag;
-  transition: color 140ms ease, background-color 140ms ease;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
 }
 
 .button:enabled:hover {
@@ -24,12 +26,12 @@
 }
 
 .button:enabled:active {
-  background: rgb(255 255 255 / 13%);
+  background: rgb(var(--ink-rgb) / 13%);
 }
 
 .button:disabled {
   color: var(--shell-search-muted);
-  opacity: .4;
+  opacity: 0.4;
 }
 
 .button:focus-visible {

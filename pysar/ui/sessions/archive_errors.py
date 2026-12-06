@@ -59,7 +59,7 @@ class ArchiveErrors:
             window: The window to show it in. Defaults to the front window.
             details: Technical information shown in the Details disclosure.
             repairs: RepairTarget dictionaries identifying damaged archives
-                for which the page should offer Try to repair….
+                for which the page should offer Try to repair.
         """
         if isinstance(error, BaseException):
             message = sentence(error)

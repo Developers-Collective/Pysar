@@ -1,0 +1,53 @@
+/* A view's recessed filter field, with a magnifier before the text. */
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 200px;
+  max-width: 100%;
+  height: 26px;
+  padding: 0 8px 0 9px;
+  box-sizing: border-box;
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-sm);
+  background: rgb(var(--ink-rgb) / 4%);
+  color: var(--shell-search-muted);
+}
+.filter:focus-within {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -1px;
+}
+.filter svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+.filter input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--shell-foreground);
+  font: inherit;
+  font-size: var(--text-md);
+  appearance: none;
+  user-select: text;
+}
+.filter input::placeholder {
+  color: var(--shell-search-muted);
+  opacity: 1;
+}
+.filter input::-webkit-search-cancel-button,
+.filter input::-webkit-search-decoration {
+  -webkit-appearance: none;
+}
+
+/* A narrow view leaves the header's title more room. */
+@container (max-width: 560px) {
+  .filter {
+    width: 150px;
+  }
+}

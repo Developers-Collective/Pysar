@@ -100,7 +100,7 @@ class MenuActions:
         self._front().content.emit(event, {"id": self._archives.active_id(), **payload})
 
     def _close(self) -> None:
-        # ⌘W must close a focused dialog before any archive tab behind it.
+        # Cmd+W must close a focused dialog before any archive tab behind it.
         if not self._close_dialog():
             self._archives.close_active()
 

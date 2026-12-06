@@ -1,0 +1,320 @@
+/*
+ * The paste sheet's card stack. The cards share one grid cell, so the cell
+ * grows to fit the longest name instead of cutting it off.
+ */
+
+.stack {
+  /* Fan-out factor, 1 at rest. */
+  --spread: 1;
+  --card-w: 92px;
+  --card-h: 116px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--card-w) + 60px);
+  min-height: calc(var(--card-h) + 34px);
+  touch-action: none;
+  /* Spring back when dropped anywhere but the well. */
+  transition: translate 0.55s var(--ease-out);
+}
+
+.stack[data-draggable] {
+  cursor: grab;
+}
+.stack[data-draggable]:hover {
+  --spread: 1.45;
+}
+.stack[data-dragging] {
+  --spread: 0.55;
+  cursor: grabbing;
+}
+.stack[data-proximity="over"] {
+  --spread: 0.25;
+}
+
+.bob {
+  position: relative;
+  display: grid;
+  animation: bob 3s ease-in-out infinite;
+}
+
+/* No sound would be pasted with the current choices. */
+.stack[data-quiet] {
+  opacity: 0.45;
+  transition:
+    translate 0.55s var(--ease-out),
+    opacity 0.25s ease;
+}
+
+.stack:is([data-dragging], [data-flying]) .bob {
+  animation-play-state: paused;
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+/* After a drop on a tab, lean toward the well twice as a hint. */
+.stack[data-hint] .bob {
+  animation:
+    bob 3s ease-in-out infinite,
+    nudge 1.6s cubic-bezier(0.45, 0, 0.25, 1) 1.2s 2;
+}
+
+@keyframes nudge {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  38% {
+    translate: 16px -2px;
+  }
+  58% {
+    translate: 13px -1px;
+  }
+}
+
+.card {
+  --kind: var(--shell-tint-rgb);
+  --icon: 34px;
+  position: relative;
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  width: var(--card-w);
+  min-height: var(--card-h);
+  padding: 19px 7px 9px;
+  border: 1px solid rgb(var(--kind) / 30%);
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(160deg, rgb(var(--kind) / 20%), rgb(var(--kind) / 5%) 55%, transparent), var(--shell-popup);
+  box-shadow:
+    0 10px 22px rgb(var(--shadow-rgb) / calc(42% * var(--shade))),
+    inset 0 1px 0 rgb(var(--surface-glint-rgb) / 9%);
+  color: var(--shell-foreground);
+  transform: translate(calc(var(--x) * var(--spread)), calc(var(--y) * var(--spread)))
+    rotate(calc(var(--rotate) * var(--spread)));
+  transition:
+    transform 0.42s var(--ease-out),
+    scale 0.3s var(--ease-out),
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+  /*
+   * The deal-in animation is removed after it ends. Otherwise it would
+   * override the transitions above.
+   */
+  animation: deal 0.5s var(--ease-out) backwards;
+  animation-delay: calc(var(--order) * 70ms + 60ms);
+}
+
+.card[data-kind="SEQ"] {
+  --kind: var(--kind-seq-rgb);
+}
+.card[data-kind="WAVE"] {
+  --kind: var(--kind-wave-rgb);
+}
+.card[data-kind="STRM"] {
+  --kind: var(--kind-strm-rgb);
+}
+
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translate(-30px, 16px) rotate(-14deg) scale(0.88);
+  }
+}
+
+.stack[data-draggable]:hover .card {
+  border-color: rgb(var(--kind) / 45%);
+}
+
+.stack[data-dragging] .card {
+  border-color: rgb(var(--kind) / 50%);
+  box-shadow:
+    0 20px 36px rgb(var(--shadow-rgb) / calc(50% * var(--shade))),
+    0 0 0 1px rgb(var(--kind) / 12%),
+    inset 0 1px 0 rgb(var(--surface-glint-rgb) / 10%);
+}
+
+.stack[data-proximity="over"] .card {
+  scale: 0.92;
+}
+
+.icon {
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+  color: rgb(var(--kind));
+  stroke-width: 1.15;
+}
+
+/*
+ * breakable() puts <wbr> after underscores. overflow-wrap only breaks parts
+ * too long for the card.
+ */
+.name {
+  max-width: 100%;
+  font-size: var(--name-size, 10.5px);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.card[data-long] {
+  --icon: 26px;
+  gap: 5px;
+  padding-top: 16px;
+}
+
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: auto;
+  padding: 1px 6px;
+  border: 1px solid rgb(var(--kind) / 30%);
+  border-radius: var(--radius-xs);
+  background: rgb(var(--kind) / 10%);
+  color: rgb(var(--kind));
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 13px;
+}
+
+/* Platform colors live in ui/sheet/Sheet.module.css. */
+.corner {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 12px;
+  height: 12px;
+  color: rgb(var(--platform, var(--shell-tint-rgb)) / 85%);
+}
+
+.corner svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.more {
+  position: absolute;
+  right: -30px;
+  bottom: -13px;
+  z-index: 5;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(var(--sheet-accent));
+  color: var(--sheet-on-accent);
+  box-shadow: 0 4px 10px rgb(var(--shadow-rgb) / calc(35% * var(--shade)));
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+  animation: deal 0.5s var(--ease-out) 0.3s backwards;
+}
+
+/* SoundStack sets --fly-x and --fly-y to the well's center. */
+.stack[data-flying] .card,
+.stack[data-flying] .more {
+  animation: fly 0.52s cubic-bezier(0.55, 0, 0.7, 0.35) forwards;
+  animation-delay: calc(var(--order) * 60ms);
+}
+
+@keyframes fly {
+  0%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--fly-x, 0px), var(--fly-y, 0px)) rotate(0deg) scale(0.2);
+  }
+}
+
+@container (width < 470px) {
+  .stack {
+    --card-w: 76px;
+    --card-h: 98px;
+    width: calc(var(--card-w) + 36px);
+  }
+  .card {
+    --icon: 28px;
+    padding-top: 15px;
+    gap: 5px;
+  }
+  .card[data-long] {
+    --icon: 22px;
+    padding-top: 12px;
+  }
+  .name {
+    font-size: calc(var(--name-size, 10.5px) - 0.5px);
+  }
+  .more {
+    right: -18px;
+  }
+}
+
+@media (max-height: 520px) {
+  .stack {
+    --card-w: 72px;
+    --card-h: 90px;
+  }
+  .card {
+    --icon: 24px;
+    padding-top: 12px;
+    gap: 4px;
+  }
+  .card[data-long] {
+    --icon: 20px;
+    padding-top: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stack {
+    transition: translate 0.2s ease-out;
+  }
+  .bob,
+  .stack[data-hint] .bob {
+    animation: none;
+  }
+  .card {
+    transition:
+      transform 0.15s ease,
+      box-shadow 0.15s ease,
+      border-color 0.15s ease;
+    animation: appear 0.2s ease-out backwards;
+  }
+  .more {
+    animation: appear 0.2s ease-out backwards;
+  }
+  .stack[data-proximity="over"] .card {
+    scale: none;
+  }
+  .stack[data-flying] .card,
+  .stack[data-flying] .more {
+    animation: vanish 0.2s ease-out forwards;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vanish {
+  to {
+    opacity: 0;
+  }
+}

@@ -1,0 +1,118 @@
+/*
+ * The Waves view in two columns, like a sample browser's: the wave archives
+ * on the left and the list of their waves beside them. The columns run edge
+ * to edge in the workspace with a hairline between them. The wave list and
+ * Details have their own styles.
+ */
+
+.layout {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  border-top: 1px solid var(--shell-divider);
+}
+.waves {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The column fits its longest name until the user drags its edge */
+.column {
+  width: var(--column-width, fit-content);
+  border-right: 1px solid var(--shell-divider);
+}
+
+/* The scopes over the wave archives, in rows like the Banks view's banks. */
+.archives {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 4px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.scope {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-md);
+  outline: none;
+  cursor: default;
+}
+.scope:hover {
+  background: rgb(var(--ink-rgb) / 4%);
+}
+.scope[aria-selected="true"] {
+  background: rgb(var(--accent-rgb) / 16%);
+  color: var(--accent-text);
+}
+.scope:focus-visible {
+  outline: 2px solid var(--shell-search-focus);
+  outline-offset: -2px;
+}
+.scopeIndex {
+  flex: none;
+  min-width: 20px;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.scopeName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scopeName[data-unnamed] {
+  color: var(--shell-search-muted);
+}
+.scopeCount {
+  flex: none;
+  color: var(--shell-search-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.warning {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  color: rgb(var(--warning-rgb));
+}
+.warning svg {
+  width: 13px;
+  height: 13px;
+}
+.separator {
+  height: 1px;
+  margin: 4px;
+  background: var(--shell-divider);
+}
+
+/* Narrow, the wave archives go above the wave list. */
+@container (max-width: 620px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(96px, 30%) minmax(0, 1fr);
+  }
+  .column {
+    --column-edge: none;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    border-right: 0;
+    border-bottom: 1px solid var(--shell-divider);
+  }
+}

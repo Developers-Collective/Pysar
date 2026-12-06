@@ -1,4 +1,0 @@
-/* Row additions to WaveView.module.css (WaveFields.tsx) */
-
-/* A label that scrubs its value when dragged sideways */
-.scrub { cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none; }

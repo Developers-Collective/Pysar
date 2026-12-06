@@ -1,6 +1,8 @@
-import { BackIcon, ForwardIcon } from "../icons";
+import type { ReactElement } from "react";
+import { BackIcon, ForwardIcon } from "../ui/icons";
 import styles from "./NavigationControls.module.css";
 
+/** Navigation between the sound list and its last opened sequence. */
 export interface ArchiveNavigation {
   canGoBack: boolean;
   canGoForward: boolean;
@@ -12,7 +14,8 @@ interface NavigationControlsProps {
   navigation?: ArchiveNavigation;
 }
 
-export function NavigationControls({ navigation }: NavigationControlsProps) {
+/** Show Back and Forward buttons. Both are disabled without navigation. */
+export function NavigationControls({ navigation }: NavigationControlsProps): ReactElement {
   return (
     <div className={styles.controls}>
       <button
@@ -35,7 +38,6 @@ export function NavigationControls({ navigation }: NavigationControlsProps) {
       >
         <ForwardIcon width="20" height="20" />
       </button>
-
     </div>
   );
 }

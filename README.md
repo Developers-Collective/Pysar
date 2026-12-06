@@ -23,7 +23,6 @@ This is an independent project and is not affiliated with or endorsed by Nintend
 - Work with Nintendo audio formats including BRSAR, BRSTM, BRSEQ, BRBNK, BRWAR, and BRWAV.
 - Convert common editing formats such as WAV, MIDI, and SoundFont 2 where the underlying resource supports it.
 - Export one sound at a time or dump a complete archive as original or converted assets.
-- Use safe mode while exploring, then explicitly enable archive-changing operations when you are ready.
 
 ## Downloading Pysar
 
