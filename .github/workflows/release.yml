@@ -273,7 +273,7 @@ jobs:
         run: |
           test -x dist/Pysar.app/Contents/MacOS/Pysar
           plutil -lint dist/Pysar.app/Contents/Info.plist
-          lipo -verify_arch "$BINARY_ARCH" dist/Pysar.app/Contents/MacOS/Pysar
+          lipo dist/Pysar.app/Contents/MacOS/Pysar -verify_arch "$BINARY_ARCH"
           codesign --verify --deep --strict --verbose=2 dist/Pysar.app
 
       - name: Package macOS app
