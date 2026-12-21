@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Public beta 1</strong> |
+  <strong>Public beta 2</strong> |
   <a href="https://github.com/Developers-Collective/Pysar/releases">Download</a> |
   <a href="#supported-consoles-and-formats">Supported formats</a> |
   <a href="#reporting-a-problem">Report a problem</a>
@@ -88,15 +88,15 @@ Conversion choices depend on the source and destination format. Games still need
 
 ## Downloading Pysar 2
 
-Get **Pysar 2 beta 1** from the [Releases page](https://github.com/Developers-Collective/Pysar/releases).
+Get **Pysar 2 beta 2** from the [Releases page](https://github.com/Developers-Collective/Pysar/releases).
 Choose the version depending on the platform of your computer that will run Pysar:
 
 | Desktop platform     | Download                        | Requirements                    |
 |----------------------|---------------------------------|---------------------------------|
-| Windows x64          | `Pysar-v2.0b1-Windows-x64.zip`  | Microsoft Edge WebView2 Runtime |
-| Linux x64            | `Pysar-v2.0b1-Linux-x64.tar.gz` | GTK 3 and WebKitGTK 4.1         |
-| macOS, Apple Silicon | `Pysar-v2.0b1-macOS-arm64.zip`  | macOS 14 or later               |
-| macOS, Intel         | `Pysar-v2.0b1-macOS-x64.zip`    | macOS 14 or later               |
+| Windows x64          | `Pysar-v2.0b2-Windows-x64.zip`  | Microsoft Edge WebView2 Runtime |
+| Linux x64            | `Pysar-v2.0b2-Linux-x64.tar.gz` | GTK 3 and WebKitGTK 4.1         |
+| macOS, Apple Silicon | `Pysar-v2.0b2-macOS-arm64.zip`  | macOS 14 or later               |
+| macOS, Intel         | `Pysar-v2.0b2-macOS-x64.zip`    | macOS 14 or later               |
 
 ### Windows
 
@@ -119,7 +119,7 @@ Unpack the release into its own folder and start it:
 
 ```bash
 mkdir Pysar
-tar -xzf Pysar-v2.0b1-Linux-x64.tar.gz -C Pysar
+tar -xzf Pysar-v2.0b2-Linux-x64.tar.gz -C Pysar
 ./Pysar/Pysar
 ```
 
@@ -196,7 +196,7 @@ The backend repository must be public or accessible to your GitHub account.
 The version lives in `pysar/_version.py`. Run the **Build / Release** GitHub Actions workflow in `build` mode
 to get Windows, Linux and macOS archives without publishing them.
 
-To publish, choose `release` and enter the version with a `v` prefix, such as `v2.0b1`. The workflow checks
+To publish, choose `release` and enter the version with a `v` prefix, such as `v2.0b2`. The workflow checks
 that the tag matches the package version. Its backend checkout requires the backend repository to be public.
 
 ## Credits
