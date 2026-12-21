@@ -33,6 +33,7 @@ from pysar.ui.sounds.replace_plans import (
     plays_opus,
     shared_file,
 )
+from pysar.ui.sounds.source_files import source_extension
 from pysar.ui.wording.edits import CHANGED, CHANGED_SINCE, CHANGED_WHILE_ENCODING, NO_PICKER
 from pysar.ui.wording.errors import failed
 from pysar.ui.wording.words import labelled
@@ -397,7 +398,7 @@ def _replace_notes(session: Session, sound: SequenceSound, replacement: Replacem
 def _audition_renderer(path: Path, family: Family, system: SoundSystem) -> Callable[[], Renderer]:
     # Defer reading the file until playback, using the archive's sound system.
     def renderer() -> Renderer:
-        if path.suffix.lower() in DECODED_EXTENSIONS:
+        if source_extension(path) in DECODED_EXTENSIONS:
             # The file's own loop may end before the file does.
             data = path.read_bytes()
             audio = read_audio_file(data).audio

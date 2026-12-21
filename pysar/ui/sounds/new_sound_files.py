@@ -28,6 +28,7 @@ from pysar.ui.sounds.new_sound_checks import (
     fits,
     sound_extensions,
 )
+from pysar.ui.sounds.source_files import source_extension
 from pysar.ui.wording.errors import clause, details, mml_mistake
 
 # The kind of a MIDI note-on event.
@@ -87,15 +88,16 @@ def picker_type(archive: Archive, kind: str) -> FileType:
 
 
 def read_source(kind: str, file: Path) -> Source:
-    """Read a sound source and select its decoder by the file extension.
+    """Read a sound source and select its decoder by the file contents.
 
-    A file with an unknown extension is read as audio, or as MIDI for a
-    sequence. Native format compatibility is checked separately.
+    Headers take precedence over extensions. Unrecognized files are tried
+    as audio, or as MIDI for a sequence. MML and headerless sequences still
+    use their extensions. Native format compatibility is checked separately.
 
     Raises:
         Refused: If the file cannot be read or decoded for this sound kind.
     """
-    extension = file.suffix.lower()
+    extension = source_extension(file)
     if kind == "sequence":
         if extension == MML_EXTENSION:
             return Source(file, "mml", _text(file))

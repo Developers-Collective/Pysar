@@ -6,7 +6,7 @@ from gui_lib import FileType
 from pysar_core import Family, SequenceSound, StreamSound, WaveSound
 from pysar_core.codec.audio import Audio
 from pysar_core.errors import FormatError
-from pysar_core.formats import FileKind, bwav, riff
+from pysar_core.formats import FileKind, bwav
 from pysar_core.formats.detection import detect
 from pysar_core.game_audio.alto import editing as alto_editing
 from pysar_core.importing import AUDIO_EXTENSIONS, read_audio_file
@@ -20,6 +20,7 @@ from pysar.ui.common import DECODED_EXTENSIONS, UNREADABLE
 from pysar.ui.sessions.sessions import Session
 from pysar.ui.sounds.audio_info import opus_audio, stream_audio, wave_audio
 from pysar.ui.sounds.new_sound_checks import WAVE_SOUND_CHANNELS
+from pysar.ui.sounds.source_files import source_extension
 from pysar.ui.wording.errors import mml_mistake, unreadable
 
 MIDI_EXTENSIONS = (".mid", ".midi")
@@ -119,7 +120,7 @@ def read_ahead(path: Path) -> Replacement | None:
     Return None for other formats and missing files. Native wave files are
     read under the lock because a wave sound may use their bytes unchanged.
     """
-    if path.suffix.lower() not in DECODED_EXTENSIONS or not path.is_file():
+    if not path.is_file() or source_extension(path) not in DECODED_EXTENSIONS:
         return None
 
     return _audio_file(path)
@@ -134,7 +135,7 @@ def read_replacement(session: Session, sound: Any, path: Path, wav: Replacement 
         wav: Audio already decoded by read_ahead() outside the lock. If omitted,
             decode the file during this call.
     """
-    extension = path.suffix.lower()
+    extension = source_extension(path)
     label = extension[1:].upper() or "file"
     if not path.is_file():
         return Replacement(path, label, f"{path.name} isn't there anymore.")
@@ -203,8 +204,7 @@ def _format_name(extension: str) -> str:
 def _audio_file(path: Path) -> Replacement:
     """Read and decode audio, or return a blocked replacement if reading fails.
 
-    The file's contents determine its format. A .wav file must have a WAVE
-    header.
+    The file's contents determine its format, regardless of its name.
     """
     label = path.suffix[1:].upper() or "file"
     try:
@@ -212,9 +212,7 @@ def _audio_file(path: Path) -> Replacement:
     except OSError as error:
         return Replacement(path, label, unreadable(error, path.name))
 
-    if path.suffix.lower() == ".wav" and riff.form_type(data) != b"WAVE":
-        return Replacement(path, label, f"{path.name} has no WAVE header.")
-
+    label = source_extension(path, data)[1:].upper() or "file"
     try:
         audio = read_audio_file(data).audio
         audio.check()
@@ -227,8 +225,8 @@ def _audio_file(path: Path) -> Replacement:
 
 def _native_stream(sound: StreamSound, path: Path) -> Replacement:
     archive = sound.archive
-    label = path.suffix[1:].upper()
     data = path.read_bytes()
+    label = source_extension(path, data)[1:].upper()
     if archive.family is Family.ALTO:
         try:
             audio = alto.stream_of(bwav.read(data)).audio
@@ -253,8 +251,8 @@ def _native_stream(sound: StreamSound, path: Path) -> Replacement:
 
 def _native_wave(sound: WaveSound, path: Path) -> Replacement:
     archive = sound.archive
-    label = path.suffix[1:].upper()
     data = path.read_bytes()
+    label = source_extension(path, data)[1:].upper()
     blocked = _foreign(data, path, FileKind.WAVE, archive.family, archive.platform, is_file_compatible)
     if blocked:
         return Replacement(path, label, blocked)
