@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pysar"
 dynamic = ["version"]
-description = "The first fully-fledged Nintendo Wii BRSAR editor"
+description = "The first fully-fledged Nintendo sound file editor"
 readme = "README.md"
 license = "MPL-2.0 AND MIT"
 license-files = [
@@ -14,8 +14,7 @@ license-files = [
 ]
 requires-python = ">=3.11,<3.14"
 authors = [
-    { name = "Ogu99" },
-    { name = "Nin0" },
+    { name = "Ogu99" }
 ]
 keywords = ["audio", "brsar", "nw4r", "wii", "sound-archive"]
 classifiers = [

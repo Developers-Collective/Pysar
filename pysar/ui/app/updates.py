@@ -1,6 +1,9 @@
 import json
 import logging
+import os
 import re
+import ssl
+import sys
 import threading
 import urllib.request
 import webbrowser
@@ -243,5 +246,16 @@ class Updates:
 
 def _fetch_releases() -> Any:
     request = urllib.request.Request(RELEASES, headers={"Accept": "application/vnd.github+json", "User-Agent": "Pysar"})
-    with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+    context = ssl.create_default_context()
+    # Bundled OpenSSL may still look for roots in the build machine's Python
+    # installation. macOS ships a PEM bundle we can use without that Python.
+    # Preserve explicit trust settings and keep certificate/hostname checks on.
+    if (
+        sys.platform == "darwin"
+        and "SSL_CERT_FILE" not in os.environ
+        and "SSL_CERT_DIR" not in os.environ
+        and not context.cert_store_stats()["x509_ca"]
+    ):
+        context.load_verify_locations(cafile="/etc/ssl/cert.pem")
+    with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS, context=context) as response:
         return json.load(response)
